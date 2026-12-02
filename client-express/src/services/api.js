@@ -71,3 +71,26 @@ export const validerAppareil = (token, preuve) =>
   apiFetch('/auth/appareil/valider', { method: 'POST', body: { preuve_telephone: preuve }, ...jeton(token) });
 export const sonderConnexionApplication = (demandeId, secret) =>
   apiFetch(`/auth/connexion-application/${demandeId}/statut`, { method: 'POST', body: { secret }, skipAuthRetry: true });
+
+/* ── Inscriptions professionnelles (multipart : champs + pièces) ── */
+function formulaire(champs, fichiers = {}) {
+  const f = new FormData();
+  Object.entries(champs).forEach(([k, v]) => {
+    if (v !== undefined && v !== null && v !== '') f.append(k, typeof v === 'boolean' ? String(v) : v);
+  });
+  Object.entries(fichiers).forEach(([k, v]) => { if (v) f.append(k, v); });
+  return f;
+}
+export const listerVilles = async (pays_id) => (await apiFetch(`/referentiels/villes${qs({ pays_id })}`)).villes ?? [];
+export const verifierOrdre = (numero_ordre) => apiFetch('/medecins/verifier-ordre', { method: 'POST', body: { numero_ordre } });
+// Médecin : route publique, crée le compte (numéro + PIN) et la fiche.
+export const creerMedecin = (champs, fichiers) => apiFetch('/medecins', { method: 'POST', body: formulaire(champs, fichiers) });
+// Établissements : compte connecté, rattaché comme responsable (responsable_moi).
+const ROUTES_ETABLISSEMENT = {
+  pharmacie: '/pharmacies',
+  structure: '/centres-sante',
+  laboratoire: '/laboratoires',
+  assurance: '/services-assurance',
+};
+export const creerEtablissement = (type, champs, fichiers) =>
+  apiFetch(ROUTES_ETABLISSEMENT[type], { method: 'POST', body: formulaire({ ...champs, responsable_moi: true }, fichiers) });

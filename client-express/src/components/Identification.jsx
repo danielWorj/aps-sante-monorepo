@@ -7,51 +7,22 @@
 //     la session s'ouvre aussitôt ;
 //   - Déjà inscrit : numéro + code PIN -> POST /auth/login-pin.
 // Un appareil inconnu peut demander une confirmation (ValidationAppareil).
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useSession } from '../context/Session';
 import { enregistrerDernierNumero, lireDernierNumero } from '../lib/dernierNumero';
 import { URL_SITE_COMPLET } from '../lib/liens';
 import * as api from '../services/api';
 import { Alerte } from './ui';
 import VerificationNumero from './VerificationNumero';
+import ChampTelephone from './ChampTelephone';
+import { useConfigurationConnexion } from '../lib/configuration';
 import ValidationAppareil from './ValidationAppareil';
-
-let configMemo = null;
-function useConfiguration() {
-  const [config, setConfig] = useState(configMemo);
-  useEffect(() => {
-    if (configMemo) return undefined;
-    let annule = false;
-    api.configurationConnexion()
-      .then((c) => { configMemo = c; if (!annule) setConfig(c); })
-      .catch(() => { if (!annule) setConfig({ verification_telephone: false, canaux: ['sms'] }); });
-    return () => { annule = true; };
-  }, []);
-  return config;
-}
 
 const chiffres = (v, max) => v.replace(/\D/g, '').slice(0, max);
 
-function ChampTelephone({ valeur, onChange, pays, listePays, onPays }) {
-  return (
-    <label className="champ">
-      <span>Numéro de téléphone</span>
-      <div className="tel">
-        <select value={pays?.pays_id ?? ''} onChange={(e) => onPays(e.target.value)} aria-label="Pays">
-          {listePays.map((p) => <option key={p.pays_id} value={p.pays_id}>{p.code_iso2} · {p.nom}</option>)}
-        </select>
-        <input
-          type="tel" inputMode="tel" autoComplete="tel" placeholder="6 99 00 00 00"
-          value={valeur} onChange={(e) => onChange(e.target.value)} required
-        />
-      </div>
-    </label>
-  );
-}
-
 export default function Identification({ onConnecte, modeInitial }) {
   const { listePays, pays, choisirPays, ouvrir } = useSession();
-  const config = useConfiguration();
+  const config = useConfigurationConnexion();
   const dernier = lireDernierNumero();
   const [mode, setMode] = useState(modeInitial ?? (dernier ? 'connexion' : 'nouveau'));
   const [prenom, setPrenom] = useState('');

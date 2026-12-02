@@ -2,7 +2,7 @@
 //
 // Parcours patient :  /  ->  /medecins  ->  /rdv/:id  ->  /payer/:rdvId  ->  /rdv-confirme/:rdvId
 // Urgence :           /urgence (numéros + médecins disponibles le plus tôt)
-// Comptes :           /connexion, /inscription
+// Comptes :           /connexion, /inscription, /pro/medecin, /pro/:type (pharmacie|structure|laboratoire|assurance)
 // Retours Stripe :    /paiement/succes, /paiement/annule (mêmes chemins que le site complet)
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useEffect } from 'react';
@@ -16,6 +16,8 @@ import RetourPaiement from './pages/RetourPaiement';
 import Urgence from './pages/Urgence';
 import Connexion from './pages/Connexion';
 import Inscription from './pages/Inscription';
+import InscriptionMedecin from './pages/InscriptionMedecin';
+import InscriptionEtablissement from './pages/InscriptionEtablissement';
 
 function HautDePage() {
   const { pathname } = useLocation();
@@ -39,6 +41,8 @@ export default function App() {
           <Route path="/urgence" element={<Urgence />} />
           <Route path="/connexion" element={<Connexion />} />
           <Route path="/inscription" element={<Inscription />} />
+          <Route path="/pro/medecin" element={<InscriptionMedecin />} />
+          <Route path="/pro/:type" element={<InscriptionEtablissement />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>

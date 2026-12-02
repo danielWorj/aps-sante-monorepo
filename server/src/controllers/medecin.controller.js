@@ -398,9 +398,8 @@ function lireCoordonneesRequete(body) {
  *      vérification) — voir plus bas.
  * Champs requis dans req.body : nom, prenom, email, pays_id (compte
  * utilisateur) + specialite, numero_ordre, pays_exercice_id,
- * ville_exercice_id, teleconsultation_activee, tarif_indicatif,
- * biographie (fiche médecin — tous obligatoires en base, aucun n'est
- * nullable ; biographie ne doit pas non plus être une chaîne vide).
+ * ville_exercice_id, teleconsultation_activee, tarif_indicatif (fiche
+ * médecin). biographie : facultative (chaîne vide par défaut).
  * Fichiers requis (multipart, voir gererTeleversementMedecin) : cni,
  * attestation. Fichier optionnel : photo (photo de profil, photo_url
  * nullable en base).
@@ -455,13 +454,9 @@ export async function creerMedecin(req, res, next) {
     if (!ville_exercice_id) champsManquants.push("ville_exercice_id");
     if (teleconsultation_activee === undefined) champsManquants.push("teleconsultation_activee");
     if (tarif_indicatif === undefined) champsManquants.push("tarif_indicatif");
-    // biographie : NOT NULL en base (schema.prisma) — jusqu'ici absente
-    // de ce handler, ce qui faisait échouer prisma.medecin.create() sur
-    // la contrainte NOT NULL (remonté comme 500 générique via next(err))
-    // plutôt que par un message 400 clair. Même règle de "non vide" que
-    // dans modifierMedecin : une chaîne vide/blanche est traitée comme
-    // manquante, pas acceptée telle quelle.
-    if (!biographie || !String(biographie).trim()) champsManquants.push("biographie");
+    // Biographie FACULTATIVE à la création (inscription courte de
+    // l'application simplifiée) : vide = "" (défaut en base), à compléter
+    // ensuite depuis l'espace médecin. modifierMedecin garde sa règle.
 
     if (champsManquants.length > 0) {
       return res.status(400).json({
@@ -567,7 +562,7 @@ export async function creerMedecin(req, res, next) {
             ville_exercice_id,
             teleconsultation_activee: versBooleen(teleconsultation_activee),
             tarif_indicatif,
-            biographie,
+            biographie: typeof biographie === "string" ? biographie.trim() : "",
             cni_url: resultatCni.nom,
             attestation_url: resultatAttestation.nom,
             photo_url: resultatPhoto ? resultatPhoto.nom : null,
