@@ -1,0 +1,27 @@
+# Lancer l'application simplifiée seule, depuis ce dossier :
+#   docker compose build      # construit l'image
+#   docker compose up -d      # démarre -> http://localhost:8186
+#   docker compose down       # arrête
+#
+# Elle appelle l'API indiquée par VITE_API_URL (fichier .env de ce dossier,
+# fixée au build : reconstruire après un changement). Par défaut : le
+# serveur lancé en local avec `npm start` (port 3000), qui doit autoriser
+# http://localhost:8186 dans CORS_ORIGINS (server/.env).
+#
+# Pile de démo complète (serveur + base + sites) : docker-compose.demo.yaml
+# à la racine du dépôt.
+name: aps-express
+
+services:
+  client-express:
+    build:
+      context: .
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:3000/api}
+        VITE_GOOGLE_MAPS_API_KEY: ${VITE_GOOGLE_MAPS_API_KEY:-}
+        VITE_STRIPE_PUBLISHABLE_KEY: ${VITE_STRIPE_PUBLISHABLE_KEY:-}
+        VITE_NOM_MARQUE: ${VITE_NOM_MARQUE:-}
+        VITE_RAISON_SOCIALE: ${VITE_RAISON_SOCIALE:-}
+    ports:
+      - "127.0.0.1:8186:80"
+    restart: unless-stopped

@@ -1,34 +1,35 @@
 # Application simplifiée (client-express)
 
-Parcours courts, pensés pour le téléphone et l'urgence : trouver un médecin,
-réserver, payer ; créer un compte professionnel en 3 écrans. Les photos de
-documents sont réduites dans le navigateur (≤ 1600 px, JPEG) avant l'envoi. Même API et même charte que `client-plateform`.
+Copie du site de départ (`client-plateform`) : même apparence, mêmes pages
+(onboarding, accueil, annuaires, fiches, espaces, paiement), avec seulement
+les parcours suivants allégés.
 
-| Écran | Route |
-|---|---|
-| Accueil (recherche, spécialités, Urgence) | `/` |
-| Médecins, disponibles le plus tôt d'abord | `/medecins` |
-| Réserver : quand ? → vous → confirmer | `/rdv/:medecinId` |
-| Payer (Mobile Money / carte) | `/payer/:rdvId` |
-| RDV confirmé | `/rdv-confirme/:rdvId` |
-| Urgence (numéros + médecins libres sous 24 h) | `/urgence` |
-| Connexion / « Vous êtes… » | `/connexion`, `/inscription` |
-| Inscription médecin (vous → métier → pièces) | `/pro/medecin` |
-| Pharmacie, centre de santé, labo, assurance | `/pro/pharmacie`, `/pro/structure`, `/pro/laboratoire`, `/pro/assurance` |
+| Parcours | Ce qui change | Fichiers |
+|---|---|---|
+| Liste des médecins | Disponibles le plus tôt d'abord, « Disponible aujourd'hui à 14:30 » (information), bouton RDV vers le calendrier | `src/pages/Medecin.jsx` |
+| Fiche médecin | Plus de choix de créneau sur la fiche (colonne retirée) : « Prendre rendez-vous » ouvre le calendrier, seul endroit où l'on choisit mois, jour et heure ; onglet Tarifs, texte générique et encart paiement retirés | `src/pages/ProfilMedecin.jsx` |
+| Prise de RDV | Compte patient : prénom, nom, numéro, PIN (plus d'e-mail, mot de passe, date de naissance, pays) ; motif retiré ; connexion sans quitter la page | `src/pages/RendezVous.jsx`, `src/components/patient/InscriptionPatientExpress.jsx` |
+| Inscription patient | Même version courte | `src/components/patient/creerPatient.jsx` |
+| Inscription médecin | 7 étapes → 3 (vous, métier, pièces) ; biographie, trésorerie, position à compléter dans l'espace | `src/components/medecin/creationMedecin.jsx` |
+| Pharmacie, centre de santé, labo, assurance | 3 étapes (vous, établissement, pièces), seuls les champs exigés par le serveur | `src/components/inscription/InscriptionEtablissement.jsx` |
 
-Routes serveur propres à cette application :
-- `POST /api/auth/register-express` : patient avec prénom, nom, numéro, PIN (e-mail et date de naissance facultatifs), session ouverte directement ;
-- `GET /api/medecins?prochain_creneau=true` : prochain créneau libre de chaque médecin, liste triée par disponibilité ;
-- `POST /api/medecins` : biographie désormais facultative (complétée dans l'espace) ;
-- `POST /api/paiement/rendez-vous/:id/paiement` accepte `{ retour }` (origine présente dans `CORS_ORIGINS`) pour revenir ici après Stripe.
+Photos de documents réduites dans le navigateur (1600 px, JPEG) avant l'envoi : `src/lib/image.js`.
 
-## Développement
+Routes serveur utilisées en plus du site :
+- `POST /api/auth/register-express` : patient minimal, session ouverte directement ;
+- `GET /api/medecins?prochain_creneau=true` : prochain créneau libre, tri par disponibilité ;
+- `POST /api/medecins` : biographie facultative.
 
+## Lancer
+
+Avec Docker, depuis ce dossier :
 ```bash
-npm install
-npm run dev        # http://localhost:5174
+docker compose build
+docker compose up -d      # http://localhost:8186
+docker compose down
 ```
+L'API visée est `VITE_API_URL` (fichier `.env` de ce dossier ; défaut :
+serveur local `http://localhost:3000/api`, qui doit autoriser
+`http://localhost:8186` dans `CORS_ORIGINS`).
 
-`.env` du dossier : `VITE_API_URL=http://localhost:3000/api` et, facultatif,
-`VITE_URL_SITE_COMPLET=http://localhost:5173`. Ajouter `http://localhost:5174`
-à `CORS_ORIGINS` du serveur.
+Sans Docker : `npm install` puis `npm run dev` (http://localhost:5174).

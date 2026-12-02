@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "test": "node --experimental-test-module-mocks --test \"src/tests/*.test.js\"",
-    "start": "nodemon index.js"
+    "start": "nodemon index.js",
+    "donnees-test": "node --env-file=.env prisma/scripts/donnees-test.js",
+    "donnees-test:supprimer": "node --env-file=.env prisma/scripts/donnees-test.js --supprimer"
   },
   "keywords": [],
   "author": "",
