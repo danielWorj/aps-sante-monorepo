@@ -1,9 +1,17 @@
+# syntax=docker/dockerfile:1
 # Application simplifiée (parcours patient + création de comptes).
 # Étape 1 : build
 FROM node:20-alpine AS build
 WORKDIR /app
 COPY package*.json ./
-RUN npm ci
+# Cache npm conservé d'un build à l'autre (BuildKit) : seuls les paquets
+# nouveaux ou modifiés sont téléchargés. Nouvelles tentatives et délais
+# allongés pour les connexions instables.
+RUN --mount=type=cache,target=/root/.npm \
+    npm config set fetch-retries 5 && \
+    npm config set fetch-retry-mintimeout 20000 && \
+    npm config set fetch-retry-maxtimeout 120000 && \
+    npm ci --prefer-offline --no-audit --no-fund
 COPY . .
 
 # Injectées au build (voir client-plateform/Dockerfile) : un argument vide
