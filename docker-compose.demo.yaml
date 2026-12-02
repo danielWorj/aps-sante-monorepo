@@ -1,4 +1,7 @@
-# Environnement de DÉMO (azasante-demo.com), alimenté par la branche `test`.
+# Environnement de DÉMO, alimenté par la branche `test` :
+#   demo.azasante.com      -> client-express (version de test du site)
+#   apidemo.azasante.com   -> API
+#   admindemo.azasante.com -> back-office
 #
 # Pile complète et isolée de la production :
 #  - projet Docker distinct (« aps-demo ») : conteneurs, réseau et volumes
@@ -14,21 +17,6 @@
 name: aps-demo
 
 services:
-  client-plateform:
-    build:
-      context: ./client-plateform
-      args:
-        VITE_API_URL: ${VITE_API_URL_PLATEFORM}
-        VITE_GOOGLE_MAPS_API_KEY: ${VITE_GOOGLE_MAPS_API_KEY:-}
-        VITE_STRIPE_PUBLISHABLE_KEY: ${VITE_STRIPE_PUBLISHABLE_KEY:-}
-        VITE_NOM_MARQUE: ${NOM_MARQUE:-}
-        VITE_RAISON_SOCIALE: ${RAISON_SOCIALE:-}
-    ports:
-      - "127.0.0.1:8185:80"
-    depends_on:
-      - server
-    restart: unless-stopped
-
   # Application simplifiée : copie du site avec les parcours allégés
   # (pages médecins, prise de RDV, inscriptions).
   client-express:

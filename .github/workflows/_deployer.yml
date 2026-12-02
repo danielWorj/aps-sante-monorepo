@@ -34,13 +34,13 @@ permissions:
 
 jobs:
   deployer:
-    name: ${{ inputs.cible == 'production' && 'azasante.com' || 'azasante-demo.com' }}
+    name: ${{ inputs.cible == 'production' && 'azasante.com' || 'demo.azasante.com' }}
     runs-on: ubuntu-latest
     # Environnements GitHub « production » et « demo » : on peut y ajouter
     # une approbation manuelle (Settings → Environments).
     environment:
       name: ${{ inputs.cible }}
-      url: ${{ inputs.cible == 'production' && 'https://azasante.com' || 'https://azasante-demo.com' }}
+      url: ${{ inputs.cible == 'production' && 'https://azasante.com' || 'https://demo.azasante.com' }}
     concurrency:
       group: deploiement-${{ inputs.cible }}
       cancel-in-progress: false
@@ -71,7 +71,7 @@ jobs:
               DEFAUT="server client-plateform client-backoffice" ;;
             demo)
               APP_DIR="$DIR_DEMO"; BRANCHE=test
-              DEFAUT="server client-plateform client-express client-backoffice" ;;
+              DEFAUT="server client-express client-backoffice" ;;
             *) echo "Cible inconnue : $CIBLE" >&2; exit 1 ;;
           esac
           SERVICES="${SERVICES_SAISIS:-$DEFAUT}"

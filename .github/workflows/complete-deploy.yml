@@ -2,7 +2,7 @@
 # Remplace les anciens ci.yml et deploy.yml. L'onglet Actions l'affiche en
 # graphe : on y voit pour chaque exécution ce qui a tourné, réussi ou été sauté.
 #
-#   push test ─┐                                         ┌─► Démo  (azasante-demo.com)   si push test
+#   push test ─┐                                         ┌─► Démo  (demo.azasante.com)   si push test
 #   push main ─┼─► Changements ─► CI (par dossier) ─► CI validé ─┤
 #   PR        ─┘                                         └─► Prod  (azasante.com)        si push main
 #                                                            (PR : CI seul, aucun déploiement)
@@ -232,8 +232,8 @@ jobs:
         working-directory: mobileapp
     env:
       CIBLE: ${{ github.ref == 'refs/heads/main' && 'prod' || 'demo' }}
-      API_BASE_URL: ${{ github.ref == 'refs/heads/main' && 'https://api.azasante.com/api' || 'https://api.azasante-demo.com/api' }}
-      SITE_WEB_URL: ${{ github.ref == 'refs/heads/main' && 'https://azasante.com' || 'https://azasante-demo.com' }}
+      API_BASE_URL: ${{ github.ref == 'refs/heads/main' && 'https://api.azasante.com/api' || 'https://apidemo.azasante.com/api' }}
+      SITE_WEB_URL: ${{ github.ref == 'refs/heads/main' && 'https://azasante.com' || 'https://demo.azasante.com' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
