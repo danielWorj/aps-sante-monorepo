@@ -269,6 +269,18 @@ export async function marquerTransactionEchouee(transaction_id) {
   });
 }
 
+// Site vers lequel Stripe renvoie le patient. Par défaut FRONTEND_URL ; une
+// autre application web (ex. l'application simplifiée) peut demander son
+// propre site via body.retour, accepté seulement s'il figure dans
+// CORS_ORIGINS (jamais une adresse arbitraire : pas de redirection ouverte).
+function baseRetourPaiement(req) {
+  const defaut = process.env.FRONTEND_URL || "http://localhost:5173";
+  const demande = typeof req.body?.retour === "string" ? req.body.retour.trim().replace(/\/+$/, "") : "";
+  if (!demande) return defaut;
+  const autorisees = (process.env.CORS_ORIGINS || "").split(",").map((o) => o.trim().replace(/\/+$/, "")).filter(Boolean);
+  return autorisees.includes(demande) ? demande : defaut;
+}
+
 // POST /api/rendez-vous/:id/paiement — le patient propriétaire uniquement
 // (Checkout hébergé — parcours web, option A)
 export async function creerPaiementRdv(req, res, next) {
@@ -287,7 +299,7 @@ export async function creerPaiementRdv(req, res, next) {
 
     let session;
     try {
-      const base = process.env.FRONTEND_URL || "http://localhost:5173";
+      const base = baseRetourPaiement(req);
       session = await creerSessionCheckout({
         montant, devise,
         transaction_id: transaction.transaction_id,

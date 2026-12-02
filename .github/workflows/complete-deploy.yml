@@ -1,0 +1,231 @@
+# Pipeline complet : intégration continue + déploiements, toutes branches.
+# Remplace les anciens ci.yml et deploy.yml. L'onglet Actions l'affiche en
+# graphe : on y voit pour chaque exécution ce qui a tourné, réussi ou été sauté.
+#
+#   push test ─┐                                         ┌─► Démo  (azasante-demo.com)   si push test
+#   push main ─┼─► Changements ─► CI (par dossier) ─► CI validé ─┤
+#   PR        ─┘                                         └─► Prod  (azasante.com)        si push main
+#                                                            (PR : CI seul, aucun déploiement)
+#
+# Flux de travail :
+#   1. on développe et pousse sur `test`  → CI puis déploiement sur la démo ;
+#   2. on ouvre une PR `test` → `main`    → CI seul (contrôle avant fusion) ;
+#   3. on fusionne la PR (push sur main)  → CI puis déploiement en production.
+#
+# À régler dans GitHub (Settings → Branches → main) : PR obligatoire, pas de
+# push direct, statut « CI validé » exigé. Sans ça, tout push sur main part
+# en production.
+#
+# Déploiement manuel : onglet Actions → « Pipeline complet » → Run workflow,
+# en choisissant la branche (test pour la démo, main pour la prod).
+name: Pipeline complet
+
+on:
+  push:
+    branches: [main, test]
+  pull_request:
+    branches: [main, test]
+  workflow_dispatch:
+    inputs:
+      cible:
+        description: "Où déployer (la branche choisie doit correspondre : test → demo, main → production)"
+        required: true
+        type: choice
+        options: [demo, production]
+        default: demo
+      services:
+        description: "Services à reconstruire (vide = tous ceux de la cible)"
+        required: false
+        default: ""
+
+concurrency:
+  group: pipeline-${{ github.ref }}
+  # Annule un CI obsolète, jamais un déploiement en cours (verrou propre
+  # à chaque cible dans _deployer.yml).
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  # ─────────────────────────── Intégration continue ───────────────────────────
+  changements:
+    name: Changements
+    runs-on: ubuntu-latest
+    outputs:
+      server: ${{ steps.filtre.outputs.server }}
+      plateforme: ${{ steps.filtre.outputs.plateforme }}
+      express: ${{ steps.filtre.outputs.express }}
+      backoffice: ${{ steps.filtre.outputs.backoffice }}
+      mobile: ${{ steps.filtre.outputs.mobile }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filtre
+        with:
+          filters: |
+            server:
+              - 'server/**'
+              - '.github/workflows/complete-deploy.yml'
+            plateforme:
+              - 'client-plateform/**'
+              - '.github/workflows/complete-deploy.yml'
+            express:
+              - 'client-express/**'
+              - '.github/workflows/complete-deploy.yml'
+            backoffice:
+              - 'client-backoffice/back-office-app/**'
+              - '.github/workflows/complete-deploy.yml'
+            mobile:
+              - 'mobileapp/**'
+              - '.github/workflows/complete-deploy.yml'
+
+  server:
+    name: Serveur — tests
+    needs: changements
+    if: needs.changements.outputs.server == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    env:
+      # Factice : prisma generate n'ouvre aucune connexion, les tests simulent la base.
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npm test
+
+  plateforme:
+    name: Plateforme web — build
+    needs: changements
+    if: needs.changements.outputs.plateforme == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: client-plateform
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: client-plateform/package-lock.json
+      - run: npm ci
+      - name: Lint (informatif)
+        run: npm run lint
+        continue-on-error: true
+      - run: npm run build
+
+  express:
+    name: App simplifiée — build
+    needs: changements
+    if: needs.changements.outputs.express == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: client-express
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: client-express/package-lock.json
+      - run: npm ci
+      - name: Lint (informatif)
+        run: npm run lint
+        continue-on-error: true
+      - run: npm run build
+
+  backoffice:
+    name: Back-office — build
+    needs: changements
+    if: needs.changements.outputs.backoffice == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: client-backoffice/back-office-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: client-backoffice/back-office-app/package-lock.json
+      - run: npm ci
+      - name: Lint (informatif)
+        run: npm run lint
+        continue-on-error: true
+      - run: npm run build
+
+  mobile:
+    name: Mobile — analyse
+    needs: changements
+    if: needs.changements.outputs.mobile == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobileapp
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      # Seules les erreurs bloquent ; avertissements et infos sont affichés.
+      - run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+  # Point de passage unique : réussit si aucun job CI n'a échoué (les jobs
+  # sautés faute de changement comptent comme bons). C'est le statut à
+  # exiger dans la protection de branche.
+  ci-valide:
+    name: CI validé
+    needs: [changements, server, plateforme, express, backoffice, mobile]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Vérifier les résultats
+        env:
+          RESULTATS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Résultats : $RESULTATS"
+          for r in $RESULTATS; do
+            case "$r" in success|skipped) ;; *) echo "CI en échec ($r)" >&2; exit 1 ;; esac
+          done
+
+  # ─────────────────────────────── Déploiements ───────────────────────────────
+  deployer-demo:
+    name: Déployer la démo
+    needs: ci-valide
+    if: >-
+      github.ref == 'refs/heads/test' &&
+      (github.event_name == 'push' ||
+       (github.event_name == 'workflow_dispatch' && inputs.cible == 'demo'))
+    uses: ./.github/workflows/_deployer.yml
+    with:
+      cible: demo
+      sha: ${{ github.sha }}
+      services: ${{ inputs.services || '' }}
+    secrets: inherit
+
+  deployer-production:
+    name: Déployer la production
+    needs: ci-valide
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' ||
+       (github.event_name == 'workflow_dispatch' && inputs.cible == 'production'))
+    uses: ./.github/workflows/_deployer.yml
+    with:
+      cible: production
+      sha: ${{ github.sha }}
+      services: ${{ inputs.services || '' }}
+    secrets: inherit

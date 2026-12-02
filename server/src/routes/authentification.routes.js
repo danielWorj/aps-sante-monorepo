@@ -2,6 +2,7 @@
 // Composant "authentification" : inscription, connexion, refresh,
 // déconnexion, profil courant, gestion des comptes privilégiés.
 import { Router } from "express";
+import { inscrireExpress } from "../controllers/inscriptionExpress.controller.js";
 import {
   inscrire,
   connecter,
@@ -47,6 +48,9 @@ const router = Router();
 // contrôleur) : c'est la seule route de création de compte accessible
 // sans authentification.
 router.post("/register", inscrire);
+// Inscription patient minimale (application simplifiée) : patient seulement,
+// numéro + PIN, session ouverte directement.
+router.post("/register-express", inscrireExpress);
 router.post("/login", connecter);
 // Route "publique" au sens où elle ne passe pas par `authentifier`,
 // mais protégée par exigerTokenChangementMotDePasse : seul le token

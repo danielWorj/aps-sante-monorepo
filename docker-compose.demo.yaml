@@ -1,0 +1,89 @@
+# Environnement de DÉMO (azasante-demo.com), alimenté par la branche `test`.
+#
+# Pile complète et isolée de la production :
+#  - projet Docker distinct (« aps-demo ») : conteneurs, réseau et volumes
+#    séparés, aucun nom partagé avec la prod ;
+#  - sa propre base PostgreSQL (volume pg_data_demo) ;
+#  - son propre fichier d'environnement (.env.demo, jamais versionné, voir
+#    .env.demo.example) ;
+#  - ports publiés sur 127.0.0.1 uniquement, décalés de +100 par rapport à la
+#    prod pour cohabiter sur le même VPS (nginx de l'hôte y renvoie).
+#
+# Lancement (depuis le clone de démo sur le VPS, branche test) :
+#   docker compose -p aps-demo -f docker-compose.demo.yaml --env-file .env.demo up -d --build
+name: aps-demo
+
+services:
+  client-plateform:
+    build:
+      context: ./client-plateform
+      args:
+        VITE_API_URL: ${VITE_API_URL_PLATEFORM}
+        VITE_GOOGLE_MAPS_API_KEY: ${VITE_GOOGLE_MAPS_API_KEY:-}
+        VITE_STRIPE_PUBLISHABLE_KEY: ${VITE_STRIPE_PUBLISHABLE_KEY:-}
+        VITE_NOM_MARQUE: ${NOM_MARQUE:-}
+        VITE_RAISON_SOCIALE: ${RAISON_SOCIALE:-}
+    ports:
+      - "127.0.0.1:8185:80"
+    depends_on:
+      - server
+    restart: unless-stopped
+
+  # Nouvelle application simplifiée (parcours patient + création de comptes).
+  client-express:
+    build:
+      context: ./client-express
+      args:
+        VITE_API_URL: ${VITE_API_URL_PLATEFORM}
+        VITE_STRIPE_PUBLISHABLE_KEY: ${VITE_STRIPE_PUBLISHABLE_KEY:-}
+        VITE_NOM_MARQUE: ${NOM_MARQUE:-}
+        # Site complet (CGU, espace patient, inscriptions pros) : le FRONTEND_URL de la démo.
+        VITE_URL_SITE_COMPLET: ${FRONTEND_URL:-}
+    ports:
+      - "127.0.0.1:8186:80"
+    depends_on:
+      - server
+    restart: unless-stopped
+
+  client-backoffice:
+    build:
+      context: ./client-backoffice/back-office-app
+      args:
+        VITE_API_URL: ${VITE_API_URL_BACKOFFICE}
+        VITE_NOM_MARQUE: ${NOM_MARQUE:-}
+        VITE_RAISON_SOCIALE: ${RAISON_SOCIALE:-}
+    ports:
+      - "127.0.0.1:8181:80"
+    depends_on:
+      - server
+    restart: unless-stopped
+
+  server:
+    build: ./server
+    env_file: .env.demo
+    # Boucle locale uniquement (nginx de l'hôte). Pas d'exposition sur la
+    # passerelle docker0 : le webhook Jitsi reste branché sur la prod.
+    ports:
+      - "127.0.0.1:3100:3000"
+    volumes:
+      - ./server/keys:/app/keys:ro
+      - ./server/storage/apk:/app/storage/apk
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: postgis/postgis:16-3.4-alpine
+    env_file: .env.demo
+    volumes:
+      - pg_data_demo:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  pg_data_demo:

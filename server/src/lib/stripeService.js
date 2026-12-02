@@ -1,4 +1,8 @@
 import Stripe from "stripe";
+import { estEmailFictif } from "../utils/emailFictif.js";
+
+// Adresse technique d'un compte sans e-mail : Stripe ne la reçoit pas.
+const emailStripe = (email) => (email && !estEmailFictif(email) ? email : undefined);
 
 if (!process.env.STRIPE_SECRET_KEY) {
   throw new Error("STRIPE_SECRET_KEY manquant dans l'environnement.");
@@ -105,7 +109,7 @@ export async function creerSessionCheckout({
   return stripe.checkout.sessions.create({
     mode: "payment",
     payment_method_types: ["card"],
-    customer_email: email_client,
+    customer_email: emailStripe(email_client),
     client_reference_id: transaction_id,
     line_items,
     ...(coupon ? { discounts: [{ coupon: coupon.id }] } : {}),
@@ -160,7 +164,7 @@ export async function creerPaymentIntent({
       amount: versUniteStripe(montant, devise),
       currency: devise.toLowerCase(),
       payment_method_types: ["card"], // parité avec le Checkout actuel
-      receipt_email: email_client,
+      receipt_email: emailStripe(email_client),
       ...(description ? { description } : {}),
       // `detail` : composantes du total (honoraires, frais, commission APS),
       // en texte (les metadata Stripe sont des chaînes). transaction_id et

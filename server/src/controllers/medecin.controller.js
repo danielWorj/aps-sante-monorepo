@@ -58,6 +58,7 @@
 import { controlerPin, controlerTelephoneNouveauCompte, ErreurPin, identifiantsNouveauCompte } from "../services/pin.service.js";
 import { faireConfianceAppareilRequete } from "../services/appareilConfiance.service.js";
 import prisma from "../lib/prisma.js";
+import { prochainsCreneauxLibres } from "../services/agendaCreneau.service.js";
 import cloudinaryService, { construireUrl } from "../lib/cloudinaryService.js";
 import { verifierMedecinEnArrierePlan } from "../services/onmc.service.js";
 import { estMedecinActive, filtreMedecinsActives } from "../lib/activationMedecin.js";
@@ -232,6 +233,27 @@ async function restituerMedecins(req, medecins) {
     const fiche = complete ? m : filtrerMedecin(m, droits, m.utilisateur?.telephone ?? null);
     return { ...fiche, droits: droitsPresencePublics(droits), statut_abonnement };
   });
+}
+
+/**
+ * Option ?prochain_creneau=true de GET /medecins (application simplifiée) :
+ * chaque fiche gagne `prochain_creneau` ({ creneau_id, debut, fin, … } ou
+ * null) et la liste est triée par disponibilité (le plus tôt d'abord ; les
+ * médecins sans créneau libre sous 30 jours gardent leur ordre, à la fin).
+ * Les médecins dont la prise de RDV en ligne est fermée n'ont pas de
+ * prochain créneau.
+ */
+async function avecProchainCreneau(req, medecins) {
+  if (req.query.prochain_creneau !== "true") return medecins;
+  const reservables = medecins.filter((m) => m.droits?.prise_rdv_en_ligne !== false).map((m) => m.medecin_id);
+  const prochains = await prochainsCreneauxLibres(reservables);
+  const avec = medecins.map((m, rang) => ({ ...m, prochain_creneau: prochains.get(m.medecin_id) ?? null, _rang: rang }));
+  avec.sort((x, y) => {
+    const tx = x.prochain_creneau ? Date.parse(x.prochain_creneau.debut) : Infinity;
+    const ty = y.prochain_creneau ? Date.parse(y.prochain_creneau.debut) : Infinity;
+    return tx === ty ? x._rang - y._rang : tx - ty;
+  });
+  return avec.map(({ _rang, ...m }) => m);
 }
 
 // Spécialité : entité réelle et réutilisable (table "specialite"),
@@ -780,7 +802,7 @@ export async function listerMedecins(req, res, next) {
         });
       }
 
-      return res.status(200).json({ medecins: await restituerMedecins(req, resultat) });
+      return res.status(200).json({ medecins: await avecProchainCreneau(req, await restituerMedecins(req, resultat)) });
     }
 
     const medecins = await prisma.medecin.findMany({
@@ -796,7 +818,9 @@ export async function listerMedecins(req, res, next) {
     });
     const medecinsGeo = await avecGeolocalisations(medecins);
 
-    return res.status(200).json({ medecins: await restituerMedecins(req, medecinsGeo.map(avecUrlsFichiersMedecin)) });
+    return res.status(200).json({
+      medecins: await avecProchainCreneau(req, await restituerMedecins(req, medecinsGeo.map(avecUrlsFichiersMedecin))),
+    });
   } catch (err) {
     next(err);
   }

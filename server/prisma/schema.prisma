@@ -759,7 +759,7 @@ model Patient {
   patient_id String @id @default(uuid()) @db.Uuid
 
   utilisateur_id String   @unique @db.Uuid
-  date_naissance DateTime @db.Date
+  date_naissance DateTime? @db.Date
 
   utilisateur Utilisateur @relation(fields: [utilisateur_id], references: [utilisateur_id])
 

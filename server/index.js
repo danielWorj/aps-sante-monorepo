@@ -143,6 +143,7 @@ app.use("/api/auth/connexion-application", (req, res, next) =>
   // Le sondage du navigateur (toutes les 2 s) a sa propre limite, plus large.
   req.method === "POST" && req.path === "/" ? limiteurAuth(req, res, next) : next());
 app.use("/api/auth/register", limiteurAuth);
+app.use("/api/auth/register-express", limiteurAuth);
 // Validation d'un nouvel appareil (demande à l'application, preuve WhatsApp).
 app.use("/api/auth/appareil", limiteurAuth);
 app.use("/api/auth/bootstrap-superadmin", limiteurAuth);

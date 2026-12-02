@@ -437,3 +437,57 @@ export async function aDesCreneauxLibres(medecin_id, { maintenant = new Date() }
   const fuseau = await fuseauDuMedecin(medecin_id, db);
   return cases.some((c) => bornesCreneau(c, fuseau).debut.getTime() > maintenant.getTime());
 }
+
+/**
+ * Prochain créneau réservable de chaque médecin (liste publique des
+ * médecins, option ?prochain_creneau=true : « disponible le plus tôt »).
+ * Une requête pour les fuseaux, une pour les cases : pas de requête par
+ * médecin. Fenêtre limitée à `jours` jours (au-delà : pas de prochain
+ * créneau affiché, le patient ouvre l'agenda complet).
+ * @param {string[]} medecinIds
+ * @param {{ jours?: number, maintenant?: Date }} [options]
+ * @returns {Promise<Map<string, { creneau_id: string, debut: string, fin: string, date: Date, horaire: object }>>}
+ */
+export async function prochainsCreneauxLibres(medecinIds, { jours = 30, maintenant = new Date() } = {}) {
+  const resultat = new Map();
+  if (!medecinIds?.length) return resultat;
+
+  const fuseaux = new Map(
+    (await prisma.medecin.findMany({
+      where: { medecin_id: { in: medecinIds } },
+      select: { medecin_id: true, pays_exercice: { select: { fuseau_horaire: true } } },
+    })).map((m) => [m.medecin_id, fuseauOuDefaut(m.pays_exercice?.fuseau_horaire)])
+  );
+
+  // Un jour de marge avant (date murale du médecin vs UTC).
+  const debut = new Date(maintenant);
+  debut.setUTCDate(debut.getUTCDate() - 1);
+  debut.setUTCHours(0, 0, 0, 0);
+  const fin = new Date(maintenant);
+  fin.setUTCDate(fin.getUTCDate() + jours);
+
+  const cases = await prisma.creneauAgenda.findMany({
+    where: {
+      medecin_id: { in: medecinIds },
+      statut: "disponible",
+      rdv_id: null,
+      date: { gte: debut, lte: fin },
+    },
+    orderBy: [{ date: "asc" }, { horaire: { heure_debut: "asc" } }],
+    select: {
+      creneau_id: true,
+      medecin_id: true,
+      date: true,
+      horaire: { select: { heure_debut: true, heure_fin: true } },
+    },
+  });
+
+  const instant = maintenant.getTime();
+  for (const c of cases) {
+    if (resultat.has(c.medecin_id)) continue;
+    const { debut: d, fin: f } = bornesCreneau(c, fuseaux.get(c.medecin_id) ?? fuseauOuDefaut(null));
+    if (d.getTime() <= instant) continue;
+    resultat.set(c.medecin_id, { ...c, debut: d.toISOString(), fin: f.toISOString() });
+  }
+  return resultat;
+}

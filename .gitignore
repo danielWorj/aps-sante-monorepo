@@ -2,6 +2,10 @@
 client-plateform/node_modules
 client-plateform/dist
 
+# --- client-express ---
+client-express/node_modules
+client-express/dist
+
 # --- client-backoffice ---
 client-backoffice/back-office-app/node_modules
 client-backoffice/back-office-app/dist
@@ -42,6 +46,7 @@ vps.txt
 **/.env
 **/.env.*
 !**/.env.example
+!.env.demo.example
 **/*.bak
 server/keys/*private*
 server/keys_copie/

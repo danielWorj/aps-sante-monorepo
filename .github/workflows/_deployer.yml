@@ -1,0 +1,114 @@
+# Étape de déploiement réutilisable, appelée par complete-deploy.yml pour la
+# démo (branche test) comme pour la production (branche main). Ne se lance
+# jamais seule.
+#
+# Secrets (Settings → Secrets and variables → Actions), communs aux deux cibles :
+#   VPS_HOST         IP ou nom du VPS
+#   VPS_USER         utilisateur SSH (ex. root)
+#   VPS_SSH_KEY      clé privée SSH dédiée au déploiement (contenu complet)
+#   VPS_KNOWN_HOSTS  sortie de `ssh-keyscan -t ed25519 <VPS_HOST>`
+# Variables facultatives (onglet Variables) :
+#   VPS_APP_DIR       clone de prod sur le VPS (défaut /root/aps-sante-monorepo)
+#   VPS_APP_DIR_DEMO  clone de démo sur le VPS (défaut /root/aps-sante-demo)
+name: Déployer (réutilisable)
+
+on:
+  workflow_call:
+    inputs:
+      cible:
+        description: "demo ou production"
+        required: true
+        type: string
+      sha:
+        description: "Commit à déployer (validé par le CI)"
+        required: true
+        type: string
+      services:
+        description: "Services à reconstruire (vide = défaut de la cible)"
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  deployer:
+    name: ${{ inputs.cible == 'production' && 'azasante.com' || 'azasante-demo.com' }}
+    runs-on: ubuntu-latest
+    # Environnements GitHub « production » et « demo » : on peut y ajouter
+    # une approbation manuelle (Settings → Environments).
+    environment:
+      name: ${{ inputs.cible }}
+      url: ${{ inputs.cible == 'production' && 'https://azasante.com' || 'https://azasante-demo.com' }}
+    concurrency:
+      group: deploiement-${{ inputs.cible }}
+      cancel-in-progress: false
+    steps:
+      - name: Préparer la clé SSH
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/id_deploiement
+          chmod 600 ~/.ssh/id_deploiement
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Mettre à jour et relancer
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          CIBLE: ${{ inputs.cible }}
+          SHA: ${{ inputs.sha }}
+          SERVICES_SAISIS: ${{ inputs.services }}
+          DIR_PROD: ${{ vars.VPS_APP_DIR || '/root/aps-sante-monorepo' }}
+          DIR_DEMO: ${{ vars.VPS_APP_DIR_DEMO || '/root/aps-sante-demo' }}
+        run: |
+          case "$CIBLE" in
+            production)
+              APP_DIR="$DIR_PROD"; BRANCHE=main
+              DEFAUT="server client-plateform client-backoffice" ;;
+            demo)
+              APP_DIR="$DIR_DEMO"; BRANCHE=test
+              DEFAUT="server client-plateform client-express client-backoffice" ;;
+            *) echo "Cible inconnue : $CIBLE" >&2; exit 1 ;;
+          esac
+          SERVICES="${SERVICES_SAISIS:-$DEFAUT}"
+          # Les services saisis ne doivent contenir que des noms simples.
+          if ! printf '%s' "$SERVICES" | grep -Eq '^[a-z0-9 _-]+$'; then
+            echo "Liste de services invalide : $SERVICES" >&2
+            exit 1
+          fi
+          if ! printf '%s' "$SHA" | grep -Eq '^[0-9a-f]{7,40}$'; then
+            echo "Commit invalide : $SHA" >&2
+            exit 1
+          fi
+          ssh -i ~/.ssh/id_deploiement -o StrictHostKeyChecking=yes \
+            "$VPS_USER@$VPS_HOST" \
+            "CIBLE='$CIBLE' APP_DIR='$APP_DIR' BRANCHE='$BRANCHE' SERVICES='$SERVICES' SHA='$SHA' bash -s" <<'SCRIPT'
+          set -euo pipefail
+          cd "$APP_DIR"
+          echo "[$CIBLE] Avant : $(git rev-parse --short HEAD)"
+          git fetch origin "$BRANCHE"
+          # Avance rapide seulement : s'arrête si le VPS a des commits ou
+          # modifications locales en conflit, au lieu de les écraser.
+          git merge --ff-only "$SHA"
+          echo "[$CIBLE] Après : $(git rev-parse --short HEAD)"
+          if [ "$CIBLE" = demo ]; then
+            COMPOSE="docker compose -p aps-demo -f docker-compose.demo.yaml --env-file .env.demo"
+          else
+            COMPOSE="docker compose -f docker-compose.yaml"
+            if [ -f docker-compose.observabilite.yaml ]; then
+              COMPOSE="$COMPOSE -f docker-compose.observabilite.yaml"
+            fi
+          fi
+          $COMPOSE build $SERVICES
+          $COMPOSE up -d
+          docker image prune -f
+          $COMPOSE ps
+          SCRIPT
+
+      - name: Nettoyer la clé
+        if: always()
+        run: rm -f ~/.ssh/id_deploiement

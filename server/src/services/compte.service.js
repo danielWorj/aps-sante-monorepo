@@ -6,6 +6,7 @@
 // et ouverture d'une session complète (access token + refresh token en
 // cookie httpOnly), exactement comme un login réussi.
 import prisma from "../lib/prisma.js";
+import { estEmailFictif } from "../utils/emailFictif.js";
 import { assurerEspaceOuvrable, espaceParDefaut, listerEspaces } from "./espaces.service.js";
 import { appareilDeLaRequete, faireConfianceAppareil, validationAppareilActive } from "./appareilConfiance.service.js";
 import {
@@ -50,6 +51,9 @@ export function serialiserUtilisateur(utilisateur, espace = null) {
   } = utilisateur;
   return {
     ...reste,
+    // Compte sans e-mail (inscription express) : l'adresse technique n'est
+    // jamais montrée.
+    email: estEmailFictif(reste.email) ? null : reste.email,
     // Rôle de l'espace actif quand il y en a un (c'est lui que vérifient
     // les gardes), sinon le rôle principal du compte.
     role: espace?.role ?? role?.libelle ?? null,

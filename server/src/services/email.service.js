@@ -31,6 +31,7 @@
 
 import prisma from "../lib/prisma.js";
 import { EmailError, envoyerEmailSmtp, releverBoiteImap } from "../lib/emailService.js";
+import { estEmailFictif } from "../utils/emailFictif.js";
 
 export class ErreurEmail extends Error {
   constructor(message, status = 400, code = "EMAIL_INVALIDE") {
@@ -52,7 +53,10 @@ export const RELANCE_FENETRE_H = Number(process.env.EMAIL_RELANCE_FENETRE_H ?? 2
 
 const CODES_RELANCABLES = new Set(["NON_CONFIGURE"]);
 
-export const adresseEmailValide = (v) => typeof v === "string" && v.length <= 254 && FORMAT_EMAIL.test(v.trim());
+// Les adresses techniques des comptes sans e-mail (domaine « .invalid »,
+// voir utils/emailFictif.js) ne reçoivent jamais rien.
+export const adresseEmailValide = (v) =>
+  typeof v === "string" && v.length <= 254 && FORMAT_EMAIL.test(v.trim()) && !estEmailFictif(v);
 
 function resultat(message, deja_traite = false) {
   return {
