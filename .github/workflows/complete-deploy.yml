@@ -205,8 +205,9 @@ jobs:
   # ───────────────────────────── APK Android ─────────────────────────────
   # Construite après le CI sur un push vers test (APK démo) ou main (APK
   # production) quand mobileapp/ a changé, ou à la main. Téléchargeable dans
-  # l'onglet Actions (artefact, 30 jours). Signée avec la clé release : la
-  # même que l'APK déjà distribuée, sinon la mise à jour est refusée.
+  # l'onglet Actions (artefact, 30 jours). Signée avec la clé release (la
+  # même que l'APK distribuée) ; sans les secrets, signée avec une clé de
+  # test et suffixée « -cle-test » : le build et les déploiements continuent.
   # Démo et production ont le même identifiant (com.apssante.app) : installer
   # l'une remplace l'autre sur un téléphone.
   #
@@ -251,9 +252,15 @@ jobs:
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
+          # Secrets absents : on construit quand même, signée avec la clé de
+          # test du runner (APK nommée « …-cle-test.apk »). Elle s'installe sur
+          # un téléphone sans l'application, mais NE MET PAS À JOUR une
+          # application déjà installée (signature différente).
           if [ -z "$KEYSTORE_BASE64" ] || [ -z "$STORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
-            echo "Secrets de signature Android absents (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD)." >&2
-            exit 1
+            echo "::warning title=APK non signée avec la clé release::Secrets ANDROID_* absents : APK signée avec une clé de test (ne met pas à jour l'application installée)."
+            echo "ORG_GRADLE_PROJECT_signatureDebugAutorisee=true" >> "$GITHUB_ENV"
+            echo "SUFFIXE_SIGNATURE=-cle-test" >> "$GITHUB_ENV"
+            exit 0
           fi
           printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
           {
@@ -279,7 +286,7 @@ jobs:
           done
           flutter build apk --release "${DEFINES[@]}"
           VERSION=$(grep -E '^version:' pubspec.yaml | awk '{print $2}' | tr '+' '-')
-          NOM="apsa-$CIBLE-$VERSION-${GITHUB_SHA::7}.apk"
+          NOM="apsa-$CIBLE-$VERSION-${GITHUB_SHA::7}${SUFFIXE_SIGNATURE:-}.apk"
           mv build/app/outputs/flutter-apk/app-release.apk "build/$NOM"
           echo "APK_NOM=$NOM" >> "$GITHUB_ENV"
 

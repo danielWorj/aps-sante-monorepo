@@ -20,6 +20,12 @@ val proprietesCleSignature = Properties().apply {
     if (fichierCleSignature.exists()) FileInputStream(fichierCleSignature).use { load(it) }
 }
 val signatureReleaseConfiguree = fichierCleSignature.exists()
+// CI sans secrets de signature (complete-deploy.yml) : la release est signée
+// avec la clé debug du runner, pour tester quand même. Activé UNIQUEMENT par
+// la propriété signatureDebugAutorisee=true (variable d'environnement
+// ORG_GRADLE_PROJECT_signatureDebugAutorisee) ; jamais par défaut. Une telle
+// APK ne met PAS à jour l'application installée (signature différente).
+val signatureDebugAutorisee = (project.findProperty("signatureDebugAutorisee") as String?) == "true"
 
 // ─── Marque ───────────────────────────────────────────────────────────
 // Nom affiché sous l'icône = NOM_MARQUE passé par --dart-define (même
@@ -87,6 +93,8 @@ android {
             // APK signée avec la clé debug.
             if (signatureReleaseConfiguree) {
                 signingConfig = signingConfigs.getByName("release")
+            } else if (signatureDebugAutorisee) {
+                signingConfig = signingConfigs.getByName("debug")
             }
             isMinifyEnabled = true
             isShrinkResources = true
@@ -112,7 +120,7 @@ flutter {
 // sont pas concernés).
 gradle.taskGraph.whenReady {
     val buildRelease = allTasks.any { it.project == project && it.name.contains("Release") }
-    if (buildRelease && !signatureReleaseConfiguree) {
+    if (buildRelease && !signatureReleaseConfiguree && !signatureDebugAutorisee) {
         throw GradleException(
             "Signature release absente : créez mobileapp/android/key.properties " +
                 "(storePassword, keyPassword, keyAlias, storeFile) avant de construire une release."
