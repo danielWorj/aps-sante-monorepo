@@ -125,6 +125,15 @@ else
   fi
   info "Créé (base aps_sante_demo, secrets régénérés)."
 fi
+# Clés JWT de la démo (étape 2), montées en lecture seule dans /app/keys.
+# En prod ces chemins viennent de server/.env (hors git) : absent du clone
+# de démo, on les fixe ici à chaque passage, même si .env.demo existait.
+grep -qE '^JWT_ACCESS_ALGORITHM=.' .env.demo || definir JWT_ACCESS_ALGORITHM "${ALGO:-$(lire_prod JWT_ACCESS_ALGORITHM)}"
+grep -qE '^JWT_ACCESS_ALGORITHM=.' .env.demo || definir JWT_ACCESS_ALGORITHM ES256
+definir JWT_ACCESS_PRIVATE_KEY_PATH /app/keys/jwt_access_private.pem
+definir JWT_ACCESS_PUBLIC_KEY_PATH /app/keys/jwt_access_public.pem
+grep -qE '^JWT_ACCESS_EXPIRES_IN=.' .env.demo || definir JWT_ACCESS_EXPIRES_IN 15m
+info "Chemins des clés JWT renseignés."
 
 # ─────────────────────────────────────────────────────────────────────
 etape "4. Construction et démarrage (projet aps-demo)"
