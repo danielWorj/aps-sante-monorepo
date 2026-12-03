@@ -45,7 +45,9 @@ aleatoire() { openssl rand -hex "${1:-32}"; }
 command -v docker >/dev/null || { echo "Docker absent."; exit 1; }
 
 # Lit une variable du .env de prod (sans l'exécuter).
-lire_prod() { grep -E "^$1=" "$PROD_DIR/.env" | tail -1 | cut -d= -f2- | sed -E 's/^"(.*)"$/\1/'; }
+# Variable absente : chaîne vide (sans `|| true`, pipefail + set -e
+# arrêteraient le script sans message).
+lire_prod() { { grep -E "^$1=" "$PROD_DIR/.env" || true; } | tail -1 | cut -d= -f2- | sed -E 's/^"(.*)"$/\1/'; }
 
 # Définit (ou remplace) une variable dans .env.demo.
 definir() {
