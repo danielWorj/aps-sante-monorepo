@@ -73,3 +73,6 @@ server/keys_copie/
 /mobileapp/packages/*/android/.gradle/
 /mobileapp/packages/*/android/.cxx/
 /mobileapp/packages/*/android/local.properties
+
+# Clés JWT de la démo (scripts/installer-demo-vps.sh)
+server/keys-demo/

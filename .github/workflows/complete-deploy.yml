@@ -241,7 +241,7 @@ jobs:
         working-directory: mobileapp
     env:
       CIBLE: ${{ github.ref == 'refs/heads/main' && 'prod' || 'demo' }}
-      API_BASE_URL: ${{ github.ref == 'refs/heads/main' && 'https://api.azasante.com/api' || 'https://apidemo.azasante.com/api' }}
+      API_BASE_URL: ${{ github.ref == 'refs/heads/main' && 'https://api.azasante.com/api' || 'https://demoapi.azasante.com/api' }}
       SITE_WEB_URL: ${{ github.ref == 'refs/heads/main' && 'https://azasante.com' || 'https://demo.azasante.com' }}
     steps:
       - uses: actions/checkout@v4

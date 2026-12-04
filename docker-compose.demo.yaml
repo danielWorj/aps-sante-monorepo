@@ -1,6 +1,6 @@
 # Environnement de DÉMO, alimenté par la branche `test` :
 #   demo.azasante.com      -> client-express (version de test du site)
-#   apidemo.azasante.com   -> API
+#   demoapi.azasante.com   -> API
 #   admindemo.azasante.com -> back-office
 #
 # Pile complète et isolée de la production :
@@ -55,7 +55,10 @@ services:
     ports:
       - "127.0.0.1:3100:3000"
     volumes:
-      - ./server/keys:/app/keys:ro
+      # Clés JWT propres à la démo (hors git), créées par
+      # scripts/installer-demo-vps.sh. Pas server/keys : sa clé publique est
+      # suivie par git et ne doit pas être écrasée sur le VPS.
+      - ./server/keys-demo:/app/keys:ro
       - ./server/storage/apk:/app/storage/apk
     depends_on:
       db:

@@ -6,7 +6,7 @@
 # `test`, comme pour la production).
 #
 #   demo.azasante.com      -> client-express (port local 8186)
-#   apidemo.azasante.com   -> API            (port local 3100)
+#   demoapi.azasante.com   -> API            (port local 3100)
 #   admindemo.azasante.com -> back-office    (port local 8181)
 #
 # Ce que fait le script (chaque étape déjà faite est sautée : relançable) :
@@ -31,7 +31,7 @@ PROD_DIR="${PROD_DIR:-/root/aps-sante-monorepo}"
 DEMO_DIR="${DEMO_DIR:-/root/aps-sante-demo}"
 BRANCHE="test"
 SITE="demo.azasante.com"
-API="apidemo.azasante.com"
+API="demoapi.azasante.com"
 ADMIN="admindemo.azasante.com"
 COMPOSE="docker compose -p aps-demo -f docker-compose.demo.yaml --env-file .env.demo"
 
@@ -75,20 +75,32 @@ cd "$DEMO_DIR"
 
 # ─────────────────────────────────────────────────────────────────────
 etape "2. Clés JWT de la démo"
-mkdir -p server/keys
-if [ -f server/keys/jwt_access_private.pem ]; then
+# Dossier propre à la démo (hors git), monté dans /app/keys par
+# docker-compose.demo.yaml : server/keys contient une clé publique suivie
+# par git, qu'on ne doit pas écraser (sinon les mises à jour du clone
+# échouent dès que ce fichier change dans le dépôt).
+CLES=server/keys-demo
+mkdir -p "$CLES"
+if [ ! -f "$CLES/jwt_access_private.pem" ] && [ -f server/keys/jwt_access_private.pem ]    && ! git diff --quiet -- server/keys/jwt_access_public.pem 2>/dev/null; then
+  # Ancienne installation : clés générées dans server/keys -> déplacées.
+  cp server/keys/jwt_access_private.pem server/keys/jwt_access_public.pem "$CLES/"
+  rm -f server/keys/jwt_access_private.pem
+  git checkout -- server/keys/jwt_access_public.pem
+  info "Clés existantes déplacées dans $CLES (server/keys rendu à git)."
+fi
+if [ -f "$CLES/jwt_access_private.pem" ]; then
   info "Déjà présentes."
 else
   ALGO=$(lire_prod JWT_ACCESS_ALGORITHM); ALGO=${ALGO:-ES256}
   if [ "$ALGO" = "RS256" ]; then
-    openssl genrsa -out server/keys/jwt_access_private.pem 2048
-    openssl rsa -in server/keys/jwt_access_private.pem -pubout -out server/keys/jwt_access_public.pem
+    openssl genrsa -out "$CLES/jwt_access_private.pem" 2048
+    openssl rsa -in "$CLES/jwt_access_private.pem" -pubout -out "$CLES/jwt_access_public.pem"
   else
-    openssl ecparam -genkey -name prime256v1 -noout -out server/keys/jwt_access_private.pem
-    openssl ec -in server/keys/jwt_access_private.pem -pubout -out server/keys/jwt_access_public.pem
+    openssl ecparam -genkey -name prime256v1 -noout -out "$CLES/jwt_access_private.pem"
+    openssl ec -in "$CLES/jwt_access_private.pem" -pubout -out "$CLES/jwt_access_public.pem"
   fi
-  chmod 600 server/keys/*.pem
-  info "Paire $ALGO générée."
+  chmod 600 "$CLES"/*.pem
+  info "Paire $ALGO générée dans $CLES."
 fi
 mkdir -p server/storage/apk
 
@@ -171,39 +183,56 @@ etape "6. Données de test"
 $COMPOSE exec -T server node prisma/scripts/donnees-test.js --force | grep -v VERIFICATION || alerte "Données de test non chargées (voir le message ci-dessus)."
 
 # ─────────────────────────────────────────────────────────────────────
-etape "7. nginx et HTTPS"
-if grep -rqs "server_name $SITE" /etc/nginx/; then
-  info "Blocs de démo déjà présents dans /etc/nginx."
+etape "7. nginx (http + https)"
+# Les blocs écoutent aussi en 443 : Cloudflare joint le VPS en https ; sans
+# bloc 443 pour ces noms, nginx sert le premier bloc https chargé (un AUTRE
+# site du VPS). Certificat d'azasante.com en attendant un certificat dédié.
+CONF=/etc/nginx/sites-available/aps-demo
+CERT=/etc/letsencrypt/live/azasante.com
+if [ -f "$CONF" ] && grep -q "listen 443" "$CONF"; then
+  info "Blocs de démo déjà en place ($CONF)."
+elif grep -rqs "server_name $SITE" /etc/nginx/ --exclude=aps-demo; then
+  alerte "$SITE est déjà déclaré ailleurs dans /etc/nginx : à vérifier à la main."
+  exit 1
 else
-  cat > /etc/nginx/sites-available/aps-demo <<NGINX
-# Démo ApSa (scripts/installer-demo-vps.sh)
+  [ -f "$CONF" ] && cp "$CONF" "/root/aps-demo.nginx.sauvegarde-$(date +%Y%m%d%H%M)"
+  bloc() { # nom port [directives en plus]
+    cat <<BLOC
 server {
     listen 80;
-    server_name $SITE;
-    location / { proxy_pass http://127.0.0.1:8186; proxy_set_header Host \$host; }
-}
-server {
-    listen 80;
-    server_name $ADMIN;
-    location / { proxy_pass http://127.0.0.1:8181; proxy_set_header Host \$host; }
-}
-server {
-    listen 80;
-    server_name $API;
+    listen 443 ssl;
+    server_name $1;
+    ssl_certificate $CERT/fullchain.pem;
+    ssl_certificate_key $CERT/privkey.pem;
+    include /etc/letsencrypt/options-ssl-nginx.conf;
+    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
     client_max_body_size 120M;
     location / {
-        proxy_pass http://127.0.0.1:3100;
+        proxy_pass http://127.0.0.1:$2;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade \$http_upgrade;
+        proxy_set_header Connection \$aps_demo_connexion;
         proxy_set_header Host \$host;
         proxy_set_header X-Real-IP \$remote_addr;
         proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto \$scheme;
     }
 }
-NGINX
-  ln -sf /etc/nginx/sites-available/aps-demo /etc/nginx/sites-enabled/aps-demo
+BLOC
+  }
+  {
+    echo "# Démo AzaSanté (scripts/installer-demo-vps.sh) : http et https."
+    echo 'map $http_upgrade $aps_demo_connexion { default upgrade; "" close; }'
+    bloc "$SITE" 8186; bloc "$ADMIN" 8181; bloc "$API" 3100
+  } > "$CONF"
+  ln -sf "$CONF" /etc/nginx/sites-enabled/aps-demo
   nginx -t && systemctl reload nginx
-  info "Blocs ajoutés (/etc/nginx/sites-available/aps-demo)."
+  info "Blocs écrits ($CONF)."
 fi
+for h in "$SITE" "$API" "$ADMIN"; do
+  code=$(curl -sk -o /dev/null -w "%{http_code}" --resolve "$h:443:127.0.0.1" "https://$h/")
+  info "https://$h -> $code (local)"
+done
 
 IP=$(curl -s -4 --max-time 10 https://ifconfig.me || hostname -I | awk '{print $1}')
 DNS_OK=1
