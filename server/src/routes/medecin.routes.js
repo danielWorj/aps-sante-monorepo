@@ -134,6 +134,7 @@ import {
   enregistrerEngagement,
   listerConsultationsANoter,
   listerAvisDonnes,
+  listerAvisRecents,
 } from "../controllers/reputationMedecin.controller.js";
 // Politique de fonds v2 §5 (étape 6) : reprogrammation « deux absents ».
 import {
@@ -294,6 +295,8 @@ router.get("/avis-medecin", authentifierOptionnel, listerAvisMedecin);
 //   - consultations terminées encore à noter ;
 //   - avis déjà donnés (tous statuts de modération).
 router.get("/avis-medecin/a-donner", authentifier, listerConsultationsANoter);
+// PUBLIQUE : derniers avis publiés et commentés (accueil, page /avis).
+router.get("/avis-medecin/recents", listerAvisRecents);
 router.get("/avis-medecin/mes-avis", authentifier, listerAvisDonnes);
 router.get("/avis-medecin/:id", authentifierOptionnel, obtenirAvisMedecin);
 

@@ -23,6 +23,7 @@ import {
 import { resoudrePeriode, tableauDeBordMedecin } from "../services/tableauDeBordMedecin.service.js";
 import { TYPES_ENGAGEMENT_MEDECIN, enregistrerEngagementMedecin } from "../services/engagementMedecin.service.js";
 import { NOM_MARQUE } from "../lib/marque.js";
+import { filtreMedecinsActives } from "../lib/activationMedecin.js";
 
 const estAdmin = (u) => u?.role === "admin" || u?.role === "superadmin";
 
@@ -356,6 +357,42 @@ export async function listerAvisDonnes(req, res, next) {
     });
     return res.status(200).json({
       avis: avis.map((a) => ({ ...presenterAvisPublic(a), statut_moderation: a.statut_moderation, medecin: avecPhoto(a.medecin) })),
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+/* ============================ Avis récents (public) ============================ */
+
+/**
+ * GET /api/avis-medecin/recents?page=&par_page=   PUBLIQUE
+ * Derniers avis publiés et commentés, tous médecins confondus (accueil et
+ * page « Avis des patients »), avec le médecin concerné. Seulement les
+ * médecins visibles du public (activés). Jamais d'identifiant d'auteur.
+ */
+export async function listerAvisRecents(req, res, next) {
+  try {
+    const { page, parPage, skip } = pagination(req.query, 4);
+    const where = {
+      statut_moderation: "publie",
+      commentaire: { not: null },
+      NOT: { commentaire: "" },
+      medecin: filtreMedecinsActives(),
+    };
+    const [total, avis] = await Promise.all([
+      prisma.avisMedecin.count({ where }),
+      prisma.avisMedecin.findMany({
+        where,
+        orderBy: { date_creation: "desc" },
+        skip,
+        take: parPage,
+        select: { ...SELECTION_AVIS_PUBLIC, medecin: { select: SELECTION_MEDECIN_COURTE } },
+      }),
+    ]);
+    return res.status(200).json({
+      avis: avis.map((a) => ({ ...presenterAvisPublic(a), medecin: avecPhoto(a.medecin) })),
+      pagination: { page, par_page: parPage, total, pages: Math.max(1, Math.ceil(total / parPage)) },
     });
   } catch (err) {
     next(err);

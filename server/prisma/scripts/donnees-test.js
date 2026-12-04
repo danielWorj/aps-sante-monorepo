@@ -24,6 +24,7 @@ import { synchroniserCreneauxMedecin } from "../../src/services/agendaCreneau.se
 import { creerAccesseurGeospatial } from "../../src/lib/geo.js";
 import { normaliserNom, normaliserNumeroOrdre } from "../../src/lib/onmcScraper.js";
 import { recalculerStatutsOrdre } from "../../src/services/onmc.service.js";
+import { recalculerNoteMedecin } from "../../src/services/avisMedecin.service.js";
 
 const DOMAINE = "test.apsa.invalid";
 const PIN = "482915";
@@ -89,6 +90,15 @@ const MEDECINS = [
 
 // [n°, prénom, nom, e-mail réel ?]
 const PATIENTS = [[51, "Jean", "Test"], [52, "Grace", "Essai", true], [53, "Moussa", "Demo"]];
+// Avis publiés (accueil, page /avis, fiches) : [patient n, médecin n, note, commentaire, critères].
+const AVIS = [
+  [51, 1, 5, "Médecin très à l'écoute, il a pris le temps de tout m'expliquer. Rendez-vous à l'heure, je recommande.", [5, 5, 5]],
+  [52, 2, 5, "Consultation en vidéo depuis chez moi, simple et rapide. J'ai reçu mon ordonnance le jour même.", [5, 4, 5]],
+  [53, 3, 4, "Bon accueil au cabinet et des explications claires. Un peu d'attente, mais ça valait la peine.", [3, 5, 4]],
+  [51, 4, 5, "Trouvé un pédiatre disponible le samedi pour mon fils. Merci pour la rapidité !", [5, 5, 5]],
+  [52, 5, 4, "Docteur sérieux et rassurant. La prise de rendez-vous en ligne m'a évité de me déplacer pour rien.", [4, 5, 4]],
+  [53, 6, 5, "Excellent suivi après la consultation. Je reviendrai sans hésiter.", [5, 5, 5]],
+];
 
 // Emplacements publicitaires (sliders des pages) : sans eux, chaque page
 // appelle /publicites/par-page/<code> et reçoit un 404.
@@ -203,6 +213,28 @@ async function creer() {
     bilan.patients += cree ? 1 : 0;
   }
 
+  // Avis publiés, puis notes moyennes des médecins concernés.
+  bilan.avis = 0;
+  const parTel = async (n) => prisma.utilisateur.findUnique({ where: { telephone_connexion: tel(n) }, select: { utilisateur_id: true } });
+  for (const [i, [np, nm, note, commentaire, [ponct, ecoute, expl]]] of AVIS.entries()) {
+    const auteur = await parTel(np);
+    const docteur = await parTel(nm);
+    const medecin = docteur && await prisma.medecin.findUnique({ where: { utilisateur_id: docteur.utilisateur_id }, select: { medecin_id: true } });
+    if (!auteur || !medecin) continue;
+    const existe = await prisma.avisMedecin.findFirst({ where: { utilisateur_id: auteur.utilisateur_id, medecin_id: medecin.medecin_id } });
+    if (existe) continue;
+    await prisma.avisMedecin.create({
+      data: {
+        utilisateur_id: auteur.utilisateur_id, medecin_id: medecin.medecin_id, note, commentaire,
+        note_ponctualite: ponct, note_ecoute: ecoute, note_explications: expl, recommande: note >= 4,
+        statut_moderation: "publie", date_moderation: new Date(),
+        date_creation: new Date(Date.now() - (i + 1) * 3 * 86_400_000),
+      },
+    });
+    await recalculerNoteMedecin(medecin.medecin_id);
+    bilan.avis += 1;
+  }
+
   const etablissement = async (modele, cleGeo, cleUnique, data, villeNom, i) => {
     const existe = await prisma[modele].findFirst({ where: { telephone: data.telephone } });
     if (existe) return;
@@ -299,6 +331,7 @@ async function supprimer() {
   }
   const tels = [...Array(100).keys()].map((n) => `+${tel(n)}`);
   await prisma.$transaction([
+    prisma.avisMedecin.deleteMany({ where: { OR: [{ medecin_id: { in: medecins } }, { utilisateur_id: { in: ids } }] } }),
     prisma.creneauAgenda.deleteMany({ where: { medecin_id: { in: medecins } } }),
     prisma.disponibiliteMedecin.deleteMany({ where: { medecin_id: { in: medecins } } }),
     prisma.portefeuilleMedecin.deleteMany({ where: { medecin_id: { in: medecins } } }),

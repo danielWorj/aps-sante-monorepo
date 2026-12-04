@@ -100,8 +100,13 @@ export function useTelechargementApk() {
     setInfoIos(false);
   }
 
+  /** Badge App Store : informe sur la version iPhone depuis n'importe quel appareil. */
+  function afficherInfoIos() {
+    setInfoIos(true);
+  }
+
   return {
     disponible: Boolean(url), enCours, progression, tailleInconnue, libelleProgression, erreur, lancer,
-    fichierPret, installer, fermer, ios, infoIos,
+    fichierPret, installer, fermer, ios, infoIos, afficherInfoIos,
   };
 }

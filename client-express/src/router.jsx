@@ -3,6 +3,7 @@ import App from './App';
 import RacineNavigation from './components/RacineNavigation';
 import Home from './pages/Home';
 import Medecin from './pages/Medecin';
+import Avis from './pages/Avis';
 import APropos from './pages/APropos';
 import Contact from './pages/Contact';
 import DocumentLegal from './pages/DocumentLegal';
@@ -153,6 +154,7 @@ export const router = createBrowserRouter([
       { path: '/confidentialite', element: <DocumentLegal key="confidentialite" type="confidentialite" /> },
       { path: '/inscription', element: <InscriptionPortail /> },
       { path: '/medecin', element: <Medecin /> },
+      { path: '/avis', element: <Avis /> },
       { path: '/devenir-medecin', element: <CreationMedecin /> },
       { path: '/creer-patient', element: <CreerPatient /> },
 

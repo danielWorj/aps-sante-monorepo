@@ -66,6 +66,11 @@ export function signalerAvis(avisId, motif) {
 
 /* --------------------------------- Public --------------------------------- */
 
+/** GET /avis-medecin/recents — derniers avis publiés, tous médecins (accueil, /avis). */
+export function listerAvisRecents(filtres = {}) {
+  return apiFetch(`/avis-medecin/recents${query(filtres)}`);
+}
+
 /** GET /medecins/:id/avis — synthèse + avis publiés paginés. */
 export function listerAvisPublics(medecinId, filtres = {}) {
   return apiFetch(`/medecins/${medecinId}/avis${query(filtres)}`);
