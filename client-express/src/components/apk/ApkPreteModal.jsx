@@ -6,6 +6,9 @@
 // instantané), le navigateur affiche alors sa barre « Ouvrir », et la
 // modale guide l'utilisateur pour les dernières étapes.
 //
+// Pendant le téléchargement, la même modale affiche la progression
+// (cercle + pourcentage), puis passe d'elle-même à « Téléchargement terminé ».
+//
 // Reprend la coquille .aps-dialog du module feedback.
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -21,8 +24,56 @@ const formaterTaille = (octets) => (octets ? `${(octets / 1024 / 1024).toFixed(1
 /** @param {{ apk: ReturnType<import('../../hooks/useTelechargementApk').useTelechargementApk> }} props */
 export default function ApkPreteModal({ apk }) {
   if (apk.infoIos) return <InfoIos apk={apk} />;
+  if (apk.enCours) return <Progression apk={apk} />;
   if (!apk.fichierPret) return null;
   return <Contenu apk={apk} />;
+}
+
+const RAYON = 44;
+const CIRCONFERENCE = 2 * Math.PI * RAYON;
+
+/** Téléchargement en cours : cercle de progression et pourcentage. */
+function Progression({ apk }) {
+  const ids = useId();
+  const indetermine = apk.tailleInconnue;
+  const pct = Math.min(100, Math.max(0, apk.progression ?? 0));
+
+  useEffect(() => {
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = overflow; };
+  }, []);
+
+  return createPortal(
+    <div className="aps-dialog-fond">
+      <div className="aps-dialog apk-prete" role="dialog" aria-modal="true" aria-labelledby={`${ids}-titre`}>
+        <div
+          className={`apk-cercle ${indetermine ? 'is-indetermine' : ''}`}
+          role="progressbar"
+          aria-label="Progression du téléchargement"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={indetermine ? undefined : pct}
+        >
+          <svg viewBox="0 0 100 100" aria-hidden="true">
+            <circle className="apk-cercle-fond" cx="50" cy="50" r={RAYON} />
+            <circle
+              className="apk-cercle-avance"
+              cx="50" cy="50" r={RAYON}
+              strokeDasharray={CIRCONFERENCE}
+              strokeDashoffset={indetermine ? CIRCONFERENCE * 0.72 : CIRCONFERENCE * (1 - pct / 100)}
+            />
+          </svg>
+          <span className="apk-cercle-valeur">{apk.libelleProgression}</span>
+        </div>
+        <h2 id={`${ids}-titre`} className="aps-dialog-titre apk-prete-titre">Téléchargement en cours…</h2>
+        <p className="aps-dialog-message">
+          L&apos;application {NOM_MARQUE} pour Android se télécharge. Gardez cette page ouverte.
+        </p>
+      </div>
+    </div>,
+    document.body,
+  );
 }
 
 function Contenu({ apk }) {

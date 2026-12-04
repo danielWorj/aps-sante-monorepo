@@ -606,6 +606,7 @@ section.connexion26{ padding:3rem 1rem 4rem; background:var(--surface-alt); }
 }
 .aps-store:hover:not(:disabled){ background:#1b1b1b; }
 .aps-store:disabled{ opacity:.55; cursor:not-allowed; }
+.aps-store.is-bientot{ opacity:.4; filter:grayscale(1); }
 .aps-store i{ font-size:1.75rem; width:1.8rem; text-align:center; }
 .aps-store span{ display:flex; flex-direction:column; font-size:1.2rem; font-weight:600; letter-spacing:-.01em; }
 .aps-store small{ font-size:.68rem; font-weight:500; letter-spacing:.01em; }

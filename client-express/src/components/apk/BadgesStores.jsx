@@ -3,7 +3,8 @@
 // Deux badges noirs façon boutiques d'applications (accueil + pied de page).
 //  - Android : télécharge l'APK active (pas de fiche Google Play : le
 //    libellé ne la mentionne pas) ;
-//  - iPhone  : ouvre l'information « version iPhone » (ApkPreteModal).
+//  - iPhone  : grisé tant que la version iPhone n'existe pas ;
+//  - le téléchargement Android affiche sa progression dans ApkPreteModal.
 // Le parent fournit `apk` (useTelechargementApk) et affiche ApkPreteModal.
 export default function BadgesStores({ apk, onAndroid, className = '' }) {
   const androidIndispo = !apk.disponible || apk.enCours;
@@ -11,9 +12,10 @@ export default function BadgesStores({ apk, onAndroid, className = '' }) {
     <div className={`aps-stores ${className}`}>
       <button
         type="button"
-        className="aps-store"
-        onClick={apk.afficherInfoIos}
-        aria-label="Version iPhone : bientôt sur l'App Store"
+        className="aps-store is-bientot"
+        disabled
+        title="Version iPhone bientôt disponible"
+        aria-label="Version iPhone : bientôt sur l'App Store (indisponible)"
       >
         <i className="fa-brands fa-apple" />
         <span><small>Bientôt dans</small>l&apos;App Store</span>
