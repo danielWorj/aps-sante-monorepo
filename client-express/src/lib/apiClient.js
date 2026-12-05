@@ -20,6 +20,8 @@
 // aussi (refresh token expiré/révoqué), l'appelant reçoit l'erreur et
 // `onUnauthorized` est invoqué pour déconnecter proprement l'UI.
 
+import { ecrireReponse, lireReponse } from './cacheDonnees';
+
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
 
 let accessToken = null;
@@ -155,7 +157,103 @@ function enteteInstallation() {
   return { 'X-Installation-Id': identifiantInstallation };
 }
 
-export async function apiFetch(
+/* ============================ Hors ligne ============================
+ * Chaque réponse GET réussie est gardée (lib/cacheDonnees.js) sous le
+ * compte qui l'a demandée. Sans réseau, apiFetch renvoie cette dernière
+ * version et signale l'état « hors ligne » (bandeau EtatReseau.jsx). Les
+ * écritures (POST, PUT…) échouent alors avec un message clair.
+ * Deux lectures identiques simultanées ne partent qu'une fois. */
+
+/** Identifiant du compte porté par le jeton (champ `sub`), « public » sinon. */
+function compteDuJeton(token) {
+  if (!token) return 'public';
+  try {
+    const charge = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    return JSON.parse(atob(charge)).sub || 'public';
+  } catch {
+    return 'public';
+  }
+}
+
+// Session restaurée hors ligne (AuthContext) : pas de jeton, mais les
+// données gardées de ce compte restent lisibles.
+let compteHorsLigne = null;
+export function definirCompteHorsLigne(compte) {
+  compteHorsLigne = compte;
+}
+const compteCourant = () => (accessToken ? compteDuJeton(accessToken) : compteHorsLigne || 'public');
+
+let etatReseau = { horsLigne: false, depuis: null };
+const abonnesReseau = new Set();
+function changerEtatReseau(horsLigne, depuis = null) {
+  if (etatReseau.horsLigne === horsLigne && etatReseau.depuis === depuis) return;
+  etatReseau = { horsLigne, depuis };
+  abonnesReseau.forEach((fn) => fn(etatReseau));
+}
+/** État réseau vu par l'API : { horsLigne, depuis (date des données affichées) }. */
+export function obtenirEtatReseau() {
+  return etatReseau;
+}
+export function surEtatReseau(fn) {
+  abonnesReseau.add(fn);
+  return () => abonnesReseau.delete(fn);
+}
+if (typeof window !== 'undefined') {
+  window.addEventListener('offline', () => changerEtatReseau(true, etatReseau.depuis));
+}
+
+function erreurHorsLigne() {
+  const error = new Error('Vous êtes hors ligne : cette action demande une connexion internet.');
+  error.status = 0;
+  error.horsLigne = true;
+  return error;
+}
+
+// Lectures en cours, partagées entre appelants identiques.
+const lecturesEnVol = new Map();
+
+export async function apiFetch(path, options = {}) {
+  const methode = (options.method || 'GET').toUpperCase();
+  if (methode !== 'GET' || options.authOverride) {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) throw erreurHorsLigne();
+    return requete(path, options);
+  }
+
+  const compte = compteCourant();
+  const cle = `${compte}|${path}`;
+  const enVol = lecturesEnVol.get(cle);
+  if (enVol) {
+    const donnees = await enVol;
+    return typeof structuredClone === 'function' ? structuredClone(donnees) : donnees;
+  }
+
+  const promesse = (async () => {
+    try {
+      const donnees = await requete(path, options);
+      if (etatReseau.horsLigne) changerEtatReseau(false);
+      ecrireReponse(compte, path, donnees).catch(() => {});
+      return donnees;
+    } catch (err) {
+      if (err.horsLigne) {
+        const gardee = await lireReponse(compte, path).catch(() => null);
+        if (gardee) {
+          changerEtatReseau(true, gardee.date);
+          return gardee.donnees;
+        }
+        changerEtatReseau(true, etatReseau.depuis);
+      }
+      throw err;
+    }
+  })();
+  lecturesEnVol.set(cle, promesse);
+  try {
+    return await promesse;
+  } finally {
+    lecturesEnVol.delete(cle);
+  }
+}
+
+async function requete(
   path,
   { body, headers, skipAuthRetry = false, skipPinRetry = false, authOverride, ...options } = {}
 ) {
@@ -168,6 +266,8 @@ export async function apiFetch(
   // JSON existant.
   const estFormData = typeof FormData !== 'undefined' && body instanceof FormData;
 
+  // Échec réseau (pas de connexion, serveur injoignable) : erreur marquée
+  // `horsLigne`, distincte d'une réponse d'erreur du serveur.
   const doFetch = (token) =>
     fetch(`${API_BASE_URL}${path}`, {
       ...options,
@@ -186,6 +286,8 @@ export async function apiFetch(
         ...headers,
       },
       body: body === undefined ? undefined : estFormData ? body : JSON.stringify(body),
+    }).catch(() => {
+      throw erreurHorsLigne();
     });
 
   let res = await doFetch(accessToken);

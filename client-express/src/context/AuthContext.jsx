@@ -29,10 +29,25 @@
 // ex. restauration de session au chargement de l'app").
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { setAccessToken, setUnauthorizedHandler } from '../lib/apiClient';
+import { apiFetch, definirCompteHorsLigne, setAccessToken, setUnauthorizedHandler } from '../lib/apiClient';
+import { effacerCompte } from '../lib/cacheDonnees';
 import authService from '../services/authService';
 
 const AuthContext = createContext(undefined);
+
+// Dernier compte connecté sur ce navigateur (identifiant seulement) : permet
+// de rouvrir sa session hors ligne avec les données gardées. Effacé à la
+// déconnexion.
+const CLE_DERNIER_COMPTE = 'aps_dernier_compte';
+const lireDernierCompte = () => { try { return localStorage.getItem(CLE_DERNIER_COMPTE); } catch { return null; } };
+const ecrireDernierCompte = (id) => {
+  try {
+    if (id) localStorage.setItem(CLE_DERNIER_COMPTE, id);
+    else localStorage.removeItem(CLE_DERNIER_COMPTE);
+  } catch {
+    // stockage indisponible
+  }
+};
 
 /**
  * `status` :
@@ -50,8 +65,17 @@ export function AuthProvider({ children }) {
   // RequireAuth ne mémorise alors pas la page quittée comme page de retour,
   // sinon le compte suivant serait renvoyé vers l'espace du précédent.
   const [deconnexionVolontaire, setDeconnexionVolontaire] = useState(false);
+  // Vrai quand la session a été rouverte sans réseau (données gardées
+  // seulement) ; une vraie session est rétablie au retour de la connexion.
+  const [sessionHorsLigne, setSessionHorsLigne] = useState(false);
 
-  // Restauration de session au premier montage de l'app.
+  // Compte connecté mémorisé (identifiant seulement), pour le hors ligne.
+  useEffect(() => {
+    if (status === 'authenticated' && user?.utilisateur_id) ecrireDernierCompte(user.utilisateur_id);
+  }, [status, user]);
+
+  // Restauration de session au premier montage de l'app, et à nouveau au
+  // retour du réseau si elle avait été rouverte hors ligne.
   useEffect(() => {
     let annule = false;
 
@@ -59,13 +83,32 @@ export function AuthProvider({ children }) {
       try {
         const { access_token } = await authService.rafraichirToken();
         setAccessToken(access_token);
+        definirCompteHorsLigne(null);
         const utilisateur = await authService.obtenirProfilCourant();
         const listeEspaces = await authService.listerEspaces().catch(() => []);
         if (annule) return;
         setUser(utilisateur);
         setEspaces(listeEspaces);
+        setSessionHorsLigne(false);
         setStatus('authenticated');
-      } catch {
+      } catch (err) {
+        // Pas de réseau : on rouvre le dernier compte avec ses données
+        // gardées (profil et espaces lus depuis le cache hors ligne).
+        const dernier = err?.horsLigne ? lireDernierCompte() : null;
+        if (dernier) {
+          definirCompteHorsLigne(dernier);
+          const profil = await apiFetch('/auth/me').catch(() => null);
+          const listeEspaces = await apiFetch('/auth/espaces').catch(() => null);
+          if (annule) return;
+          if (profil?.utilisateur) {
+            setUser(profil.utilisateur);
+            setEspaces(listeEspaces?.espaces ?? []);
+            setSessionHorsLigne(true);
+            setStatus('authenticated');
+            return;
+          }
+          definirCompteHorsLigne(null);
+        }
         // Pas de session valide (jamais connecté, refresh token
         // absent/expiré/révoqué) : état de départ normal, pas une
         // erreur à afficher.
@@ -82,6 +125,31 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
+  // Retour du réseau après une session rouverte hors ligne : nouveau jeton.
+  useEffect(() => {
+    if (!sessionHorsLigne) return undefined;
+    const reconnecter = async () => {
+      try {
+        const { access_token } = await authService.rafraichirToken();
+        setAccessToken(access_token);
+        definirCompteHorsLigne(null);
+        setUser(await authService.obtenirProfilCourant());
+        setSessionHorsLigne(false);
+      } catch (err) {
+        if (!err?.horsLigne) {
+          // Session expirée entre-temps : retour à l'état déconnecté.
+          definirCompteHorsLigne(null);
+          setUser(null);
+          setEspaces([]);
+          setSessionHorsLigne(false);
+          setStatus('unauthenticated');
+        }
+      }
+    };
+    window.addEventListener('online', reconnecter);
+    return () => window.removeEventListener('online', reconnecter);
+  }, [sessionHorsLigne]);
+
   // Déconnexion forcée déclenchée depuis apiClient.js (401 non résolu
   // même après tentative de refresh silencieux, à tout moment de la
   // session) : on aligne l'état local. Pas de nouvel appel à
@@ -89,6 +157,7 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     setUnauthorizedHandler(() => {
       setAccessToken(null);
+      definirCompteHorsLigne(null);
       setUser(null);
       setEspaces([]);
       setStatus('unauthenticated');
@@ -230,8 +299,16 @@ export function AuthProvider({ children }) {
    * échoué pour une raison quelconque).
    */
   const deconnecter = useCallback(async () => {
+    // Données gardées pour le hors ligne : effacées avec la session.
+    const compte = user?.utilisateur_id;
+    if (compte) effacerCompte(compte).catch(() => {});
+    ecrireDernierCompte(null);
+    definirCompteHorsLigne(null);
+    setSessionHorsLigne(false);
     try {
       await authService.deconnecter();
+    } catch {
+      // Hors ligne : la session locale est fermée quand même.
     } finally {
       setAccessToken(null);
       setUser(null);
@@ -239,7 +316,7 @@ export function AuthProvider({ children }) {
       setDeconnexionVolontaire(true);
       setStatus('unauthenticated');
     }
-  }, []);
+  }, [user]);
 
   /**
    * Recharge l'utilisateur courant depuis GET /auth/me sans toucher au
@@ -259,6 +336,7 @@ export function AuthProvider({ children }) {
       espaces,
       isAuthenticated: status === 'authenticated',
       deconnexionVolontaire,
+      sessionHorsLigne,
       connecter,
       connecterParPin,
       changerMotDePasseInitial,
@@ -270,7 +348,7 @@ export function AuthProvider({ children }) {
       deconnecter,
       rafraichirUtilisateur,
     }),
-    [user, status, espaces, deconnexionVolontaire, connecter, connecterParPin, changerMotDePasseInitial, changerPinInitial, definirPin,
+    [user, status, espaces, deconnexionVolontaire, sessionHorsLigne, connecter, connecterParPin, changerMotDePasseInitial, changerPinInitial, definirPin,
       choisirEspace, rafraichirEspaces, ouvrirSession, deconnecter, rafraichirUtilisateur]
   );
 

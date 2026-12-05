@@ -1,0 +1,14 @@
+/* Bandeau d'état du réseau (EtatReseau.jsx) */
+.etat-reseau{
+  position:fixed; left:50%; bottom:16px; transform:translateX(-50%); z-index:2000;
+  display:flex; align-items:center; gap:.6rem;
+  max-width:calc(100vw - 32px); padding:.6rem 1rem;
+  border-radius:var(--radius-sm, 6px); font-size:.9rem; line-height:1.35;
+  box-shadow:0 6px 20px -8px rgba(15,28,23,.4);
+  animation:etat-reseau-entree .25s ease;
+}
+.etat-reseau.is-hors-ligne{ background:#1F2A26; color:#fff; }
+.etat-reseau.is-hors-ligne i{ color:#F5B94A; }
+.etat-reseau.is-retour{ background:var(--primary, #16996C); color:#fff; }
+@keyframes etat-reseau-entree{ from{ opacity:0; transform:translate(-50%, 8px); } to{ opacity:1; transform:translate(-50%, 0); } }
+@media (prefers-reduced-motion:reduce){ .etat-reseau{ animation:none; } }
