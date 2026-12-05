@@ -11,6 +11,7 @@ import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import authentificationRoutes from "./src/routes/authentification.routes.js";
 import referentielsRoutes from "./src/routes/referentiels.routes.js";
+import { cachePriveParDefaut, cachePublic, invaliderSurEcriture } from "./src/middlewares/cacheHttp.middleware.js";
 import espacePresenceRoutes from "./src/routes/espacePresence.routes.js";
 import centreSanteRoutes from "./src/routes/centreSante.routes.js";
 import pharmacieRoutes from "./src/routes/pharmacie.routes.js";
@@ -203,6 +204,28 @@ app.get("/", (_req, res) => {
 // ABAC : un admin ne voit que les données de son pays (contexte posé
 // pour toute la requête, lu par l'extension Prisma — voir perimetrePays.js).
 app.use(poserPerimetrePays);
+
+// ─── Cache (voir src/middlewares/cacheHttp.middleware.js) ──────
+// Par défaut : réponses GET revalidées (ETag -> 304). Puis, pour un
+// visiteur anonyme, cache public sur les données peu changeantes (et cache
+// mémoire du serveur pour les référentiels, vidé à chaque écriture).
+app.use("/api", cachePriveParDefaut);
+const referentielEnCache = (groupe, chemins, options) =>
+  app.use(chemins, invaliderSurEcriture(groupe), cachePublic({ groupe, memoire: true, maxAge: 600, ...options }));
+referentielEnCache("referentiels", ["/api/referentiels"], {
+  // Résultats dépendant d'une position ou d'une recherche Google : pas de cache.
+  exclure: [/\/pays\/detecter/, /\/villes\/rechercher/],
+});
+referentielEnCache("urgences", ["/api/urgences", "/api/types-urgence"]);
+referentielEnCache("specialites", ["/api/specialites", "/api/horaires"]);
+referentielEnCache("documents-legaux", ["/api/documents-legaux", "/api/admin/documents-legaux"]);
+referentielEnCache("apk", ["/api/apks/active", "/api/apks"], { maxAge: 120, exclure: [/^\/api\/apks(?!\/active)/] });
+// Annuaires publics : 60 s côté client seulement (pas de mémoire serveur :
+// listes filtrées, gardes, notes). Jamais l'agenda ni les disponibilités.
+app.use(
+  ["/api/medecins", "/api/pharmacies", "/api/centres-sante", "/api/laboratoires", "/api/services-assurance", "/api/avis-medecin/recents"],
+  cachePublic({ groupe: "annuaires", maxAge: 60, swr: 300, exclure: [/\/disponibilites/, /\/agenda/, /\/creneaux/, /\/mon-espace/] }),
+);
 app.use("/api/auth", authentificationRoutes);
 app.use("/api/referentiels", referentielsRoutes);
 // Espaces pharmacie / centre de santé : avant les annuaires (« /pharmacies/mon-espace »
