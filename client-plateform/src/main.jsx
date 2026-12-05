@@ -18,6 +18,7 @@ import { FeedbackProvider } from './components/feedback'
 import { PaysProvider } from './context/PaysContext'
 import GardePin from './components/auth/GardePin'
 import GeolocConsentementHote from './components/geoloc/GeolocConsentementHote'
+import EtatReseau from './components/reseau/EtatReseau'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
@@ -32,7 +33,17 @@ createRoot(document.getElementById('root')).render(
         <GardePin />
         {/* Explique pourquoi on demande la position avant la boîte du navigateur. */}
         <GeolocConsentementHote />
+        {/* Bandeau « Hors ligne » / « Connexion rétablie ». */}
+        <EtatReseau />
       </FeedbackProvider>
     </AuthProvider>
   </StrictMode>,
 )
+// Mode hors ligne : le service worker (public/sw.js) garde le site pour
+// qu'il s'ouvre sans réseau. En production seulement (en développement, il
+// gênerait le rechargement à chaud de Vite).
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  });
+}
