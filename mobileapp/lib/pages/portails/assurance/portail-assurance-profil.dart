@@ -22,6 +22,7 @@ import '../../../models/portail_assurance_models.dart';
 import '../../../repositories/assurance_repository.dart';
 import 'portail_assurance_commun.dart';
 import '../../espaces/carte_connexion_compte.dart';
+import '../../../utils/image_en_cache.dart';
 
 /// Appel authentifié sur le dépôt assurance existant (fiche, activités, agences).
 Future<T> _appelAssurance<T>(WidgetRef ref, Future<T> Function(AssuranceRepository repo, String token) appel) {
@@ -170,7 +171,7 @@ class _FormulaireFicheState extends ConsumerState<_FormulaireFiche> {
                     child: _logo != null
                         ? Image.memory(_logo!.octets, fit: BoxFit.cover)
                         : (widget.g.imageUrl != null
-                            ? Image.network(widget.g.imageUrl!, fit: BoxFit.contain,
+                            ? imageReseau(widget.g.imageUrl!, fit: BoxFit.contain,
                                 errorBuilder: (_, _, _) => const Icon(Icons.shield_outlined))
                             : const Icon(Icons.shield_outlined, color: AppColors.primary)),
                   ),

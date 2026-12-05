@@ -14,6 +14,7 @@ import '../../../controllers/espace_presence_controller.dart';
 import '../../../models/espace_presence_models.dart';
 import '../../../repositories/espace_presence_repository.dart' show FichierPresence;
 import 'presence_commun.dart';
+import '../../../utils/image_en_cache.dart';
 
 class PortailPresencePhotos extends ConsumerStatefulWidget {
   const PortailPresencePhotos({super.key, required this.type});
@@ -186,7 +187,7 @@ class _LignePhoto extends StatelessWidget {
               child: SizedBox(
                 width: 72,
                 height: 54,
-                child: Image.network(photo.url, fit: BoxFit.cover, errorBuilder: (_, _, _) => Container(color: AppColors.segment)),
+                child: imageReseau(photo.url, fit: BoxFit.cover, errorBuilder: (_, _, _) => Container(color: AppColors.segment)),
               ),
             ),
           ),

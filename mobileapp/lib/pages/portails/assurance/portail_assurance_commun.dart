@@ -13,6 +13,7 @@ import '../../../components/style/text_styles.dart';
 import '../../../controllers/authentification_controller.dart';
 import '../../../controllers/portail_assurance_controller.dart';
 import '../../../repositories/portail_assurance_repository.dart';
+import '../../../components/ui/aps_skeleton.dart';
 
 /// Appel authentifié depuis un écran (renouvellement du token sur 401).
 Future<T> appelPortailUi<T>(
@@ -183,7 +184,7 @@ class ChargementPortail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator()));
+      const ApsSkeletonListe(nombre: 4);
 }
 
 class ErreurPortail extends StatelessWidget {

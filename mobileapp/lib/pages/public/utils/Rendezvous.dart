@@ -23,6 +23,7 @@ import '../../../models/referentiel_models.dart';
 import '../../../repositories/referentiel_repository.dart';
 import '../../../repositories/rendez_vous_repository.dart' as rdv_repo show ApiException;
 import '../../../utils/api_client.dart';
+import '../../../components/ui/aps_skeleton.dart';
 
 /// Container Riverpod utilisé par cet écran.
 ///
@@ -987,7 +988,7 @@ class _RendezVousPageState extends State<RendezVousPage> {
   Widget _buildBody() {
     switch (_etat) {
       case _Etat.chargement:
-        return const Center(child: CircularProgressIndicator());
+        return const ApsSkeletonFiche();
       case _Etat.erreur:
         return Center(
           child: ApsEmptyState(

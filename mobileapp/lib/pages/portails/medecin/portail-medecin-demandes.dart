@@ -27,6 +27,7 @@ import '../../../components/ui/aps_ui.dart';
 import '../../../controllers/authentification_controller.dart';
 import '../../../controllers/offre_rdv_controller.dart';
 import '../../../models/offre_rdv_models.dart';
+import '../../../components/ui/aps_skeleton.dart';
 
 void _snack(BuildContext context, String message) {
   ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
@@ -77,10 +78,7 @@ class _PortailMedecinDemandesState extends ConsumerState<PortailMedecinDemandes>
             ),
             const SizedBox(height: 14),
             offresAsync.when(
-              loading: () => const Padding(
-                padding: EdgeInsets.all(24),
-                child: Center(child: CircularProgressIndicator()),
-              ),
+              loading: () => const ApsSkeletonListe(nombre: 3, padding: EdgeInsets.zero),
               error: (err, _) => ApsEmptyState(
                 icon: Icons.wifi_off_rounded,
                 tone: ApsTone.neutral,

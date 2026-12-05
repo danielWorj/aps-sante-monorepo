@@ -36,6 +36,7 @@ import 'Assurancepage.dart';
 import '../../utils/marque.dart';
 import 'utils/fiche_etablissement.dart';
 import '../../services/galerie_publique_service.dart';
+import '../../components/ui/aps_skeleton.dart';
 
 /// `AsyncValue.valueOrNull` n'existe qu'à partir de riverpod 2.3.0 ; la
 /// version résolue par ce projet (voir l'import direct de
@@ -617,10 +618,7 @@ class _LoadingState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Padding(
-      padding: EdgeInsets.symmetric(vertical: 40),
-      child: Center(child: CircularProgressIndicator()),
-    );
+    return const ApsSkeletonListe(padding: EdgeInsets.zero);
   }
 }
 

@@ -10,6 +10,7 @@ import '../../../models/periodes_agenda.dart';
 import '../../../repositories/rendez_vous_repository.dart' show ApiException;
 import '../../../utils/fonds.dart' show jourLongLocal;
 import 'selecteur_periodes.dart';
+import '../../../components/ui/aps_skeleton.dart';
 
 /// ============================================================
 /// portail-medecin-agenda.dart
@@ -270,10 +271,7 @@ class _PortailMedecinAgendaState extends ConsumerState<PortailMedecinAgenda> {
           children: [
             const ApsPageTitle('Agenda', trailing: SizedBox(width: 42)),
             if (_chargement)
-              const Padding(
-                padding: EdgeInsets.only(top: 60),
-                child: Center(child: CircularProgressIndicator()),
-              )
+              const ApsSkeletonListe(avecImage: false)
             else if (_erreur != null)
               ApsEmptyState(
                 icon: Icons.event_busy_outlined,

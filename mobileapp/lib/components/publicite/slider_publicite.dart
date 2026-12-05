@@ -30,6 +30,7 @@ import '../../pages/publicite/reserver_publicite_screen.dart';
 import '../style/colors.dart';
 import '../style/text_styles.dart';
 import '../../utils/marque.dart';
+import '../../utils/image_en_cache.dart';
 
 class SliderPublicite extends ConsumerStatefulWidget {
   const SliderPublicite({super.key, required this.code, this.intervalle = const Duration(seconds: 6)});
@@ -264,12 +265,12 @@ class _Diapositive extends StatelessWidget {
                 imageFilter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
                 child: Opacity(
                   opacity: .5,
-                  child: Image.network(p.visuelUrl, fit: BoxFit.cover, excludeFromSemantics: true,
+                  child: imageReseau(p.visuelUrl, fit: BoxFit.cover, excludeFromSemantics: true,
                       errorBuilder: (_, _, _) => const SizedBox.shrink()),
                 ),
               ),
             ),
-            Image.network(
+            imageReseau(
               p.visuelUrl,
               fit: BoxFit.contain,
               semanticLabel: p.titre,

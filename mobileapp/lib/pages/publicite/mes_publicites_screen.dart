@@ -28,6 +28,8 @@ import '../../models/annonceur_publicite_models.dart';
 import '../../utils/fonds.dart';
 import '../../utils/mobile_money.dart';
 import 'reserver_publicite_screen.dart';
+import '../../utils/image_en_cache.dart';
+import '../../components/ui/aps_skeleton.dart';
 
 Future<void> _deconnecter(BuildContext context, WidgetRef ref) async {
   final ok = await showDialog<bool>(
@@ -137,7 +139,7 @@ class MesPublicitesScreen extends ConsumerWidget {
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(mesPublicitesProvider.future),
         child: etat.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const ApsSkeletonListe(),
           error: (e, _) => ListView(children: [
             Padding(padding: const EdgeInsets.all(24), child: Text('$e', style: const TextStyle(color: AppColors.dangerDark))),
           ]),
@@ -184,7 +186,7 @@ class MesPublicitesScreen extends ConsumerWidget {
                       child: Row(children: [
                         ClipRRect(
                           borderRadius: BorderRadius.circular(8),
-                          child: Image.network(p.visuelUrl, width: 64, height: 48, fit: BoxFit.cover,
+                          child: imageReseau(p.visuelUrl, width: 64, height: 48, fit: BoxFit.cover,
                               errorBuilder: (_, _, _) => const SizedBox(width: 64, height: 48)),
                         ),
                         const SizedBox(width: 10),
@@ -296,7 +298,7 @@ class _DetailPubliciteScreenState extends ConsumerState<DetailPubliciteScreen> {
                 children: [
                   ClipRRect(
                     borderRadius: BorderRadius.circular(12),
-                    child: AspectRatio(aspectRatio: 4 / 3, child: Image.network(p.visuelUrl, fit: BoxFit.cover,
+                    child: AspectRatio(aspectRatio: 4 / 3, child: imageReseau(p.visuelUrl, fit: BoxFit.cover,
                         errorBuilder: (_, _, _) => Container(color: AppColors.line))),
                   ),
                   const SizedBox(height: 10),

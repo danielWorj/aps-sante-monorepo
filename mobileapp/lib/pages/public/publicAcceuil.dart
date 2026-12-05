@@ -22,6 +22,7 @@ import 'Centresantepage.dart';
 import 'Assurancepage.dart';
 import 'urgence.dart';
 import '../../utils/marque.dart';
+import '../../utils/image_en_cache.dart';
 
 /// Écran d'accueil public de l'application APS Santé.
 ///
@@ -1093,7 +1094,7 @@ class _AdSlide extends StatelessWidget {
                 fit: StackFit.expand,
                 children: [
                   ad.imageUrl != null
-                      ? Image.network(
+                      ? imageReseau(
                           ad.imageUrl!,
                           fit: BoxFit.cover,
                           errorBuilder: (_, _, _) => _AdPlaceholder(ad: ad),

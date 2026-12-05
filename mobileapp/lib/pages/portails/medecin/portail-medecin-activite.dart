@@ -27,6 +27,7 @@ import '../../../controllers/authentification_controller.dart';
 import '../../../controllers/reputation_medecin_controller.dart';
 import '../../../models/reputation_medecin_models.dart';
 import '../../../utils/marque.dart';
+import '../../../components/ui/aps_skeleton.dart';
 
 /// Vue affichée par l'onglet (0 = statistiques, 1 = avis). Le shell la
 /// positionne avant d'ouvrir l'onglet (ex. notification « nouvel avis »).
@@ -190,7 +191,7 @@ class _VueStatistiquesState extends ConsumerState<_VueStatistiques> {
               onAction: () => ref.invalidate(tableauDeBordMedecinProvider(filtre)),
             )
           else if (donnees == null)
-            const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
+            const ApsSkeletonListe(nombre: 3, avecImage: false, padding: EdgeInsets.zero)
           else
             AnimatedOpacity(
               duration: const Duration(milliseconds: 200),
@@ -909,7 +910,7 @@ class VueAvisMedecinState extends ConsumerState<VueAvisMedecin> {
               onAction: _recharger,
             )
           else if (page == null)
-            const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
+            const ApsSkeletonListe(nombre: 3, padding: EdgeInsets.zero)
           else ...[
             CarteReputation(
               child: ResumeNotesVue(

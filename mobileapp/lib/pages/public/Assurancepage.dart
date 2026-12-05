@@ -14,6 +14,7 @@ import './utils/DetailAssurance.dart'; // ⚠️ adapter ce chemin à l'emplacem
 import 'publicAcceuil.dart';
 import 'Medecinpage.dart';
 import '../../utils/marque.dart';
+import '../../components/ui/aps_skeleton.dart';
 
 /// Écran public — **Annuaire des assurances** (`5 · Annuaire assurances`
 /// dans la maquette `ui-mobile.html`).
@@ -334,10 +335,7 @@ class _AssurancePageState extends ConsumerState<AssurancePage> {
         // ---- Résultats ------------------------------------------------
         servicesAsync.when(
           data: (services) => _buildResultats(services),
-          loading: () => const Padding(
-            padding: EdgeInsets.symmetric(vertical: 48),
-            child: Center(child: CircularProgressIndicator()),
-          ),
+          loading: () => const ApsSkeletonListe(padding: EdgeInsets.zero),
           error: (erreur, _) => _ErrorState(
             message: "Impossible de charger l'annuaire des assurances.",
             onRetry: () => ref

@@ -32,6 +32,7 @@ import '../../../models/offre_rdv_models.dart';
 import '../../../models/referentiel_models.dart';
 import '../../public/Medecinpage.dart' show MedecinPage;
 import '../../../utils/fonds.dart';
+import '../../../components/ui/aps_skeleton.dart';
 
 String _deuxChiffres(int n) => n.toString().padLeft(2, '0');
 
@@ -77,10 +78,7 @@ class PortailPatientDemandes extends ConsumerWidget {
             const SizedBox(height: 8),
             const _Titre('Mes demandes en cours'),
             offresAsync.when(
-              loading: () => const Padding(
-                padding: EdgeInsets.all(24),
-                child: Center(child: CircularProgressIndicator()),
-              ),
+              loading: () => const ApsSkeletonListe(nombre: 3, padding: EdgeInsets.zero),
               error: (err, _) => _Erreur(
                 message: '$err',
                 onRetry: () => ref.invalidate(mesOffresRdvProvider),

@@ -11,6 +11,7 @@ import '../../../services/galerie_publique_service.dart';
 import '../publicAcceuil.dart';
 import '../Medecinpage.dart';
 import '../Assurancepage.dart';
+import '../../../components/ui/aps_skeleton.dart';
 
 /// Écran public — **Fiche assurance** (`10 · Fiche assurance` dans la
 /// maquette `ui-mobile.html`).
@@ -209,10 +210,7 @@ class _AssuranceDetailPageState extends ConsumerState<AssuranceDetailPage> {
               ],
             );
           },
-          loading: () => const Padding(
-            padding: EdgeInsets.symmetric(vertical: 40),
-            child: Center(child: CircularProgressIndicator()),
-          ),
+          loading: () => const ApsSkeletonListe(nombre: 3, avecImage: false, padding: EdgeInsets.zero),
           error: (_, __) => _ErrorState(
             message: 'Impossible de charger les informations de cette fiche.',
             onRetry: () => ref.invalidate(
@@ -438,10 +436,7 @@ class _AssuranceDetailPageState extends ConsumerState<AssuranceDetailPage> {
           ],
         ),
       ),
-      loading: () => const Padding(
-        padding: EdgeInsets.symmetric(vertical: 24),
-        child: Center(child: CircularProgressIndicator()),
-      ),
+      loading: () => const ApsSkeletonListe(nombre: 3, avecImage: false, padding: EdgeInsets.zero),
       error: (_, __) => _ErrorState(
         message: 'Impossible de charger les activités de cet assureur.',
         onRetry: () => ref.invalidate(
@@ -621,10 +616,7 @@ class _AssuranceDetailPageState extends ConsumerState<AssuranceDetailPage> {
           ],
         );
       },
-      loading: () => const Padding(
-        padding: EdgeInsets.symmetric(vertical: 24),
-        child: Center(child: CircularProgressIndicator()),
-      ),
+      loading: () => const ApsSkeletonListe(nombre: 3, avecImage: false, padding: EdgeInsets.zero),
       error: (_, __) => _ErrorState(
         message: 'Impossible de charger les agences de cet assureur.',
         onRetry: () => ref.invalidate(

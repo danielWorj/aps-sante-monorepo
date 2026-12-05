@@ -52,6 +52,7 @@ import '../../repositories/centresante_repository.dart';
 import '../../utils/mon_espace_navigation.dart';
 import 'utils/fiche_etablissement.dart';
 import '../../services/galerie_publique_service.dart';
+import '../../components/ui/aps_skeleton.dart';
 
 
 /// Écran « Trouver une structure de santé » — annuaire des hôpitaux,
@@ -292,7 +293,7 @@ class _CentreSantePageState extends ConsumerState<CentreSantePage> {
     final centresAsync = ref.watch(listeCentresSanteControllerProvider);
 
     if (!centresAsync.hasValue && centresAsync.isLoading) {
-      return const Center(child: CircularProgressIndicator());
+      return const ApsSkeletonListe();
     }
 
     if (centresAsync.hasError && !centresAsync.hasValue) {

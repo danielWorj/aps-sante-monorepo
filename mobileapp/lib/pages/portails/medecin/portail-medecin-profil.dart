@@ -12,6 +12,8 @@ import '../../../repositories/medecin_repository.dart' show ApiException;
 import 'portail-medecin-activite.dart' show PageMesAvisMedecin;
 import 'portefeuille_retraits_card.dart';
 import '../../espaces/carte_connexion_compte.dart';
+import '../../../utils/image_en_cache.dart';
+import '../../../components/ui/aps_skeleton.dart';
 
 /// ============================================================
 /// portail-medecin-profil.dart — VERSION ADAPTÉE
@@ -132,7 +134,7 @@ class _PortailMedecinProfilState extends ConsumerState<PortailMedecinProfil>
       if (profilAsync.hasError) {
         return _buildErreur(profilAsync.error!);
       }
-      return const Center(child: CircularProgressIndicator());
+      return const ApsSkeletonFiche();
     }
 
     // Le controller conserve les données précédentes pendant un
@@ -287,7 +289,7 @@ class _ProfileHero extends StatelessWidget {
                 ),
                 clipBehavior: Clip.antiAlias,
                 child: (photoUrl != null && photoUrl.isNotEmpty)
-                    ? Image.network(
+                    ? imageReseau(
                   photoUrl,
                   width: 72,
                   height: 72,

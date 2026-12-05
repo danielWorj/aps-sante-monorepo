@@ -28,6 +28,7 @@ import '../../components/reputation/avis_publics.dart';
 import '../../components/reputation/reputation_ui.dart' show decimalFr;
 import '../../repositories/reputation_medecin_repository.dart';
 import '../../utils/marque.dart';
+import '../../components/ui/aps_skeleton.dart';
 
 /// Engagements des visiteurs sur la fiche (statistiques du médecin) :
 /// envoyés sans attendre, jamais bloquants.
@@ -966,12 +967,7 @@ class _ChargementAnnuaire extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
-      child: Padding(
-        padding: EdgeInsets.only(top: 120),
-        child: CircularProgressIndicator(),
-      ),
-    );
+    return const ApsSkeletonListe();
   }
 }
 
@@ -1107,7 +1103,7 @@ class _MedecinDetailPageState extends State<_MedecinDetailPage> {
                         ),
             ),
       body: _state.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const ApsSkeletonFiche(),
         error: (erreur, _) => SafeArea(
           child: Column(
             children: [

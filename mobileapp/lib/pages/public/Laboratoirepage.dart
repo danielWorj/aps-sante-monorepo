@@ -16,6 +16,7 @@ import '../../models/laboratoire_models.dart';
 import '../../services/pays_utilisateur_service.dart';
 import '../../utils/mon_espace_navigation.dart';
 import 'utils/DetailLaboratoire.dart';
+import '../../components/ui/aps_skeleton.dart';
 
 class LaboratoirePage extends ConsumerStatefulWidget {
   const LaboratoirePage({super.key});
@@ -173,7 +174,7 @@ class _LaboratoirePageState extends ConsumerState<LaboratoirePage> {
               ),
               const SizedBox(height: 16),
               labos.when(
-                loading: () => const Padding(padding: EdgeInsets.symmetric(vertical: 48), child: Center(child: CircularProgressIndicator())),
+                loading: () => const ApsSkeletonListe(padding: EdgeInsets.zero),
                 error: (_, _) => ApsEmptyState(
                   icon: Icons.wifi_off_rounded,
                   tone: ApsTone.neutral,

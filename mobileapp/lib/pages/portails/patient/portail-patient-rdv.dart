@@ -18,6 +18,7 @@ import '../../../models/rendez_vous_models.dart';
 import '../../../repositories/paiement_repository.dart';
 import '../../../utils/fonds.dart';
 import '../teleconsultation_screen.dart';
+import '../../../components/ui/aps_skeleton.dart';
 
 /// ============================================================
 /// portail-patient-rdv.dart
@@ -302,7 +303,7 @@ class _PanelConfirme extends ConsumerWidget {
     final rdvAsync = ref.watch(listeRendezVousControllerProvider);
 
     return rdvAsync.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
+      loading: () => const ApsSkeletonListe(),
       error: (err, stack) => Center(child: Text('Erreur: $err')),
       data: (rdvList) {
         final rdvConfirmes = rdvList
@@ -496,7 +497,7 @@ class _PanelAttente extends ConsumerWidget {
         ref.read(sessionControllerProvider).value?.utilisateur.telephone;
 
     return rdvAsync.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
+      loading: () => const ApsSkeletonListe(),
       error: (err, stack) => Center(child: Text('Erreur: $err')),
       data: (rdvList) {
         final rdvAttente =
@@ -592,7 +593,7 @@ class _PanelTermines extends ConsumerWidget {
     final rdvAsync = ref.watch(listeRendezVousControllerProvider);
 
     return rdvAsync.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
+      loading: () => const ApsSkeletonListe(),
       error: (err, stack) => Center(child: Text('Erreur: $err')),
       data: (rdvList) {
         final rdvTermines = rdvList
@@ -724,7 +725,7 @@ class _PanelAnnules extends ConsumerWidget {
     final rdvAsync = ref.watch(listeRendezVousControllerProvider);
 
     return rdvAsync.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
+      loading: () => const ApsSkeletonListe(),
       error: (err, stack) => Center(child: Text('Erreur: $err')),
       data: (rdvList) {
         final rdvAnnules =

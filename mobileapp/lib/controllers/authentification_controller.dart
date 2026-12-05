@@ -56,6 +56,7 @@ import 'package:riverpod/riverpod.dart';
 import '../models/authentification_models.dart';
 import '../repositories/authentification_repository.dart';
 import '../utils/cookie_http_client.dart';
+import '../utils/cache_hors_ligne.dart';
 import '../utils/stockage_cookies_securise.dart';
 
 /* =========================================================================
@@ -622,6 +623,8 @@ class SessionController extends AsyncNotifier<SessionUtilisateur?> {
     } catch (_) {
       // Rien de plus à faire : l'état est de toute façon « déconnecté ».
     }
+    // Données du compte gardées pour le mode hors ligne.
+    await CacheHorsLigne.effacerComptes();
   }
 }
 

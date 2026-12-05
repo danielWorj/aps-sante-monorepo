@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../style/colors.dart';
 import '../style/text_styles.dart';
+import '../../utils/image_en_cache.dart';
 
 // =====================================================================
 // Primitives de la refonte 2026 — une classe par motif de
@@ -900,7 +901,7 @@ class ApsAvatar extends StatelessWidget {
               ),
             ),
             child: hasPhoto
-                ? Image.network(
+                ? imageReseau(
                     photoUrl!,
                     width: size,
                     height: size,
@@ -2013,7 +2014,7 @@ class ApsVignette extends StatelessWidget {
         borderRadius: BorderRadius.circular(radius),
         border: Border.all(color: AppColors.line),
       ),
-      child: Image.network(
+      child: imageReseau(
         url,
         width: size,
         height: size,

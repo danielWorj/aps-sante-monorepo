@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart' as http;
 
 import 'components/style/app_theme.dart';
+import 'components/ui/bandeau_reseau.dart';
 import 'controllers/authentification_controller.dart';
 import 'pages/mise_a_jour/veille_mise_a_jour.dart';
 import 'pages/pilote_appel_visio.dart';
@@ -12,6 +14,7 @@ import 'pages/verrou/verrou_application.dart';
 import 'services/pays_utilisateur_service.dart';
 import 'services/push_service.dart';
 import 'utils/api_client.dart';
+import 'utils/cache_hors_ligne.dart';
 import 'utils/identifiant_appareil.dart';
 import 'utils/identifiant_installation.dart';
 import 'utils/marque.dart';
@@ -25,7 +28,11 @@ Future<void> main() async {
   await IdentifiantAppareil.charger();
   // Notifications push (Firebase) : sans configuration, simplement désactivées.
   await PushService.initialiser();
-  runApp(
+  // Mode hors ligne : dossier des dernières réponses de l'API.
+  await CacheHorsLigne.initialiser();
+  // Tout le trafic HTTP de l'application (http.get, http.Client()…) passe
+  // par ClientHorsLigne : réponses gardées, rejouées sans réseau.
+  http.runWithClient(() => runApp(
     // ProviderScope DOIT envelopper toute l'app dès la racine : tous les
     // écrans Riverpod (AssurancePage, PharmaciePage, CentreSantePage,
     // AssuranceDetailPage, MedecinPage...) utilisent ConsumerState /
@@ -33,7 +40,7 @@ Future<void> main() async {
     const ProviderScope(
       child: MyApp(),
     ),
-  );
+  ), ClientHorsLigne.new);
 }
 
 class MyApp extends ConsumerStatefulWidget {
@@ -98,7 +105,7 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
       // Au-dessus de tous les écrans : verrouillage par code PIN / empreinte,
       // validation des connexions web demandées depuis un ordinateur, et
       // proposition des mises à jour de l'application (APK hors store).
-      builder: (context, child) => VerrouApplication(
+      builder: (context, child) => BandeauReseau(child: VerrouApplication(
         child: VeilleConnexionWeb(
           child: VeilleMiseAJour(
             child: PilotePush(
@@ -107,7 +114,7 @@ class _MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
             ),
           ),
         ),
-      ),
+      )),
     );
   }
 }

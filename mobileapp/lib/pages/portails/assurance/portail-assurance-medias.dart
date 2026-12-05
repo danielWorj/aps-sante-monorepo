@@ -16,6 +16,7 @@ import '../../../components/style/text_styles.dart';
 import '../../../controllers/portail_assurance_controller.dart';
 import '../../../models/portail_assurance_models.dart';
 import 'portail_assurance_commun.dart';
+import '../../../utils/image_en_cache.dart';
 
 class PortailAssuranceMedias extends ConsumerWidget {
   final VoidCallback onOuvrirAbonnement;
@@ -276,7 +277,7 @@ class _CarteMedia extends StatelessWidget {
                     opacity: media.visibleAuPublic ? 1 : 0.45,
                     child: media.vignetteUrl == null
                         ? const ColoredBox(color: AppColors.primarySurface)
-                        : Image.network(media.vignetteUrl!, fit: BoxFit.cover,
+                        : imageReseau(media.vignetteUrl!, fit: BoxFit.cover,
                             errorBuilder: (_, _, _) => const ColoredBox(color: AppColors.primarySurface)),
                   ),
                   if (media.estVideo) const Center(child: Icon(Icons.play_circle_fill, size: 40, color: Colors.white)),

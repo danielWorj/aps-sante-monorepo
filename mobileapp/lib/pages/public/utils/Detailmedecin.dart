@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 // remplacez la ligne ci-dessous par :
 // import 'package:aps/components/components.dart';
 import '../../../components/components.dart';
+import '../../../utils/image_en_cache.dart';
 
 /// Un jour d'ouverture du cabinet — utilisé dans le bloc « Horaires du cabinet ».
 class HoraireJour {
@@ -485,7 +486,7 @@ class _ProfileAvatar extends StatelessWidget {
         color: AppColors.green100,
         alignment: Alignment.center,
         child: photoUrl != null
-            ? Image.network(
+            ? imageReseau(
           photoUrl!,
           fit: BoxFit.cover,
           width: 72,

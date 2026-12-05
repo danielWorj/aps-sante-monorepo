@@ -17,6 +17,8 @@ import '../../../controllers/laboratoire_controller.dart';
 import '../../../models/laboratoire_models.dart';
 import '../../../utils/mon_espace_navigation.dart';
 import '../../../utils/marque.dart';
+import '../../../utils/image_en_cache.dart';
+import '../../../components/ui/aps_skeleton.dart';
 
 class DetailLaboratoirePage extends ConsumerStatefulWidget {
   const DetailLaboratoirePage({super.key, required this.laboratoireId, this.apercu});
@@ -73,7 +75,7 @@ class _DetailLaboratoirePageState extends ConsumerState<DetailLaboratoirePage> {
             children: [
               _barre(context),
               if (widget.apercu != null) Padding(padding: const EdgeInsets.symmetric(horizontal: 18), child: _EnTete(laboratoire: widget.apercu!)),
-              const Expanded(child: Center(child: CircularProgressIndicator())),
+              const Expanded(child: ApsSkeletonFiche()),
             ],
           ),
           error: (e, _) => Column(
@@ -555,7 +557,7 @@ class _PanneauGalerie extends StatelessWidget {
                 onTap: () => launchUrl(Uri.parse(m.url), mode: LaunchMode.externalApplication),
                 child: Stack(fit: StackFit.expand, children: [
                   if (m.vignetteUrl != null)
-                    Image.network(m.vignetteUrl!, fit: BoxFit.cover, errorBuilder: (_, _, _) => Container(color: AppColors.segment))
+                    imageReseau(m.vignetteUrl!, fit: BoxFit.cover, errorBuilder: (_, _, _) => Container(color: AppColors.segment))
                   else
                     Container(color: AppColors.segment),
                   if (m.estVideo) const Center(child: Icon(Icons.play_circle_fill_rounded, color: Colors.white, size: 40)),
@@ -628,7 +630,7 @@ class _PanneauAvisState extends ConsumerState<_PanneauAvis> {
     if (p == null) {
       return _erreur != null
           ? ApsEmptyState(icon: Icons.error_outline_rounded, tone: ApsTone.neutral, title: 'Avis indisponibles', message: _erreur, actionLabel: 'Réessayer', onAction: () => _charger(1))
-          : const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()));
+          : const ApsSkeletonListe(nombre: 3, avecImage: false, padding: EdgeInsets.zero);
     }
     final r = p.resume;
     final peutNoter = !widget.laboratoire.estGestionnaire && widget.laboratoire.estPublie;

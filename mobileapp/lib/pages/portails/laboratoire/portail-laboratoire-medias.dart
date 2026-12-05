@@ -16,6 +16,7 @@ import '../../../controllers/laboratoire_controller.dart';
 import '../../../models/laboratoire_models.dart';
 import '../../../repositories/laboratoire_repository.dart' show FichierLaboratoire;
 import 'portail_laboratoire_commun.dart';
+import '../../../utils/image_en_cache.dart';
 
 class PortailLaboratoireMedias extends ConsumerWidget {
   const PortailLaboratoireMedias({super.key});
@@ -216,7 +217,7 @@ class _CarteMedia extends StatelessWidget {
               child: Stack(fit: StackFit.expand, children: [
                 media.vignetteUrl == null
                     ? Container(color: AppColors.segment)
-                    : Image.network(media.vignetteUrl!, fit: BoxFit.cover, errorBuilder: (_, _, _) => Container(color: AppColors.segment)),
+                    : imageReseau(media.vignetteUrl!, fit: BoxFit.cover, errorBuilder: (_, _, _) => Container(color: AppColors.segment)),
                 if (media.estVideo) const Center(child: Icon(Icons.play_circle_fill_rounded, color: Colors.white)),
               ]),
             ),

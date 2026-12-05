@@ -14,6 +14,7 @@ import 'package:flutter/services.dart';
 
 import '../style/colors.dart';
 import '../style/text_styles.dart';
+import '../../utils/image_en_cache.dart';
 
 /// Initiales d'un nom (repli sans image) : « Dr Awa Ndiaye » → « AN ».
 String apsInitiales(String nom) => nom
@@ -199,7 +200,7 @@ class _BadgeLogo extends StatelessWidget {
           border: Border.all(color: AppColors.line, width: 1.5),
         ),
         child: ClipOval(
-          child: Image.network(
+          child: imageReseau(
             url,
             fit: BoxFit.contain,
             errorBuilder: (_, _, _) => const Icon(Icons.image_not_supported_outlined, size: 20, color: AppColors.inkFaint),
@@ -248,7 +249,7 @@ class _Diapo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final image = Image.network(
+    final image = imageReseau(
       url,
       fit: contain ? BoxFit.contain : BoxFit.cover,
       alignment: contain ? Alignment.center : const Alignment(0, -.4),

@@ -15,6 +15,8 @@ import '../../../components/reputation/reputation_ui.dart' show jourMoisAnnee;
 import '../../../controllers/annonce_controller.dart';
 import '../../../models/annonce_models.dart';
 import '../../../utils/marque.dart';
+import '../../../utils/image_en_cache.dart';
+import '../../../components/ui/aps_skeleton.dart';
 
 /// Ouvre la page des annonces par-dessus l'écran courant.
 void ouvrirAnnonces(BuildContext context) {
@@ -101,7 +103,7 @@ class _PortailAnnoncesState extends ConsumerState<PortailAnnonces> {
                   onAction: () => ref.invalidate(annoncesRecuesProvider),
                 )
               else if (!etat.hasValue)
-                const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
+                const ApsSkeletonListe(nombre: 3, padding: EdgeInsets.zero)
               else if (annonces.isEmpty)
                 ApsEmptyState(
                   icon: Icons.campaign_outlined,
@@ -160,7 +162,7 @@ class _Visuel extends StatelessWidget {
         height: hauteur,
         color: AppColors.b0,
         child: annonce.aImage
-            ? Image.network(annonce.fichierUrl!, fit: BoxFit.cover, errorBuilder: (_, _, _) => repli)
+            ? imageReseau(annonce.fichierUrl!, fit: BoxFit.cover, errorBuilder: (_, _, _) => repli)
             : repli,
       ),
     );

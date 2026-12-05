@@ -13,6 +13,7 @@ import '../teleconsultation_screen.dart';
 import 'terminer_rdv_sheet.dart';
 import 'accepter_rdv_sheet.dart';
 import 'changer_type_rdv_sheet.dart';
+import '../../../components/ui/aps_skeleton.dart';
 
 /// ============================================================
 /// portail-medecin-rdv.dart - VERSION ADAPTÉE
@@ -192,10 +193,7 @@ class _StatLine extends ConsumerWidget {
         final rdvAsync = ref.watch(listeRendezVousControllerProvider);
 
         return rdvAsync.when(
-            loading: () => const Padding(
-                padding: EdgeInsets.symmetric(vertical: 10),
-                child: Center(child: CircularProgressIndicator()),
-            ),
+            loading: () => const ApsSkeletonListe(nombre: 3, padding: EdgeInsets.zero),
             error: (err, stack) => Padding(
                 padding: const EdgeInsets.symmetric(vertical: 10),
                 child: Text('Erreur: $err', style: const TextStyle(color: Colors.red)),
@@ -475,7 +473,7 @@ class _PanelConfirme extends ConsumerWidget {
         final rdvAsync = ref.watch(listeRendezVousControllerProvider);
 
         return rdvAsync.when(
-            loading: () => const Center(child: CircularProgressIndicator()),
+            loading: () => const ApsSkeletonListe(),
             error: (err, stack) => Center(child: Text('Erreur: $err')),
             data: (rdvList) {
                 // Filtrer: RDV à venir (confirmés + à reprogrammer), groupés par date
@@ -681,7 +679,7 @@ class _PanelAttente extends ConsumerWidget {
         final rdvAsync = ref.watch(listeRendezVousControllerProvider);
 
         return rdvAsync.when(
-            loading: () => const Center(child: CircularProgressIndicator()),
+            loading: () => const ApsSkeletonListe(),
             error: (err, stack) => Center(child: Text('Erreur: $err')),
             data: (rdvList) {
                 final rdvAttente =
@@ -879,7 +877,7 @@ class _PanelTermines extends ConsumerWidget {
         final rdvAsync = ref.watch(listeRendezVousControllerProvider);
 
         return rdvAsync.when(
-            loading: () => const Center(child: CircularProgressIndicator()),
+            loading: () => const ApsSkeletonListe(),
             error: (err, stack) => Center(child: Text('Erreur: $err')),
             data: (rdvList) {
                 // Filtrer: RDV terminés (honores ou non honores)
@@ -961,7 +959,7 @@ class _PanelAnnules extends ConsumerWidget {
         final rdvAsync = ref.watch(listeRendezVousControllerProvider);
 
         return rdvAsync.when(
-            loading: () => const Center(child: CircularProgressIndicator()),
+            loading: () => const ApsSkeletonListe(),
             error: (err, stack) => Center(child: Text('Erreur: $err')),
             data: (rdvList) {
                 // Filtrer: RDV annulés

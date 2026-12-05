@@ -16,6 +16,7 @@ import '../ui/aps_ui.dart';
 import 'appel_reputation.dart';
 import 'reputation_ui.dart';
 import '../../utils/marque.dart';
+import '../../utils/image_en_cache.dart';
 
 class ConsultationsANoter extends ConsumerWidget {
   const ConsultationsANoter({super.key});
@@ -310,7 +311,7 @@ class _Portrait extends StatelessWidget {
       ),
       child: photoUrl == null
           ? repli
-          : Image.network(photoUrl!, width: 40, height: 40, fit: BoxFit.cover, errorBuilder: (_, _, _) => repli),
+          : imageReseau(photoUrl!, width: 40, height: 40, fit: BoxFit.cover, errorBuilder: (_, _, _) => repli),
     );
   }
 }

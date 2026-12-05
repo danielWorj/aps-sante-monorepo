@@ -10,6 +10,7 @@ import '../../../controllers/patient_controller.dart';
 import '../../../models/patient_models.dart';
 import '../../../repositories/patient_repository.dart' show ApiException;
 import '../../espaces/carte_connexion_compte.dart';
+import '../../../components/ui/aps_skeleton.dart';
 
 /// ============================================================
 /// portail-patient-profil.dart
@@ -136,7 +137,7 @@ class _PortailPatientProfilState extends ConsumerState<PortailPatientProfil>
       if (profilAsync.hasError) {
         return _buildErreur(profilAsync.error!);
       }
-      return const Center(child: CircularProgressIndicator());
+      return const ApsSkeletonFiche();
     }
 
     // Le controller conserve les données précédentes pendant un
