@@ -42,6 +42,8 @@ class ApiRealEndpoints {
   //     serveur (voir authentification_repository.dart pour les
   //     prérequis côté client HTTP).
   static const String inscription = '${baseUrl}/auth/register';
+  // Compte patient express (prénom, nom, numéro, PIN) : ouvre la session.
+  static const String inscriptionExpress = '${baseUrl}/auth/register-express';
   static const String connexion = '${baseUrl}/auth/login';
   static const String changementMotDePasseInitial =
       '${baseUrl}/auth/changer-mot-de-passe-initial';

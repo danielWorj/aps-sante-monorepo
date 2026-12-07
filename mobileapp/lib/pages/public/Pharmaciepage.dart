@@ -148,34 +148,7 @@ class _PharmaciePageState extends ConsumerState<PharmaciePage> {
   }
 
   void _ouvrirFiche(Pharmacie p, {required bool deGarde}) {
-    final verifiee = p.statutVerification == StatutVerificationPharmacie.publie;
-    final lieu = [p.ville?.nom, p.pays?.nom].whereType<String>().join(', ');
-    Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => FicheEtablissementPage(
-        titre: p.nom,
-        sousTitre: lieu.isEmpty ? 'Pharmacie' : 'Pharmacie · $lieu',
-        repliIcone: Icons.local_pharmacy_outlined,
-        logoUrl: p.imageUrl,
-        chargerPhotos: () => photosPharmacie(p.pharmacieId),
-        badges: [
-          if (deGarde) const ApsPill('De garde', dot: true),
-          if (verifiee)
-            const ApsPill('Vérifiée', icon: Icons.verified_outlined)
-          else
-            const ApsPill('En cours de vérification', tone: ApsTone.amber),
-        ],
-        lignes: [
-          if (p.telephone.trim().isNotEmpty) (icone: Icons.call_outlined, libelle: 'Téléphone', valeur: p.telephone.trim()),
-          if (lieu.isNotEmpty) (icone: Icons.location_on_outlined, libelle: 'Ville', valeur: lieu),
-          if (p.numeroOrdreTitulaire.isNotEmpty)
-            (icone: Icons.badge_outlined, libelle: "N° d'ordre du titulaire", valeur: p.numeroOrdreTitulaire),
-        ],
-        telephone: p.telephone,
-        latitude: p.geolocalisation?.latitude,
-        longitude: p.geolocalisation?.longitude,
-        adresseRecherche: [p.nom, p.ville?.nom, p.pays?.nom].whereType<String>().join(', '),
-      ),
-    ));
+    ouvrirFichePharmacie(context, p, deGarde: deGarde);
   }
 
   /// Réinitialise les filtres locaux et bascule
@@ -650,3 +623,35 @@ typedef _FiltresPharmacieSheet = ({
   bool verifiees,
   String tri,
 });
+
+/// Fiche d'une pharmacie (annuaire, recherche guidée).
+void ouvrirFichePharmacie(BuildContext context, Pharmacie p, {required bool deGarde}) {
+  final verifiee = p.statutVerification == StatutVerificationPharmacie.publie;
+  final lieu = [p.ville?.nom, p.pays?.nom].whereType<String>().join(', ');
+  Navigator.of(context).push(MaterialPageRoute(
+    builder: (_) => FicheEtablissementPage(
+      titre: p.nom,
+      sousTitre: lieu.isEmpty ? 'Pharmacie' : 'Pharmacie · $lieu',
+      repliIcone: Icons.local_pharmacy_outlined,
+      logoUrl: p.imageUrl,
+      chargerPhotos: () => photosPharmacie(p.pharmacieId),
+      badges: [
+        if (deGarde) const ApsPill('De garde', dot: true),
+        if (verifiee)
+          const ApsPill('Vérifiée', icon: Icons.verified_outlined)
+        else
+          const ApsPill('En cours de vérification', tone: ApsTone.amber),
+      ],
+      lignes: [
+        if (p.telephone.trim().isNotEmpty) (icone: Icons.call_outlined, libelle: 'Téléphone', valeur: p.telephone.trim()),
+        if (lieu.isNotEmpty) (icone: Icons.location_on_outlined, libelle: 'Ville', valeur: lieu),
+        if (p.numeroOrdreTitulaire.isNotEmpty)
+          (icone: Icons.badge_outlined, libelle: "N° d'ordre du titulaire", valeur: p.numeroOrdreTitulaire),
+      ],
+      telephone: p.telephone,
+      latitude: p.geolocalisation?.latitude,
+      longitude: p.geolocalisation?.longitude,
+      adresseRecherche: [p.nom, p.ville?.nom, p.pays?.nom].whereType<String>().join(', '),
+    ),
+  ));
+}

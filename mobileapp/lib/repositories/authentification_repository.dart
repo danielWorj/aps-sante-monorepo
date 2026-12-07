@@ -195,6 +195,42 @@ class AuthentificationRepository {
   }
 
   // ───────────────────────────────────────────────────────────────
+  // POST /auth/register-express — compte patient réduit à l'essentiel
+  // (prénom, nom, numéro, PIN à 6 chiffres, CGU). Ouvre la session : la
+  // réponse porte access_token + utilisateur, le refresh token arrive en
+  // cookie. À appeler via SessionController.appelOuvrantSession, qui
+  // fournit le client à cookies persistants ([client]).
+  // ───────────────────────────────────────────────────────────────
+  Future<Map<String, dynamic>> inscrirePatientExpress({
+    required http.Client client,
+    required String prenom,
+    required String nom,
+    required String telephone,
+    required String paysId,
+    required String pin,
+    String? preuveTelephone,
+  }) {
+    return _executer(() async {
+      final reponse = await client
+          .post(
+            Uri.parse(ApiRealEndpoints.inscriptionExpress),
+            headers: _entetes(),
+            body: jsonEncode({
+              'prenom': prenom,
+              'nom': nom,
+              'telephone': telephone,
+              'pays_id': paysId,
+              'pin': pin,
+              'accepte_cgu': true,
+              if (preuveTelephone != null) 'preuve_telephone': preuveTelephone,
+            }),
+          )
+          .timeout(_timeout);
+      return _carte(_decoder(reponse));
+    });
+  }
+
+  // ───────────────────────────────────────────────────────────────
   // POST /auth/login
   // Le refresh token (si émis) part dans le cookie httpOnly, hors de
   // portée de ce repository — voir [ConnexionResultat.sessionOuverte]

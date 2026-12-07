@@ -591,35 +591,7 @@ class _CentreSantePageState extends ConsumerState<CentreSantePage> {
   // ---------------------------------------------------------------------
 
   void _ouvrirFiche(CentreSante c) {
-    final verifiee = c.statutVerification == StatutVerificationStructure.publie;
-    final lieu = [c.ville?.nom, c.pays?.nom].whereType<String>().join(', ');
-    final type = c.typeStructure.libelle;
-    Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => FicheEtablissementPage(
-        titre: c.nom,
-        sousTitre: lieu.isEmpty ? type : '$type · $lieu',
-        repliIcone: c.typeStructure == TypeStructure.hopital
-            ? Icons.local_hospital_outlined
-            : Icons.medical_services_outlined,
-        logoUrl: c.imageUrl,
-        chargerPhotos: () => photosCentreSante(c.structureId),
-        badges: [
-          ApsPill(type, tone: ApsTone.sky),
-          if (verifiee)
-            const ApsPill('Vérifiée', icon: Icons.verified_outlined)
-          else
-            const ApsPill('En cours de vérification', tone: ApsTone.amber),
-        ],
-        lignes: [
-          if (c.telephone.trim().isNotEmpty) (icone: Icons.call_outlined, libelle: 'Téléphone', valeur: c.telephone.trim()),
-          if (lieu.isNotEmpty) (icone: Icons.location_on_outlined, libelle: 'Ville', valeur: lieu),
-        ],
-        telephone: c.telephone,
-        latitude: c.geolocalisation?.latitude,
-        longitude: c.geolocalisation?.longitude,
-        adresseRecherche: [c.nom, c.ville?.nom, c.pays?.nom].whereType<String>().join(', '),
-      ),
-    ));
+    ouvrirFicheCentreSante(context, c);
   }
 
   Future<void> _appeler(CentreSante c) async {
@@ -669,3 +641,36 @@ typedef _FiltresCentreSheet = ({
   String? villeId,
   String tri,
 });
+
+/// Fiche d'un centre de santé (annuaire, recherche guidée).
+void ouvrirFicheCentreSante(BuildContext context, CentreSante c) {
+  final verifiee = c.statutVerification == StatutVerificationStructure.publie;
+  final lieu = [c.ville?.nom, c.pays?.nom].whereType<String>().join(', ');
+  final type = c.typeStructure.libelle;
+  Navigator.of(context).push(MaterialPageRoute(
+    builder: (_) => FicheEtablissementPage(
+      titre: c.nom,
+      sousTitre: lieu.isEmpty ? type : '$type · $lieu',
+      repliIcone: c.typeStructure == TypeStructure.hopital
+          ? Icons.local_hospital_outlined
+          : Icons.medical_services_outlined,
+      logoUrl: c.imageUrl,
+      chargerPhotos: () => photosCentreSante(c.structureId),
+      badges: [
+        ApsPill(type, tone: ApsTone.sky),
+        if (verifiee)
+          const ApsPill('Vérifiée', icon: Icons.verified_outlined)
+        else
+          const ApsPill('En cours de vérification', tone: ApsTone.amber),
+      ],
+      lignes: [
+        if (c.telephone.trim().isNotEmpty) (icone: Icons.call_outlined, libelle: 'Téléphone', valeur: c.telephone.trim()),
+        if (lieu.isNotEmpty) (icone: Icons.location_on_outlined, libelle: 'Ville', valeur: lieu),
+      ],
+      telephone: c.telephone,
+      latitude: c.geolocalisation?.latitude,
+      longitude: c.geolocalisation?.longitude,
+      adresseRecherche: [c.nom, c.ville?.nom, c.pays?.nom].whereType<String>().join(', '),
+    ),
+  ));
+}

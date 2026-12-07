@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import '../../../components/components.dart';
 import '../publicAcceuil.dart';
 import 'onboarding_pro_choix_page.dart';
-import 'onboarding_services_page.dart';
+import '../recherche/recherche_guidee_page.dart';
 import '../../../utils/marque.dart';
 
 /// Écran 01 — Accueil au premier lancement (refonte 2026).
@@ -12,7 +12,7 @@ import '../../../utils/marque.dart';
 /// Point d'entrée de l'app (voir main.dart). Fond vert profond, la
 /// promesse en une phrase (centrée verticalement), puis deux actions,
 /// comme l'onboarding du site public (aucune mention de paiement sur cet écran) :
-///   - « Je recherche un professionnel » -> [OnboardingServicesPage] ;
+///   - « Je recherche un professionnel » -> [RechercheGuideeHubPage] (recherche guidée) ;
 ///   - « Je suis professionnel » -> [OnboardingProChoixPage] (connexion
 ///     ou création de fiche).
 /// « Passer » rejoint directement [PublicAcceuilPage].
@@ -90,7 +90,7 @@ class OnboardingAccueilPage extends StatelessWidget {
                                 onPressed: () => Navigator.of(context).push(
                                   MaterialPageRoute(
                                     builder: (_) =>
-                                        const OnboardingServicesPage(),
+                                        const RechercheGuideeHubPage(),
                                   ),
                                 ),
                               ),

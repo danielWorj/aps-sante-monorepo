@@ -383,6 +383,13 @@ class MedecinFiltres {
   /// mode proximité).
   final String? statutVerification;
 
+  /// Parcours « créneau d'abord » : jour (AAAA-MM-JJ) et fenêtre horaire
+  /// [creneauDe, creneauA[ (HH:MM, heure du médecin). Le serveur ne renvoie
+  /// alors que les médecins libres, avec [Medecin.creneauPropose].
+  final String? creneauDate;
+  final String? creneauDe;
+  final String? creneauA;
+
   const MedecinFiltres({
     this.specialiteId,
     this.specialite,
@@ -393,6 +400,9 @@ class MedecinFiltres {
     this.longitude,
     this.rayonKm,
     this.statutVerification,
+    this.creneauDate,
+    this.creneauDe,
+    this.creneauA,
   });
 
   bool get autourDeMoi => latitude != null && longitude != null;
@@ -416,6 +426,11 @@ class MedecinFiltres {
       },
       if (statutVerification != null && statutVerification!.isNotEmpty)
         'statut_verification': statutVerification,
+      if (creneauDate != null && creneauDe != null && creneauA != null) ...{
+        'creneau_date': creneauDate,
+        'creneau_de': creneauDe,
+        'creneau_a': creneauA,
+      },
     };
     return query.isEmpty ? null : query;
   }
@@ -597,6 +612,24 @@ class ModifierMedecinPayload {
 /// Cloudinary COMPLÈTES à ce stade (le backend applique
 /// `avecUrlsFichiersMedecin` avant toute réponse contenant une fiche
 /// medecin) — jamais de simple `public_id` à reconstruire côté client.
+/// Créneau libre renvoyé avec un médecin par GET /medecins?creneau_date=…
+/// (`creneau_propose`) : identifiant à envoyer à POST /rendez-vous et
+/// instant réel de début.
+class CreneauPropose {
+  final String creneauId;
+  final DateTime debut;
+
+  const CreneauPropose({required this.creneauId, required this.debut});
+
+  static CreneauPropose? depuisJson(dynamic json) {
+    if (json is! Map) return null;
+    final id = json['creneau_id'];
+    final debut = json['debut'] is String ? DateTime.tryParse(json['debut'] as String) : null;
+    if (id is! String || debut == null) return null;
+    return CreneauPropose(creneauId: id, debut: debut);
+  }
+}
+
 class Medecin {
   final String medecinId;
   final String utilisateurId;
@@ -643,6 +676,10 @@ class Medecin {
   /// « N'est pas dans l'Ordre » des listes.
   final StatutOrdreMedecin statutOrdre;
 
+  /// Créneau libre proposé par une recherche « créneau d'abord »
+  /// ([MedecinFiltres.creneauDate]) : c'est celui que le patient réserve.
+  final CreneauPropose? creneauPropose;
+
   const Medecin({
     required this.medecinId,
     required this.utilisateurId,
@@ -670,6 +707,7 @@ class Medecin {
     this.nombreAvis = 0,
     this.distanceKm,
     this.statutOrdre = StatutOrdreMedecin.nonVerifie,
+    this.creneauPropose,
   });
 
   bool get estPublie => statutVerification == StatutVerificationMedecin.publie;
@@ -718,6 +756,7 @@ class Medecin {
       nombreAvis: json['nombre_avis'] is num ? (json['nombre_avis'] as num).toInt() : 0,
       distanceKm: json['distance_km'] is num ? (json['distance_km'] as num).toDouble() : null,
       statutOrdre: StatutOrdreMedecin.fromApi(json['statut_ordre'] as String?),
+      creneauPropose: CreneauPropose.depuisJson(json['creneau_propose']),
     );
   }
 

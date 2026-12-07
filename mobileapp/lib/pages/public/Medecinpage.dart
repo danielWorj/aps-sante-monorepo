@@ -88,6 +88,21 @@ void _pousserRendezVous(
   );
 }
 
+/// Profil détaillé d'un médecin (recherche guidée). « Prendre rendez-vous »
+/// y ouvre la prise de RDV habituelle sur l'agenda du médecin.
+void ouvrirProfilMedecin(BuildContext context, {required String medecinId, String? token}) {
+  Navigator.of(context).push(
+    MaterialPageRoute(
+      builder: (_) => _MedecinDetailPage(
+        container: medecinProviderContainer,
+        medecinId: medecinId,
+        token: token,
+        onPrendreRendezVous: null,
+      ),
+    ),
+  );
+}
+
 /// Page publique — **Annuaire des médecins**.
 ///
 /// Reproduit l'écran « Rechercher un médecin » de la maquette
