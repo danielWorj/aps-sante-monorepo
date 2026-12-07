@@ -307,21 +307,35 @@ jobs:
           # (le pubspec garde le nom de version, ex. 1.0.1).
           VERSION_NOM=$(grep -E '^version:' pubspec.yaml | awk '{print $2}' | cut -d+ -f1)
           BUILD=$((GITHUB_RUN_NUMBER + 100))
-          flutter build apk --release --build-name="$VERSION_NOM" --build-number="$BUILD" "${DEFINES[@]}"
+          # APK légère : une APK par architecture au lieu d'une APK universelle
+          # (≈ 170 Mo, le SDK Jitsi y est copié pour chaque processeur) ; pas
+          # de x86_64 (émulateurs) ; symboles de débogage sortis de l'APK.
+          # L'APK arm64-v8a (téléphones 64 bits, la quasi-totalité du parc)
+          # est celle publiée sur le site ; l'armeabi-v7a (anciens téléphones
+          # 32 bits) reste disponible dans les artefacts.
+          flutter build apk --release --split-per-abi             --target-platform android-arm,android-arm64             --split-debug-info=build/symboles             --build-name="$VERSION_NOM" --build-number="$BUILD" "${DEFINES[@]}"
           VERSION="$VERSION_NOM-$BUILD"
           NOM="apsa-$CIBLE-$VERSION-${GITHUB_SHA::7}${SUFFIXE_SIGNATURE:-}.apk"
-          mv build/app/outputs/flutter-apk/app-release.apk "build/$NOM"
+          NOM_32="apsa-$CIBLE-$VERSION-${GITHUB_SHA::7}-32bits${SUFFIXE_SIGNATURE:-}.apk"
+          mv build/app/outputs/flutter-apk/app-arm64-v8a-release.apk "build/$NOM"
+          mv build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk "build/$NOM_32"
+          ls -lh build/*.apk
+          TAILLE=$(stat -c %s "build/$NOM")
+          if [ "$TAILLE" -gt $((100 * 1024 * 1024)) ]; then
+            echo "::error title=APK trop lourde::$NOM fait $((TAILLE / 1024 / 1024)) Mo (maximum accepté par le serveur : 100 Mo)."
+            exit 1
+          fi
           echo "APK_NOM=$NOM" >> "$GITHUB_ENV"
           {
             echo "apk_nom=$NOM"
             echo "version=$VERSION_NOM (build $BUILD)"
             echo "cle_test=$([ -n "${SUFFIXE_SIGNATURE:-}" ] && echo true || echo false)"
-          } >> "$GITHUB_OUTPUT""
+          } >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ env.APK_NOM }}
-          path: mobileapp/build/${{ env.APK_NOM }}
+          path: mobileapp/build/apsa-*.apk
           retention-days: 30
           if-no-files-found: error
 
@@ -339,7 +353,7 @@ jobs:
   # En production, une APK signée avec la clé de test n'est jamais publiée
   # (elle ne mettrait pas à jour l'application installée).
   publier-apk:
-    name: Publier l'APK sur le site — ${{ github.ref == 'refs/heads/main' && 'production' || 'démo' }}
+    name: Publier l'APK sur le site
     needs: [apk, deployer-demo, deployer-production]
     if: >-
       !cancelled() && needs.apk.result == 'success' &&
