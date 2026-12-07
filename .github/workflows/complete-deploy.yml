@@ -250,10 +250,19 @@ jobs:
       SITE_WEB_URL: ${{ github.ref == 'refs/heads/main' && 'https://azasante.com' || 'https://demo.azasante.com' }}
     steps:
       - uses: actions/checkout@v4
+      # Caches (APK reconstruite seulement si mobileapp/ change) : dépendances
+      # Gradle, SDK Flutter, et outils natifs Android (NDK ≈ 1 Go + CMake),
+      # sinon retéléchargés et décompressés à chaque construction.
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
+          cache: gradle
+          cache-dependency-path: |
+            mobileapp/android/*.gradle*
+            mobileapp/android/app/*.gradle*
+            mobileapp/android/gradle/wrapper/gradle-wrapper.properties
+            mobileapp/pubspec.lock
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -262,6 +271,24 @@ jobs:
           # projet (android/gradle/wrapper) et casser le build.
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
+
+      # Version du NDK imposée par Flutter (flutter.ndkVersion) : la clé du
+      # cache suit les montées de version de Flutter.
+      - name: Outils natifs Android à mettre en cache
+        id: natif
+        run: |
+          RACINE="${FLUTTER_ROOT:-$(dirname "$(dirname "$(command -v flutter)")")}"
+          NDK=$(grep -oE 'val ndkVersion: String = "[^"]+"' "$RACINE/packages/flutter_tools/gradle/src/main/kotlin/FlutterExtension.kt" | cut -d'"' -f2)
+          echo "sdk=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}" >> "$GITHUB_OUTPUT"
+          echo "ndk=${NDK:-inconnu}" >> "$GITHUB_OUTPUT"
+          echo "NDK : ${NDK:-introuvable (pas de cache NDK)}"
+      - uses: actions/cache@v4
+        if: steps.natif.outputs.ndk != 'inconnu'
+        with:
+          path: |
+            ${{ steps.natif.outputs.sdk }}/ndk/${{ steps.natif.outputs.ndk }}
+            ${{ steps.natif.outputs.sdk }}/cmake/3.22.1
+          key: android-natif-${{ runner.os }}-ndk-${{ steps.natif.outputs.ndk }}-cmake-3.22.1
 
       - name: Installer la clé de signature
         env:
