@@ -28,6 +28,7 @@
 // géolocalisation, horaires et gardes ne sont JAMAIS masqués ici.
 
 import prisma from "./prisma.js";
+import { rangPaye, trierPayantsDabord } from "./triAbonnement.js";
 import { acteur, champActeur, estFicheEnLigne } from "./acteursPresence.js";
 import { debutDuJourUtc } from "./droitsAssurance.js";
 
@@ -139,6 +140,7 @@ export async function resoudreDroitsPresenceEnLot(type, ids) {
       resultats.set(id, {
         droits: requis ? duNiveau : fusionnerDroits(duNiveau, DROITS_SANS_OBLIGATION),
         statut_abonnement: "actif",
+        niveau_rang: a.niveau.rang,
         date_fin: a.date_fin,
         en_grace: false,
         abonnement_id: a.abonnement_id,
@@ -290,11 +292,12 @@ export function filtrerMedecin(m, droits, telephone = null) {
  * `statut_abonnement`.
  * @param {"pharmacie"|"structure"} type
  */
-export async function appliquerDroitsPresenceALaListe(type, fiches) {
+export async function appliquerDroitsPresenceALaListe(type, fiches, { payantsDabord = false } = {}) {
   const cle = champActeur(type);
   const filtrer = type === "pharmacie" ? filtrerPharmacie : filtrerStructure;
   const droitsParId = await resoudreDroitsPresenceEnLot(type, fiches.map((f) => f[cle]));
-  return fiches.map((f) => {
+  const ordonnees = payantsDabord ? trierPayantsDabord(fiches, (f) => rangPaye(droitsParId.get(f[cle]))) : fiches;
+  return ordonnees.map((f) => {
     const { droits, statut_abonnement } = droitsParId.get(f[cle]);
     return { ...filtrer(f, droits), droits: droitsPresencePublics(droits), statut_abonnement };
   });

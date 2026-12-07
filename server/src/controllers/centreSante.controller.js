@@ -240,11 +240,12 @@ function avecOuverture(structure) {
  * Abonnement de présence : sans abonnement actif, la fiche reste au palier
  * Basique (identité, adresse, type, localisation) ; téléphone, photo et
  * contenus enrichis ne sont exposés qu'avec les droits du niveau souscrit.
- * Aucun effet sur l'ordre des listes. Un admin voit la fiche complète.
+ * Option payantsDabord (annuaire hors proximité) : abonnés payés d'abord
+ * (lib/triAbonnement.js). Un admin voit la fiche complète.
  */
-async function restituerCentres(req, centres) {
+async function restituerCentres(req, centres, options) {
   if (estAdminOuSuperadmin(req.utilisateur)) return centres;
-  return appliquerDroitsPresenceALaListe("structure", centres);
+  return appliquerDroitsPresenceALaListe("structure", centres, options);
 }
 
 /* ===================================================================
@@ -332,7 +333,7 @@ export async function listerCentresSante(req, res, next) {
 
     const centresSante = await Promise.all(structures.map(enrichirCentreSante));
 
-    return res.status(200).json({ centresSante: await restituerCentres(req, centresSante) });
+    return res.status(200).json({ centresSante: await restituerCentres(req, centresSante, { payantsDabord: true }) });
   } catch (err) {
     next(err);
   }

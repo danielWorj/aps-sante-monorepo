@@ -89,6 +89,7 @@ export async function resoudreDroitsEnLot(serviceIds) {
       resultats.set(id, {
         droits: droitsDuNiveau(a.niveau),
         statut_abonnement: "actif",
+        niveau_rang: a.niveau.rang,
         date_fin: a.date_fin,
         en_grace: false,
         abonnement_id: a.abonnement_id,

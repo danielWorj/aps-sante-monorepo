@@ -60,6 +60,7 @@ import { STATUTS_DEMANDE, notifierDemandeRecue } from "../services/portailAssura
 import { controlerTelephoneNouveauCompte, ErreurPin, identifiantsNouveauCompte } from "../services/pin.service.js";
 import { estResponsableMoi, rattacherCompteConnecte } from "../services/rattachementAgent.service.js";
 import { MESSAGE_CGU_REFUSEES, cguRefusees, enregistrerAcceptationsAuteur } from "../services/documentLegal.service.js";
+import { rangPaye, trierPayantsDabord } from "../lib/triAbonnement.js";
 
 
 const STATUTS_VERIFICATION_ASSURANCE = ["non_publie", "en_cours", "publie"];
@@ -287,11 +288,15 @@ function analyserParametresProximite({ lat, lng, rayon_km }) {
 /**
  * Applique les droits d'abonnement à une liste de fiches enrichies :
  * UNE seule requête (resoudreDroitsEnLot) pour toute la liste. Le tri
- * (pertinence > distance > nom) n'est pas modifié.
+ * (pertinence > distance > nom) n'est modifié qu'avec payantsDabord
+ * (annuaire hors proximité : abonnées payées d'abord, lib/triAbonnement.js).
  */
-async function appliquerDroitsALaListe(fiches) {
+async function appliquerDroitsALaListe(fiches, { payantsDabord = false } = {}) {
   const droitsParId = await resoudreDroitsEnLot(fiches.map((f) => f.service_assurance_id));
-  return fiches.map((f) => {
+  const ordonnees = payantsDabord
+    ? trierPayantsDabord(fiches, (f) => rangPaye(droitsParId.get(f.service_assurance_id)))
+    : fiches;
+  return ordonnees.map((f) => {
     const { droits, statut_abonnement } = droitsParId.get(f.service_assurance_id);
     return { ...filtrerFiche(f, droits), droits: droitsPublics(droits), statut_abonnement };
   });
@@ -388,7 +393,8 @@ export async function listerServicesAssurance(req, res, next) {
 
     const resultat = await Promise.all(servicesAssurance.map(enrichirServiceAssurance));
 
-    return res.status(200).json({ services_assurance: await appliquerDroitsALaListe(resultat) });
+    // Hors proximité : abonnées (payées) d'abord, voir lib/triAbonnement.js.
+    return res.status(200).json({ services_assurance: await appliquerDroitsALaListe(resultat, { payantsDabord: true }) });
   } catch (err) {
     next(err);
   }

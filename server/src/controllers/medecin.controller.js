@@ -69,6 +69,7 @@ import {
   validerCoordonnees,
 } from "../lib/geo.js";
 import { resoudreDroitsPresenceEnLot, droitsPresencePublics, filtrerMedecin } from "../lib/droitsPresence.js";
+import { rangPaye, trierPayantsDabord } from "../lib/triAbonnement.js";
 import { enregistrerVueFiche } from "../services/vuesFiche.service.js";
 import { MESSAGE_CGU_REFUSEES, cguRefusees, enregistrerAcceptationsLegales } from "../services/documentLegal.service.js";
 
@@ -221,17 +222,28 @@ const SELECTION_UTILISATEUR_ANNUAIRE = {
 /**
  * Restitution publique selon l'abonnement de présence (photo, biographie,
  * contact, prise de RDV en ligne). Chaque fiche gagne `droits` et
- * `statut_abonnement` ; l'ordre n'est jamais modifié. Admin et médecin
- * propriétaire : fiche complète.
+ * `statut_abonnement`. L'ordre n'est modifié qu'avec payantsDabord
+ * (annuaire hors proximité : abonnés payés d'abord, lib/triAbonnement.js).
+ * Admin et médecin propriétaire : fiche complète.
  */
-async function restituerMedecins(req, medecins) {
+// Rang payé de chaque fiche restituée (non exposé au client) : avecProchainCreneau
+// le relit pour garder les abonnés devant quand il trie par disponibilité.
+const rangPayeFiche = new WeakMap();
+
+async function restituerMedecins(req, medecins, { payantsDabord = false } = {}) {
   const droitsParId = await resoudreDroitsPresenceEnLot("medecin", medecins.map((m) => m.medecin_id));
   const admin = estAdmin(req.utilisateur);
-  return medecins.map((m) => {
-    const { droits, statut_abonnement } = droitsParId.get(m.medecin_id);
+  const ordonnes = payantsDabord
+    ? trierPayantsDabord(medecins, (m) => rangPaye(droitsParId.get(m.medecin_id)))
+    : medecins;
+  return ordonnes.map((m) => {
+    const resolution = droitsParId.get(m.medecin_id);
+    const { droits, statut_abonnement } = resolution;
     const complete = admin || (req.utilisateur && m.utilisateur_id === req.utilisateur.utilisateur_id);
     const fiche = complete ? m : filtrerMedecin(m, droits, m.utilisateur?.telephone ?? null);
-    return { ...fiche, droits: droitsPresencePublics(droits), statut_abonnement };
+    const restituee = { ...fiche, droits: droitsPresencePublics(droits), statut_abonnement };
+    if (payantsDabord) rangPayeFiche.set(restituee, rangPaye(resolution));
+    return restituee;
   });
 }
 
@@ -247,13 +259,18 @@ async function avecProchainCreneau(req, medecins) {
   if (req.query.prochain_creneau !== "true") return medecins;
   const reservables = medecins.filter((m) => m.droits?.prise_rdv_en_ligne !== false).map((m) => m.medecin_id);
   const prochains = await prochainsCreneauxLibres(reservables);
-  const avec = medecins.map((m, rang) => ({ ...m, prochain_creneau: prochains.get(m.medecin_id) ?? null, _rang: rang }));
+  const avec = medecins.map((m, rang) => ({
+    ...m, prochain_creneau: prochains.get(m.medecin_id) ?? null, _rang: rang, _paye: rangPayeFiche.get(m) ?? 0,
+  }));
+  // Abonnés payés d'abord (si la liste a été restituée avec payantsDabord),
+  // puis disponibilité, puis ordre d'origine.
   avec.sort((x, y) => {
+    if (x._paye !== y._paye) return y._paye - x._paye;
     const tx = x.prochain_creneau ? Date.parse(x.prochain_creneau.debut) : Infinity;
     const ty = y.prochain_creneau ? Date.parse(y.prochain_creneau.debut) : Infinity;
     return tx === ty ? x._rang - y._rang : tx - ty;
   });
-  return avec.map(({ _rang, ...m }) => m);
+  return avec.map(({ _rang, _paye, ...m }) => m);
 }
 
 /**
@@ -750,8 +767,9 @@ export async function listerMedecins(req, res, next) {
       return res.status(400).json({ message: fenetre.erreur });
     }
     // Fiches publiques -> option prochain créneau -> option créneau d'abord.
-    const finaliser = async (liste) =>
-      avecCreneauDansFenetre(fenetre, await avecProchainCreneau(req, await restituerMedecins(req, liste)));
+    // payantsDabord : abonnés payés en tête, sauf « autour de moi » (distance d'abord).
+    const finaliser = async (liste, { payantsDabord = false } = {}) =>
+      avecCreneauDansFenetre(fenetre, await avecProchainCreneau(req, await restituerMedecins(req, liste, { payantsDabord })));
 
     // Filtres "à plat" (colonnes de la table medecin) : les SEULS que
     // geo.rechercherParProximite sait traduire en SQL (égalité simple).
@@ -859,7 +877,7 @@ export async function listerMedecins(req, res, next) {
     const medecinsGeo = await avecGeolocalisations(medecins);
 
     return res.status(200).json({
-      medecins: await finaliser(medecinsGeo.map(avecUrlsFichiersMedecin)),
+      medecins: await finaliser(medecinsGeo.map(avecUrlsFichiersMedecin), { payantsDabord: true }),
     });
   } catch (err) {
     next(err);

@@ -250,9 +250,9 @@ function avecOuverture(pharmacie) {
  * horaires et gardes restent TOUJOURS publics. Les données restent en base ;
  * l'ordre des listes n'est jamais modifié. Un admin voit la fiche complète.
  */
-async function restituerPharmacies(req, pharmacies) {
+async function restituerPharmacies(req, pharmacies, options) {
   if (estAdminOuSuperadmin(req.utilisateur)) return pharmacies;
-  return appliquerDroitsPresenceALaListe("pharmacie", pharmacies);
+  return appliquerDroitsPresenceALaListe("pharmacie", pharmacies, options);
 }
 
 /** Gardes : seule la pharmacie embarquée est filtrée (le calendrier reste public). */
@@ -343,7 +343,8 @@ export async function listerPharmacies(req, res, next) {
 
     const resultat = await Promise.all(pharmacies.map(enrichirPharmacie));
 
-    return res.status(200).json({ pharmacies: await restituerPharmacies(req, resultat) });
+    // Hors proximité : abonnées (payées) d'abord, voir lib/triAbonnement.js.
+    return res.status(200).json({ pharmacies: await restituerPharmacies(req, resultat, { payantsDabord: true }) });
   } catch (err) {
     next(err);
   }
