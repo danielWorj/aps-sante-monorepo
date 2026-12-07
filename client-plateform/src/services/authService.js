@@ -70,6 +70,21 @@ export async function inscrirePatient(donnees) {
 }
 
 /**
+ * POST /auth/register-express (application simplifiée)
+ * Inscription patient minimale : { prenom, nom, telephone, pays_id, pin,
+ * preuve_telephone?, accepte_cgu }. E-mail, mot de passe et date de
+ * naissance ne sont pas demandés. La session est ouverte directement :
+ * même réponse que la connexion par PIN { access_token, utilisateur, espaces }.
+ */
+export async function inscrirePatientExpress(donnees) {
+  return apiFetch('/auth/register-express', {
+    method: 'POST',
+    body: donnees,
+    skipAuthRetry: true,
+  });
+}
+
+/**
  * POST /auth/comptes
  * Route protégée (authentifier + autoriser("admin", "superadmin")
  * côté serveur) : crée un compte médecin ou agent_xxx pour le compte
