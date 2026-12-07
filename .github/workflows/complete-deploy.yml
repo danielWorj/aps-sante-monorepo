@@ -64,6 +64,7 @@ jobs:
       express: ${{ steps.filtre.outputs.express }}
       backoffice: ${{ steps.filtre.outputs.backoffice }}
       mobile: ${{ steps.filtre.outputs.mobile }}
+      apk: ${{ steps.filtre.outputs.apk }}
     steps:
       - uses: actions/checkout@v4
       - uses: dorny/paths-filter@v3
@@ -85,6 +86,10 @@ jobs:
             mobile:
               - 'mobileapp/**'
               - '.github/workflows/complete-deploy.yml'
+            # APK : code mobile seulement. Retoucher ce pipeline ne la
+            # reconstruit pas (11 min) ; la lancer à la main si besoin.
+            apk:
+              - 'mobileapp/**'
 
   server:
     name: Serveur — tests
@@ -213,7 +218,8 @@ jobs:
 
   # ───────────────────────────── APK Android ─────────────────────────────
   # Construite après le CI sur un push vers test (APK démo) ou main (APK
-  # production) quand mobileapp/ a changé, ou à la main. Téléchargeable dans
+  # production) quand mobileapp/ a changé (pas pour une simple retouche de
+  # ce pipeline), ou à la main (workflow_dispatch). Téléchargeable dans
   # l'onglet Actions (artefact, 30 jours). Signée avec la clé release (la
   # même que l'APK distribuée) ; sans les secrets, signée avec une clé de
   # test et suffixée « -cle-test » : le build et les déploiements continuent.
@@ -234,7 +240,7 @@ jobs:
       !cancelled() && needs.ci-valide.result == 'success' &&
       (github.ref == 'refs/heads/test' || github.ref == 'refs/heads/main') &&
       (github.event_name == 'workflow_dispatch' ||
-       (github.event_name == 'push' && needs.changements.outputs.mobile == 'true'))
+       (github.event_name == 'push' && needs.changements.outputs.apk == 'true'))
     runs-on: ubuntu-latest
     outputs:
       apk_nom: ${{ steps.construire.outputs.apk_nom }}
