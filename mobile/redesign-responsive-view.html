@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Parcours de recherche</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+/* =====================================================================
+   REDESIGN RESPONSIVE — parcours « une question par écran »
+   1. Prendre rendez-vous   2. Annuaire des médecins   3. Centres de santé
+   4. Pharmacies            5. Laboratoires
+   Style sobre : aplats, vert #16996C, cartes rayon 12, bordure fine, sans ombre.
+   ===================================================================== */
+:root{
+  --g9:#0B4A35; --g8:#0F6B4C; --g7:#13845D; --g6:#16996C; --g5:#2FB283; --g3:#9FDCC1; --g2:#CDEEDD; --g1:#E7F6EE; --g0:#F3FAF6;
+  --co:#EE6847; --co1:#FDEBE5; --vi:#6B5CF0; --vi1:#EDEBFE; --am:#E59E2E; --am1:#FCF2DF; --sk:#2F80ED; --sk1:#E6F0FD;
+  --ink:#0D1B16; --ink2:#4A5A53; --ink3:#8A9992; --ink4:#BAC6C0;
+  --bg:#F5F7F6; --sf:#FFFFFF; --ln:#E3EAE6; --ln2:#D2DDD7;
+  --pg:#EDF2EF; --pg-ink:#0D1B16; --pg-ink2:#53635C; --pg-ln:#DCE5E0;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){ --pg:#0B1411; --pg-ink:#EAF2EE; --pg-ink2:#93A69D; --pg-ln:#1F2E28; }
+}
+:root[data-theme="dark"]{ --pg:#0B1411; --pg-ink:#EAF2EE; --pg-ink2:#93A69D; --pg-ln:#1F2E28; }
+
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--pg);color:var(--pg-ink);font-family:'Plus Jakarta Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* ---------- page autour du téléphone ---------- */
+.page{min-height:100vh;display:flex;align-items:center;justify-content:center;gap:56px;padding:40px 16px}
+.side{max-width:340px}
+.side h1{font-size:34px;line-height:1.05;letter-spacing:-.035em;margin:0 0 14px}
+.side p{color:var(--pg-ink2);line-height:1.6;font-size:14.5px;margin:0 0 18px}
+.steps{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.steps li{display:flex;align-items:center;gap:10px;font-size:13.5px;color:var(--pg-ink2);padding:7px 10px;border-radius:10px;border:1px solid transparent;cursor:pointer}
+.steps li b{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11px;border:1px solid var(--pg-ln)}
+.steps li.on{border-color:var(--pg-ln);color:var(--pg-ink);font-weight:600}
+.steps li.on b{background:var(--g6);border-color:var(--g6);color:#fff}
+
+.phone{width:390px;height:820px;border-radius:44px;background:#0D1B16;padding:10px;flex:none}
+.screen{position:relative;width:100%;height:100%;border-radius:36px;overflow:hidden;background:var(--bg);color:var(--ink);display:flex;flex-direction:column}
+
+/* Responsive : sur téléphone réel, l'app occupe tout l'écran */
+@media (max-width:900px){ .side{display:none} }
+@media (max-width:520px){
+  .page{padding:0;display:block}
+  .phone{width:100%;height:100vh;height:100dvh;border-radius:0;padding:0}
+  .screen{border-radius:0}
+}
+
+/* ---------- barre du haut ---------- */
+.status{height:40px;display:flex;align-items:center;justify-content:space-between;padding:0 26px;font-size:13px;font-weight:700;flex:none}
+@media (max-width:520px){ .status{display:none} }
+.top{display:flex;align-items:center;gap:10px;padding:6px 16px 10px;flex:none}
+.icon-btn{width:40px;height:40px;border-radius:12px;border:1px solid var(--ln);background:var(--sf);display:grid;place-items:center}
+.icon-btn[disabled]{opacity:.35;cursor:default}
+.prog{flex:1}
+.prog-lbl{display:flex;justify-content:space-between;font-size:11.5px;color:var(--ink3);font-weight:600;margin-bottom:6px}
+.bar{height:6px;border-radius:99px;background:var(--ln);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--g6);border-radius:99px;transition:width .35s ease}
+
+/* ---------- écrans ---------- */
+.stage{flex:1;position:relative;overflow:hidden}
+.view{position:absolute;inset:0;overflow-y:auto;padding:4px 16px 24px;display:flex;flex-direction:column;
+  opacity:0;transform:translateX(28px);pointer-events:none;transition:opacity .28s ease,transform .28s ease}
+.view > *{flex-shrink:0}  /* évite qu'un bloc (ex. photo du profil) soit écrasé quand l'écran défile */
+.view.on{opacity:1;transform:none;pointer-events:auto}
+.view.out{transform:translateX(-28px)}
+.ill{display:flex;justify-content:center;margin:6px 0 14px}
+.ill svg{width:190px;height:150px}
+.q{font-size:25px;line-height:1.15;letter-spacing:-.03em;font-weight:800;margin:0 0 6px}
+.sub{font-size:14px;color:var(--ink2);margin:0 0 18px;line-height:1.5}
+
+.choices{display:grid;gap:10px}
+.choice{display:flex;align-items:center;gap:14px;text-align:left;width:100%;padding:14px;border-radius:12px;border:1px solid var(--ln);background:var(--sf);transition:border-color .15s,background .15s}
+.choice:hover{border-color:var(--g3)}
+.choice.sel{border-color:var(--g6);background:var(--g0)}
+.choice .ic{width:48px;height:48px;border-radius:12px;display:grid;place-items:center;flex:none}
+.choice .ic svg.i{width:24px;height:24px}
+.choice b{display:block;font-size:15.5px;letter-spacing:-.01em}
+.choice small{display:block;color:var(--ink3);font-size:12.5px;margin-top:2px}
+.choice .chev{margin-left:auto;color:var(--ink4)}
+
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tile{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 6px;border-radius:12px;border:1px solid var(--ln);background:var(--sf);font-size:12.5px;font-weight:600;text-align:center}
+.tile .ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center}
+.tile:hover{border-color:var(--g3)}
+.tile.sel{border-color:var(--g6);background:var(--g0)}
+
+.search{display:flex;align-items:center;gap:10px;height:48px;padding:0 14px;border-radius:12px;border:1px solid var(--ln);background:var(--sf);margin-bottom:14px;color:var(--ink3)}
+.search input{border:0;outline:0;background:transparent;font:inherit;font-size:14.5px;flex:1;color:var(--ink)}
+.lbl{font-size:12px;font-weight:700;color:var(--ink3);text-transform:uppercase;letter-spacing:.08em;margin:18px 0 8px}
+
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:9px 14px;border-radius:99px;border:1px solid var(--ln);background:var(--sf);font-size:13.5px;font-weight:600;white-space:nowrap}
+.chip.sel{background:var(--g6);border-color:var(--g6);color:#fff}
+.day{flex:none;width:62px;padding:10px 0;border-radius:12px;border:1px solid var(--ln);background:var(--sf);text-align:center}
+.day small{display:block;font-size:11.5px;color:var(--ink3);font-weight:600}
+.day b{display:block;font-size:18px;margin-top:2px}
+.day.sel{background:var(--g6);border-color:var(--g6);color:#fff}
+.day.sel small{color:var(--g1)}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:4px;border-radius:12px;background:var(--sf);border:1px solid var(--ln)}
+.seg button{border:0;background:transparent;padding:9px 4px;border-radius:9px;font-size:13px;font-weight:600;color:var(--ink2);display:flex;flex-direction:column;align-items:center;gap:3px}
+.seg button.sel{background:var(--g1);color:var(--g8)}
+.hours{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.hour{padding:11px 0;border-radius:10px;border:1px solid var(--ln);background:var(--sf);font-weight:700;font-size:14px}
+.hour.sel{background:var(--g6);border-color:var(--g6);color:#fff}
+
+.place{display:flex;gap:12px;align-items:center;padding:14px;border-radius:12px;border:1px solid var(--g3);background:var(--g0);margin-bottom:6px}
+.place .ic{width:42px;height:42px;border-radius:12px;background:var(--g6);color:#fff;display:grid;place-items:center}
+.place b{font-size:15px;display:block}
+.place small{color:var(--ink2);font-size:12.5px}
+
+.spacer{flex:1;min-height:16px}
+.cta{width:100%;height:52px;border-radius:12px;border:0;background:var(--g6);color:#fff;font-weight:700;font-size:15.5px;display:flex;align-items:center;justify-content:center;gap:8px}
+.cta[disabled]{background:var(--ln2);color:var(--ink3);cursor:default}
+.cta.ghost{background:transparent;color:var(--g7);border:1px solid var(--g3)}
+.link{background:none;border:0;color:var(--ink2);font-size:13.5px;font-weight:600;padding:12px;width:100%}
+
+/* résultats */
+.summary{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.summary button{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:99px;background:var(--sf);border:1px solid var(--ln);font-size:12.5px;font-weight:600;color:var(--ink2)}
+.summary svg.i{width:14px;height:14px;color:var(--g6)}
+.doc{border:1px solid var(--ln);border-radius:12px;background:var(--sf);padding:14px;margin-bottom:10px}
+.doc-h{display:flex;gap:12px;align-items:center}
+.av{width:52px;height:52px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:17px;flex:none}
+.doc-h b{font-size:15.5px;display:flex;align-items:center;gap:5px}
+.doc-h b svg.i{width:16px;height:16px;color:var(--g6)}
+.doc-h small{display:block;color:var(--ink3);font-size:12.5px;margin-top:2px}
+.doc-m{display:flex;gap:14px;margin:12px 0;font-size:12.5px;color:var(--ink2);flex-wrap:wrap}
+.doc-m span{display:inline-flex;align-items:center;gap:5px}
+.doc-m svg.i{width:15px;height:15px;color:var(--ink3)}
+.doc-f{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid var(--ln);padding-top:12px}
+.price{font-size:17px;font-weight:800}
+.price small{font-size:12px;color:var(--ink3);font-weight:600}
+.btn-sm{height:40px;padding:0 16px;border-radius:10px;border:0;background:var(--g6);color:#fff;font-weight:700;font-size:13.5px}
+.empty{border:1px dashed var(--ln2);border-radius:12px;padding:16px;text-align:center;background:var(--sf);margin-top:4px}
+.empty p{font-size:13px;color:var(--ink2);margin:6px 0 12px;line-height:1.5}
+
+/* réservation */
+.recap{border:1px solid var(--ln);border-radius:12px;background:var(--sf);padding:14px;margin-bottom:16px}
+.recap-row{display:flex;align-items:center;gap:10px;font-size:13.5px;color:var(--ink2);margin-top:10px}
+.recap-row svg.i{width:17px;height:17px;color:var(--g6)}
+.recap-row b{color:var(--ink)}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:12.5px;font-weight:700;color:var(--ink2);margin-bottom:6px}
+.field input,.field textarea{width:100%;border:1px solid var(--ln);background:var(--sf);border-radius:12px;padding:0 14px;height:48px;font:inherit;font-size:14.5px;color:var(--ink);outline:0}
+.field textarea{height:76px;padding:12px 14px;resize:none}
+.field input:focus,.field textarea:focus{border-color:var(--g6)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.note{display:flex;gap:8px;font-size:12px;color:var(--ink3);line-height:1.45;margin:4px 0 14px}
+.note svg.i{width:16px;height:16px;color:var(--g6)}
+.pay{display:flex;align-items:center;gap:12px;padding:13px 14px;border-radius:12px;border:1px solid var(--ln);background:var(--sf);margin-bottom:8px;width:100%;text-align:left}
+.pay.sel{border-color:var(--g6);background:var(--g0)}
+.pay .logo{width:44px;height:30px;border-radius:7px;display:grid;place-items:center;font-size:10.5px;font-weight:800}
+.pay b{font-size:14.5px;display:block}
+.pay small{font-size:12px;color:var(--ink3)}
+.radio{margin-left:auto;width:20px;height:20px;border-radius:50%;border:2px solid var(--ln2)}
+.pay.sel .radio{border:6px solid var(--g6)}
+.total{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-top:1px solid var(--ln);margin-top:8px;font-size:14px;color:var(--ink2)}
+.total b{font-size:20px;color:var(--ink)}
+
+/* photo du médecin, icône de profil si absente */
+.ph{border-radius:12px;flex:none;overflow:hidden;background:var(--g1);color:var(--g7);display:grid;place-items:center}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph svg.i{width:55%;height:55%}
+/* carte médecin compacte : 3 par écran */
+.doc{padding:12px}
+.doc-h b{font-size:15px}
+.doc-meta{display:flex;gap:10px;font-size:12px;color:var(--ink2);margin-top:4px;flex-wrap:wrap}
+.doc-meta span{display:inline-flex;align-items:center;gap:4px}
+.doc-meta svg.i{width:14px;height:14px;color:var(--ink3)}
+.doc-f{margin-top:10px;padding-top:10px}
+.price-lbl{display:block;font-size:11px;color:var(--ink3);font-weight:600}
+.price{font-size:15px}
+.btn-sm{display:inline-flex;align-items:center;gap:6px}
+.btn-sm svg.i{width:16px;height:16px}
+.pager{display:flex;align-items:center;justify-content:center;gap:6px;margin:4px 0 12px}
+.pager button{min-width:36px;height:36px;border-radius:10px;border:1px solid var(--ln);background:var(--sf);font-weight:700;font-size:13px}
+.pager button.sel{background:var(--g6);border-color:var(--g6);color:#fff}
+.pager button[disabled]{opacity:.35;cursor:default}
+.empty{display:flex;align-items:center;gap:12px;text-align:left;padding:12px 14px}
+.empty .ic{width:40px;height:40px;border-radius:12px;background:var(--g1);color:var(--g6);display:grid;place-items:center;flex:none}
+.empty p{margin:0;font-size:12.5px}
+.empty b{display:block;font-size:14px;color:var(--ink);margin-bottom:2px}
+.empty .btn-sm{margin-left:auto;background:transparent;color:var(--g7);border:1px solid var(--g3);height:36px;padding:0 12px;flex:none}
+/* accès espace patient */
+.access{border:1px solid var(--g3);background:var(--g0);border-radius:12px;padding:14px;margin:4px 0 14px}
+.access h3{margin:0 0 4px;font-size:14.5px;display:flex;align-items:center;gap:8px}
+.access h3 svg.i{width:18px;height:18px;color:var(--g6)}
+.access p{margin:0 0 12px;font-size:12.5px;color:var(--ink2);line-height:1.45}
+.pin{display:flex;gap:8px}
+.pin input{width:48px;height:52px;text-align:center;font-size:20px;font-weight:800;border:1px solid var(--ln);border-radius:12px;background:var(--sf);outline:0;color:var(--ink)}
+.pin input:focus{border-color:var(--g6)}
+.otp input{width:44px}
+.text-link{background:none;border:0;padding:0;color:var(--g7);font-weight:700;font-size:13px}
+.prof-btn{margin-left:auto;background:transparent;color:var(--g7);border:1px solid var(--g3);height:34px;padding:0 10px;font-size:12.5px;flex:none}
+.info-card{border:1px solid var(--ln);border-radius:12px;background:var(--sf);padding:4px 14px;margin-bottom:6px}
+.info-row{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--ln)}
+.info-row:last-of-type{border-bottom:0}
+.info-row svg.i{color:var(--g6);margin-top:2px}
+.info-row b{display:block;font-size:14px}
+.info-row small{display:block;font-size:12.5px;color:var(--ink3);margin-top:2px}
+.info-note{font-size:12px;color:var(--ink3);margin:0 0 10px;line-height:1.45}
+.hrs div{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--ln);font-size:13px}
+.hrs div:last-child{border-bottom:0}
+.hrs span{color:var(--ink2)}
+.hrs b{text-align:right}
+.hrs .off{color:var(--ink3);font-weight:600}
+.rating{display:flex;gap:16px;align-items:center;border:1px solid var(--ln);border-radius:12px;background:var(--sf);padding:14px;margin-bottom:10px}
+.rating-big{text-align:center;flex:none}
+.rating-big b{display:block;font-size:30px;letter-spacing:-.03em;line-height:1}
+.rating-big small{display:block;font-size:11.5px;color:var(--ink3);margin-top:4px}
+.stars{color:var(--am);font-size:13px;letter-spacing:1px}
+.rating-bars{flex:1;display:grid;gap:5px}
+.rating-bars div{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--ink3)}
+.rating-bars i{flex:1;height:6px;border-radius:99px;background:var(--ln);overflow:hidden}
+.rating-bars em{display:block;height:100%;background:var(--am);border-radius:99px}
+.review{border:1px solid var(--ln);border-radius:12px;background:var(--sf);padding:12px 14px;margin-bottom:8px}
+.review-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.review-h b{font-size:13.5px}
+.review-h small{margin-left:auto;font-size:11.5px;color:var(--ink3)}
+.review p{margin:6px 0 0;font-size:13px;color:var(--ink2);line-height:1.5}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:12px;background:var(--sf);border:1px solid var(--ln);margin-bottom:14px;position:sticky;top:0;z-index:2}
+.tabs button{border:0;background:transparent;padding:10px 4px;border-radius:9px;font-size:13.5px;font-weight:700;color:var(--ink2)}
+.tabs button.sel{background:var(--g1);color:var(--g8)}
+.tabs button span{font-weight:600;color:var(--ink3)}
+.tab-panel{display:none}
+.tab-panel.on{display:block}
+.lieu-wait{color:var(--am7,#9A6100);font-weight:600}
+/* profil */
+.prof-hero{height:200px;margin:0 -16px 0;background:var(--g1);display:grid;place-items:center;overflow:hidden;color:var(--g7)}
+.prof-hero img{width:100%;height:100%;object-fit:cover}
+.prof-hero svg.i{width:80px;height:80px}
+.ordre{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;background:var(--g0);border:1px solid var(--g3);font-size:13px;font-weight:600;color:var(--g8);margin:12px 0}
+.ordre svg.i{color:var(--g6)}
+.kv{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.kv div{border:1px solid var(--ln);border-radius:12px;background:var(--sf);padding:10px;text-align:center}
+.kv small{display:block;font-size:11px;color:var(--ink3);font-weight:600}
+.kv b{font-size:14px}
+/* bouton flottant : aller à l'application */
+.fab{position:absolute;right:16px;bottom:88px;width:52px;height:52px;border-radius:50%;border:0;background:var(--ink);color:#fff;display:grid;place-items:center;z-index:5;transition:opacity .2s}
+.fab svg.i{width:22px;height:22px}
+.fab.hide{opacity:0;pointer-events:none}
+.toast{position:absolute;left:16px;right:16px;bottom:24px;background:var(--ink);color:#fff;border-radius:12px;padding:12px 14px;font-size:13.5px;z-index:6;opacity:0;transform:translateY(10px);transition:.25s;pointer-events:none}
+.toast.on{opacity:1;transform:none}
+.switch{display:flex;align-items:center;gap:10px;margin-top:18px;font-size:13.5px;color:var(--pg-ink2);cursor:pointer}
+.switch input{width:18px;height:18px;accent-color:#16996C}
+
+.done{text-align:center;align-items:center}
+.done .ok{width:84px;height:84px;border-radius:50%;background:var(--g1);color:var(--g6);display:grid;place-items:center;margin:40px auto 18px}
+.done .ok svg.i{width:40px;height:40px;stroke-width:2.4}
+
+/* ---------- ajouts : navigation des parcours ---------- */
+.side h2{font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--pg-ink2);margin:22px 0 8px}
+.flow-nav{display:grid;gap:6px}
+.flow-nav button{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:12px;border:1px solid var(--pg-ln);background:transparent;color:var(--pg-ink);font-weight:600;font-size:14px;text-align:left}
+.flow-nav button .ic{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;flex:none}
+.flow-nav button .ic svg.i{width:17px;height:17px}
+.flow-nav button.sel{border-color:#16996C;background:rgba(22,153,108,.10)}
+
+/* ---------- ajouts : images, étiquettes, fiches ---------- */
+.ph{position:relative}
+.ph img{position:absolute;inset:0}
+.prof-hero{position:relative}
+.prof-hero img{position:absolute;inset:0}
+.tag{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:99px;font-size:11.5px;font-weight:700;white-space:nowrap}
+.tag svg.i{width:12px;height:12px}
+.tag.ok{background:var(--g1);color:var(--g8)}
+.tag.warn{background:var(--am1);color:#9A6100}
+.tag.info{background:var(--sk1);color:var(--sk)}
+.tag.off{background:var(--bg);color:var(--ink3);border:1px solid var(--ln)}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.doc .tags{margin-top:8px}
+.stock{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;margin-top:8px}
+.stock svg.i{width:15px;height:15px}
+.actions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.actions button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 4px;border-radius:12px;border:1px solid var(--ln);background:var(--sf);font-size:12.5px;font-weight:700;color:var(--g8)}
+.actions svg.i{color:var(--g6)}
+.ordre.warn{background:var(--am1);border-color:#F1D39A;color:#9A6100}
+.ordre.warn svg.i{color:var(--am)}
+.sticky-cta{position:sticky;bottom:-24px;margin:12px 0 -24px;padding:12px 0 24px;background:var(--bg)}
+.price-table{border:1px solid var(--ln);border-radius:12px;background:var(--sf);padding:2px 14px}
+.price-table div{display:flex;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid var(--ln);font-size:13.5px}
+.price-table div:last-child{border-bottom:0}
+.price-table div.hl{color:var(--g8);font-weight:700}
+.hub-hello{font-size:13px;color:var(--ink3);font-weight:600;margin:2px 0 4px}
+.ill.sm svg{width:150px;height:118px}
+/* ---------- écran 01 : accueil au premier lancement ---------- */
+.screen.is-welcome{background:#062E21;color:#fff}
+.screen.is-welcome .top{display:none}
+.view.view-welcome{padding:0;overflow:hidden}
+.welcome{position:relative;flex:1;display:flex;flex-direction:column;padding:6px 22px 24px;overflow:hidden}
+.wl-blob{position:absolute;border-radius:50%;pointer-events:none}
+.wl-blob.a{right:-150px;top:-130px;width:400px;height:400px;background:#1FA673;opacity:.32}
+.wl-blob.b{left:-210px;top:150px;width:420px;height:420px;background:#0E6A4A;opacity:.55}
+.wl-head{position:relative;display:flex;align-items:center;gap:10px}
+.wl-logo{width:40px;height:40px;border-radius:12px;background:#fff;display:grid;place-items:center}
+.wl-logo svg.i{width:22px;height:22px;color:#16996C;stroke-width:3}
+.wl-brand{font-size:16px;font-weight:800;letter-spacing:-.02em}
+.wl-skip{margin-left:auto;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;border-radius:99px;padding:7px 14px;font-size:13px;font-weight:700}
+.wl-body{position:relative;flex:1;display:flex;flex-direction:column;justify-content:center}
+.wl-title{font-size:34px;line-height:1.04;letter-spacing:-.045em;font-weight:800;margin:0}
+.wl-title em{display:block;font-family:'Instrument Serif',serif;font-weight:400;font-size:42px;letter-spacing:-.01em;color:#9FE3C4}
+.wl-text{font-size:14px;line-height:1.55;color:rgba(255,255,255,.72);margin:12px 0 26px}
+.wl-btn{width:100%;height:52px;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:15px;border:0;margin-bottom:8px}
+.wl-btn.white{background:#fff;color:#0D1B16}
+.wl-btn.white svg.i{color:#16996C}
+.wl-btn.ghost{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.35)}
+.wl-dots{display:flex;gap:6px;justify-content:center;margin-top:14px}
+.wl-dots i{width:6px;height:6px;border-radius:99px;background:rgba(255,255,255,.3)}
+.wl-dots i:first-child{width:18px;background:#fff}
+/* ---------- bascule App mobile / Web responsive ---------- */
+.plat{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:12px;border:1px solid var(--pg-ln);margin-top:14px}
+.plat button{border:0;background:transparent;color:var(--pg-ink2);padding:9px 6px;border-radius:9px;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;gap:6px}
+.plat button svg.i{width:16px;height:16px}
+.plat button.sel{background:#16996C;color:#fff}
+.urlbar{display:none;align-items:center;justify-content:center;gap:6px;margin:8px 16px 4px;height:34px;border-radius:10px;background:#E9EEEB;color:var(--ink2);font-size:13px;font-weight:600;flex:none}
+.urlbar svg.i{width:14px;height:14px}
+.screen.is-web .urlbar{display:flex}
+@media (max-width:520px){ .screen.is-web .urlbar{display:none} }
+
+/* ---------- accueil du site web (OnboardingAccueil.jsx) ---------- */
+.wb{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:12px 2px}
+.wb-logo{width:128px;height:auto;margin-bottom:12px}
+.wb-eyebrow{display:inline-block;background:var(--g1);color:var(--g7);padding:6px 14px;border-radius:99px;font-size:11.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+.wb-desc{font-size:14.5px;line-height:1.55;color:var(--ink2);margin:8px 0 0}
+.wb-title{font-size:25px;letter-spacing:-.035em;font-weight:800;margin:20px 0 18px}
+.wb .choices{width:100%;text-align:left}
+.wb .choice{padding:16px}
+.wb-skip{margin-top:18px;border:0;background:none;color:var(--ink3);font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:6px}
+.wb-skip svg.i{width:16px;height:16px}
+.no-res{border:1px dashed var(--ln2);border-radius:12px;background:var(--sf);padding:20px 16px;text-align:center;font-size:13.5px;color:var(--ink2)}
+.no-res .cta{margin-top:12px;height:44px;font-size:14px}
+</style>
+</head>
+<body>
+
+<!-- Icônes (tracés type Lucide) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="back" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></symbol>
+    <symbol id="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></symbol>
+    <symbol id="users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17" cy="9" r="2.6"/><path d="M17 14c2.7 0 4.5 1.9 4.5 4.6"/></symbol>
+    <symbol id="building" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M12 7v4M10 9h4M9 21v-4h6v4"/></symbol>
+    <symbol id="video" viewBox="0 0 24 24"><rect x="2.5" y="6" width="13" height="12" rx="2"/><path d="M15.5 10.5l6-3.5v10l-6-3.5"/></symbol>
+    <symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></symbol>
+    <symbol id="pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+    <symbol id="locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></symbol>
+    <symbol id="cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+    <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="badge" viewBox="0 0 24 24"><path d="M12 2l2.4 2.1 3.2-.3.8 3.1 2.8 1.6-1.2 3 1.2 3-2.8 1.6-.8 3.1-3.2-.3L12 22l-2.4-2.1-3.2.3-.8-3.1L2.8 15.5l1.2-3-1.2-3 2.8-1.6.8-3.1 3.2.3z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></symbol>
+    <symbol id="star" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></symbol>
+    <symbol id="shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></symbol>
+    <symbol id="stetho" viewBox="0 0 24 24"><path d="M5 3v6a5 5 0 0 0 10 0V3"/><path d="M10 14v2a5 5 0 0 0 10 0v-2"/><circle cx="20" cy="12" r="2"/></symbol>
+    <symbol id="baby" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 10h.01M15 10h.01M9.5 15a3.5 3.5 0 0 0 5 0"/></symbol>
+    <symbol id="female" viewBox="0 0 24 24"><circle cx="12" cy="9" r="5.5"/><path d="M12 14.5V22M8.5 18.5h7"/></symbol>
+    <symbol id="heart" viewBox="0 0 24 24"><path d="M20.8 5.6a5.5 5.5 0 0 0-7.8 0L12 6.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 22l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/><path d="M3.5 12h4l2-3 3 6 2-3h6"/></symbol>
+    <symbol id="tooth" viewBox="0 0 24 24"><path d="M12 5c-1.5-1.3-3-2-4.5-2C5 3 3.5 5 3.5 7.5c0 2.5 1 4 1.7 6.5.6 2.5.8 7 2.8 7 1.8 0 1.6-5 4-5s2.2 5 4 5c2 0 2.2-4.5 2.8-7 .7-2.5 1.7-4 1.7-6.5C20.5 5 19 3 16.5 3 15 3 13.5 3.7 12 5z"/></symbol>
+    <symbol id="eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="skin" viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8a8 8 0 0 0 16 0v-3a2 2 0 0 0-4 0"/></symbol>
+    <symbol id="brain" viewBox="0 0 24 24"><path d="M9.5 3A3.5 3.5 0 0 0 6 6.5a3.5 3.5 0 0 0-2 6.3A3.5 3.5 0 0 0 7 18a3 3 0 0 0 5 2V4.5A2.5 2.5 0 0 0 9.5 3zM14.5 3A3.5 3.5 0 0 1 18 6.5a3.5 3.5 0 0 1 2 6.3A3.5 3.5 0 0 1 17 18a3 3 0 0 1-5 2"/></symbol>
+    <symbol id="bone" viewBox="0 0 24 24"><path d="M17 10c.7-.5 1.6-.5 2.4 0a2.5 2.5 0 0 0 0-4.3 2.5 2.5 0 0 0-3.7-2.1c-.5.8-.5 1.7 0 2.4L7.6 14c-.7-.5-1.6-.5-2.4 0a2.5 2.5 0 0 0-3.7 2.1 2.5 2.5 0 0 0 2.1 3.7 2.5 2.5 0 0 0 4.3 0c-.5-.8-.5-1.7 0-2.4z"/></symbol>
+    <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+    <symbol id="sunset" viewBox="0 0 24 24"><path d="M17 18a5 5 0 0 0-10 0M12 2v7M4.2 10.2l1.4 1.4M1 18h2M21 18h2M18.4 11.6l1.4-1.4M23 22H1M8 6l4-4 4 4"/></symbol>
+    <symbol id="moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></symbol>
+    <symbol id="send" viewBox="0 0 24 24"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+    <symbol id="wallet" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M16 15h2"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="skip" viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M13 6l6 6-6 6"/></symbol>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></symbol>
+    <symbol id="lang"viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9S14.5 18.5 12 21c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3z"/></symbol>
+  </defs>
+</svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></symbol>
+    <symbol id="pill" viewBox="0 0 24 24"><rect x="2.5" y="8.5" width="19" height="7" rx="3.5" transform="rotate(-45 12 12)"/><path d="M8.5 8.5l7 7"/></symbol>
+    <symbol id="flask" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5.5 9.5A2 2 0 0 0 6.2 21h11.6a2 2 0 0 0 1.7-2.5L14 9V3"/><path d="M7 15h10"/></symbol>
+    <symbol id="drop" viewBox="0 0 24 24"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/></symbol>
+    <symbol id="hospital" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V4h8v3M12 11v6M9 14h6"/></symbol>
+    <symbol id="alert" viewBox="0 0 24 24"><path d="M12 3l9.5 17h-19z"/><path d="M12 10v4M12 17h.01"/></symbol>
+    <symbol id="scan" viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 12h8"/></symbol>
+    <symbol id="bug" viewBox="0 0 24 24"><rect x="8" y="7" width="8" height="13" rx="4"/><path d="M9.5 7L8 4M14.5 7L16 4M4 12h4M16 12h4M4 17h4M16 17h4"/></symbol>
+    <symbol id="phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></symbol>
+    <symbol id="chat" viewBox="0 0 24 24"><path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.2A8.5 8.5 0 1 1 21 12z"/></symbol>
+    <symbol id="route" viewBox="0 0 24 24"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H17a3.5 3.5 0 0 0 0-7H7a3.5 3.5 0 0 1 0-7h8.5"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="book" viewBox="0 0 24 24"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v18H6.5A2.5 2.5 0 0 0 4 22.5z"/><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/></symbol>
+  </defs>
+</svg>
+
+<div class="page">
+  <aside class="side">
+    <h1>Une question par écran</h1>
+    <div class="plat" id="platSeg"><button data-plat="app" class="sel"><svg class="i"><use href="#phone"/></svg>App mobile</button><button data-plat="web"><svg class="i"><use href="#lang"/></svg>Web responsive</button></div>
+    <p>Chaque recherche se fait en 2 à 5 questions. Toucher une réponse passe à l'écran suivant, puis on arrive sur la liste et la fiche détaillée.</p>
+    <h2>Parcours</h2>
+    <div class="flow-nav" style="margin-bottom:6px"><button id="navWelcome" data-act="welcome"><span class="ic" style="background:#062E21;color:#fff"><svg class="i"><use href="#home"/></svg></span>Écran d'accueil (onboarding)</button></div>
+    <div class="flow-nav" id="flowNav"></div>
+    <h2 id="stepsTitle">Étapes</h2>
+    <ol class="steps" id="sideSteps"></ol>
+    <label class="switch" id="swWrap"><input type="checkbox" id="swConnected">Simuler un patient déjà connecté</label>
+  </aside>
+
+  <div class="phone">
+    <div class="screen">
+      <div class="status"><span>9:41</span><span>●●● 5G</span></div>
+      <div class="urlbar"><svg class="i"><use href="#lock"/></svg>azasante.com</div>
+      <div class="top">
+        <button class="icon-btn" id="btnBack" aria-label="Retour"><svg class="i"><use href="#back"/></svg></button>
+        <div class="prog">
+          <div class="prog-lbl"><span id="progTxt"></span><span id="progName"></span></div>
+          <div class="bar"><i id="progBar" style="width:0%"></i></div>
+        </div>
+        <button class="icon-btn" id="btnHome" aria-label="Revenir au choix de la recherche"><svg class="i"><use href="#close"/></svg></button>
+      </div>
+      <div class="stage" id="stage"></div>
+      <button class="fab" id="fab" aria-label="Aller à l'application" title="Aller à l'application"><svg class="i"><use href="#skip"/></svg></button>
+      <div class="toast" id="toast"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =====================================================================
+   1. OUTILS
+   ===================================================================== */
+const $  = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => [...r.querySelectorAll(s)];
+const fmt = n => n.toLocaleString('fr-FR').replace(/ /g,' ') + ' FCFA';
+const ic  = (id, st='') => `<svg class="i"${st?` style="${st}"`:''}><use href="#${id}"/></svg>`;
+const PER_PAGE = 3;
+
+// Image (photo, devanture) avec icône de repli si absente ou si elle ne charge pas
+function photo(item, size, fallback){
+  const img = item.img ? `<img src="${item.img}" alt="" onerror="this.remove()">` : '';
+  return `<span class="ph" style="width:${size}px;height:${size}px">${ic(fallback)}${img}</span>`;
+}
+function hero(item, fallback){
+  const img = item.img ? `<img src="${item.img}" alt="" onerror="this.remove()">` : '';
+  return `<div class="prof-hero">${ic(fallback)}${img}</div>`;
+}
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('on'), 2200); }
+
+/* =====================================================================
+   2. DONNÉES D'EXEMPLE
+   ===================================================================== */
+const SPECS = [
+  {v:'Généraliste', ic:'stetho', c:'--g1', f:'--g7'},
+  {v:'Pédiatre', ic:'baby', c:'--am1', f:'--am'},
+  {v:'Gynécologue', ic:'female', c:'--co1', f:'--co'},
+  {v:'Cardiologue', ic:'heart', c:'--co1', f:'--co'},
+  {v:'Dentiste', ic:'tooth', c:'--sk1', f:'--sk'},
+  {v:'Ophtalmologue', ic:'eye', c:'--vi1', f:'--vi'},
+  {v:'Dermatologue', ic:'skin', c:'--am1', f:'--am'},
+  {v:'Neurologue', ic:'brain', c:'--vi1', f:'--vi'},
+  {v:'Rhumatologue', ic:'bone', c:'--sk1', f:'--sk'},
+];
+const CITIES = ['Yaoundé','Douala','Bafoussam','Garoua'];
+const HOURS = {matin:['08:00','08:30','09:00','09:30','10:00','10:30','11:00','11:30'], aprem:['13:00','13:30','14:00','14:30','15:00','15:30','16:00','16:30'], soir:['17:00','17:30','18:00','18:30','19:00','19:30']};
+const BUSY = ['09:30','14:00','18:30'];
+const WEEK = (() => { const J=['dim.','lun.','mar.','mer.','jeu.','ven.','sam.'], t=new Date();
+  return Array.from({length:14},(_,i)=>{ const d=new Date(t); d.setDate(d.getDate()+i);
+    return {short:i===0?'Auj.':i===1?'Demain':J[d.getDay()], num:d.getDate(), full:i===0?"Aujourd'hui":i===1?'Demain':`${J[d.getDay()]} ${d.getDate()}`}; }); })();
+
+const DOCS = [
+  {n:'Dr Paul Mbarga', s:'Généraliste', img:'https://randomuser.me/api/portraits/men/32.jpg', note:'4,8', avis:126, km:'1,2 km', lang:'FR · EN', prix:15000, exp:'12 ans', lieu:'Clinique de la Cathédrale', adr:'Rue 1.750, Bastos, Yaoundé'},
+  {n:'Dr Estelle Fouda', s:'Pédiatre', img:'https://randomuser.me/api/portraits/women/44.jpg', note:'4,9', avis:88, km:'2,5 km', lang:'FR', prix:12000, exp:'8 ans', lieu:'Centre médical Le Bon Samaritain', adr:'Avenue Kennedy, Yaoundé'},
+  {n:'Dr Samuel Nkoulou', s:'Cardiologue', img:null, note:'4,6', avis:41, km:'3,8 km', lang:'FR · EN', prix:20000, exp:'15 ans', lieu:'Polyclinique Etoa-Meki', adr:'Carrefour Etoa-Meki, Yaoundé'},
+  {n:'Dr Clarisse Etoa', s:'Gynécologue', img:'https://randomuser.me/api/portraits/women/65.jpg', note:'4,7', avis:63, km:'4,1 km', lang:'FR', prix:18000, exp:'10 ans', lieu:'Clinique Les Palmiers', adr:'Quartier Omnisport, Yaoundé'},
+  {n:'Dr Hervé Tchoua', s:'Généraliste', img:'https://randomuser.me/api/portraits/men/75.jpg', note:'4,5', avis:29, km:'5,0 km', lang:'FR · EN', prix:10000, exp:'6 ans', lieu:'Cabinet médical Mvog-Mbi', adr:'Mvog-Mbi, Yaoundé'},
+  {n:'Dr Mireille Abena', s:'Dermatologue', img:null, note:'4,8', avis:52, km:'6,3 km', lang:'FR', prix:15000, exp:'9 ans', lieu:'Centre dermatologique Santa', adr:'Nlongkak, Yaoundé'},
+];
+const PHARMAS = [
+  {n:'Pharmacie du Soleil', img:'assets/pharma1.jpg', adr:'Bastos, Yaoundé', km:'0,8 km', garde:true, note:'4,7', avis:54, services:['Ordonnances','Conseil','Livraison','Parapharmacie']},
+  {n:'Pharmacie de l\'Avenir', img:'assets/pharma2.jpg', adr:'Avenue Kennedy, Yaoundé', km:'1,4 km', garde:false, note:'4,5', avis:31, services:['Ordonnances','Conseil','Matériel médical']},
+  {n:'Pharmacie Sainte-Anne', img:'assets/pharma3.jpg', adr:'Mvog-Ada, Yaoundé', km:'2,1 km', garde:true, note:'4,8', avis:77, services:['Ordonnances','Livraison','Tests rapides']},
+  {n:'Pharmacie des Collines', img:null, adr:'Nlongkak, Yaoundé', km:'2,9 km', garde:false, note:'4,3', avis:18, services:['Ordonnances','Conseil']},
+  {n:'Pharmacie Bonne Santé', img:'assets/pharma4.jpg', adr:'Essos, Yaoundé', km:'3,6 km', garde:true, note:'4,6', avis:42, services:['Ordonnances','Parapharmacie','Livraison']},
+  {n:'Pharmacie du Marché', img:null, adr:'Mokolo, Yaoundé', km:'4,2 km', garde:true, note:'4,4', avis:25, services:['Ordonnances','Conseil']},
+];
+const CENTRES = [
+  {n:'Hôpital Les Palmiers', img:'assets/structure1.jpg', type:'Hôpital', adr:'Quartier Omnisport, Yaoundé', km:'1,9 km', h24:true, note:'4,4', avis:210, services:['Urgences','Maternité','Pédiatrie','Imagerie','Chirurgie','Analyses']},
+  {n:'Clinique de la Cathédrale', img:'assets/structure2.jpg', type:'Clinique', adr:'Bastos, Yaoundé', km:'1,2 km', h24:true, note:'4,7', avis:98, services:['Urgences','Maternité','Imagerie','Dentaire']},
+  {n:'Centre de santé Mvog-Ada', img:'assets/structure3.jpg', type:'Centre de santé', adr:'Mvog-Ada, Yaoundé', km:'2,3 km', h24:false, note:'4,2', avis:44, services:['Pédiatrie','Analyses','Maternité']},
+  {n:'Hôpital de district d\'Efoulan', type:'Hôpital', adr:'Efoulan, Yaoundé', km:'4,8 km', h24:true, note:'4,1', avis:156, services:['Urgences','Chirurgie','Pédiatrie','Analyses']},
+  {n:'Clinique Santa Maria', img:'assets/structure4.jpg', type:'Clinique', adr:'Nlongkak, Yaoundé', km:'3,1 km', h24:false, note:'4,6', avis:61, services:['Ophtalmologie','Dentaire','Imagerie']},
+  {n:'Centre de santé Essos', type:'Centre de santé', adr:'Essos, Yaoundé', km:'3,9 km', h24:false, note:'4,3', avis:37, services:['Pédiatrie','Analyses','Urgences']},
+];
+const EXAMS = [
+  {v:'Bilan sanguin', ic:'drop', c:'--co1', f:'--co', prix:12000},
+  {v:'Glycémie', ic:'drop', c:'--am1', f:'--am', prix:3000},
+  {v:'Paludisme (TDR)', ic:'bug', c:'--g1', f:'--g7', prix:2500},
+  {v:'Test de grossesse', ic:'female', c:'--co1', f:'--co', prix:4000},
+  {v:'Bilan lipidique', ic:'heart', c:'--vi1', f:'--vi', prix:10000},
+  {v:"Analyse d'urine", ic:'flask', c:'--sk1', f:'--sk', prix:5000},
+  {v:'Sérologie VIH', ic:'shield', c:'--g1', f:'--g7', prix:3500},
+  {v:'Groupe sanguin', ic:'drop', c:'--co1', f:'--co', prix:3000},
+  {v:'Hépatite B', ic:'scan', c:'--am1', f:'--am', prix:6000},
+];
+const LABOS = [
+  {n:'Laboratoire Biocentre', img:null, adr:'Bastos, Yaoundé', km:'1,1 km', domicile:true, delai:'24 h', k:1.0, note:'4,7', avis:83},
+  {n:'Laboratoire Pasteur Plus', img:null, adr:'Avenue Kennedy, Yaoundé', km:'2,0 km', domicile:false, delai:'48 h', k:0.9, note:'4,4', avis:46},
+  {n:'Labo Analyses Santé', img:null, adr:'Essos, Yaoundé', km:'2,7 km', domicile:true, delai:'12 h', k:1.15, note:'4,8', avis:65},
+  {n:'Laboratoire du Centre', img:null, adr:'Mvog-Mbi, Yaoundé', km:'3,5 km', domicile:true, delai:'24 h', k:0.95, note:'4,5', avis:29},
+  {n:'BioLab Nlongkak', img:null, adr:'Nlongkak, Yaoundé', km:'4,4 km', domicile:false, delai:'24 h', k:1.05, note:'4,3', avis:21},
+];
+const MEDOCS = ['Paracétamol','Amoxicilline','Ibuprofène','Artéméther-luméfantrine','Métronidazole','Vitamine C'];
+const HORAIRES_CAB = [['Lundi – Vendredi','08:00 – 12:00 · 14:00 – 18:00'],['Samedi','08:00 – 13:00'],['Dimanche',null]];
+const HORAIRES_PHA = [['Lundi – Samedi','07:30 – 21:00'],['Dimanche','09:00 – 13:00'],['Garde de nuit','21:00 – 07:30 (selon le tour)']];
+const HORAIRES_LAB = [['Lundi – Vendredi','06:30 – 18:00'],['Samedi','07:00 – 14:00'],['Dimanche',null]];
+const HORAIRES_H24 = [['Urgences','24 h/24, 7 j/7'],['Consultations','Lundi – Samedi, 07:30 – 17:00'],['Visites','12:00 – 14:00 · 17:00 – 19:00']];
+
+/* =====================================================================
+   3. ILLUSTRATIONS (aplats, une par question)
+   ===================================================================== */
+const ILL = {
+  hub:`<svg viewBox="0 0 190 150"><circle cx="95" cy="78" r="66" fill="#E7F6EE"/><rect x="55" y="38" width="80" height="80" rx="40" fill="#fff" stroke="#16996C" stroke-width="3"/><path d="M95 56v44M73 78h44" stroke="#16996C" stroke-width="10" stroke-linecap="round"/><circle cx="142" cy="44" r="10" fill="#EE6847"/><circle cx="46" cy="112" r="7" fill="#6B5CF0"/><circle cx="148" cy="116" r="5" fill="#E59E2E"/></svg>`,
+  qui:`<svg viewBox="0 0 190 150"><circle cx="95" cy="78" r="66" fill="#E7F6EE"/><circle cx="72" cy="62" r="17" fill="#16996C"/><path d="M40 124c0-20 14-34 32-34s32 14 32 34z" fill="#16996C"/><circle cx="122" cy="74" r="13" fill="#EE6847"/><path d="M98 124c0-16 11-27 24-27s24 11 24 27z" fill="#EE6847"/><path d="M146 34c-6-6-15 1-9 8l9 9 9-9c6-7-3-14-9-8z" fill="#2FB283"/></svg>`,
+  type:`<svg viewBox="0 0 190 150"><circle cx="95" cy="78" r="66" fill="#EDEBFE"/><rect x="38" y="52" width="70" height="66" rx="8" fill="#fff" stroke="#6B5CF0" stroke-width="3"/><path d="M73 66v16M65 74h16" stroke="#EE6847" stroke-width="5" stroke-linecap="round"/><rect x="62" y="98" width="22" height="20" fill="#CDEEDD"/><rect x="104" y="40" width="54" height="40" rx="7" fill="#6B5CF0"/><circle cx="131" cy="56" r="7" fill="#fff"/><path d="M119 74c2-6 7-9 12-9s10 3 12 9z" fill="#fff"/><path d="M124 86h14" stroke="#6B5CF0" stroke-width="4" stroke-linecap="round"/></svg>`,
+  ou:`<svg viewBox="0 0 190 150"><circle cx="95" cy="78" r="66" fill="#FCF2DF"/><path d="M40 112l30-14 40 12 40-14v-46l-40 14-40-12-30 14z" fill="#fff" stroke="#E59E2E" stroke-width="3" stroke-linejoin="round"/><path d="M70 52v46M110 64v46" stroke="#E59E2E" stroke-width="2" stroke-dasharray="4 4"/><path d="M95 92s-20-17-20-32a20 20 0 0 1 40 0c0 15-20 32-20 32z" fill="#16996C"/><circle cx="95" cy="60" r="7.5" fill="#fff"/></svg>`,
+  centre:`<svg viewBox="0 0 190 150"><circle cx="95" cy="78" r="66" fill="#E6F0FD"/><rect x="50" y="50" width="90" height="74" rx="6" fill="#fff" stroke="#2F80ED" stroke-width="3"/><rect x="78" y="30" width="34" height="30" rx="5" fill="#2F80ED"/><path d="M95 37v16M87 45h16" stroke="#fff" stroke-width="4" stroke-linecap="round"/><rect x="62" y="70" width="14" height="12" rx="2" fill="#CDEEDD"/><rect x="114" y="70" width="14" height="12" rx="2" fill="#CDEEDD"/><rect x="62" y="92" width="14" height="12" rx="2" fill="#CDEEDD"/><rect x="114" y="92" width="14" height="12" rx="2" fill="#CDEEDD"/><rect x="85" y="98" width="20" height="26" rx="2" fill="#16996C"/></svg>`,
+  pharma:`<svg viewBox="0 0 190 150"><circle cx="95" cy="78" r="66" fill="#E7F6EE"/><rect x="56" y="42" width="74" height="74" rx="14" fill="#16996C"/><path d="M93 56v46M70 79h46" stroke="#fff" stroke-width="12" stroke-linecap="round"/><g transform="rotate(-35 146 108)"><rect x="126" y="100" width="40" height="16" rx="8" fill="#fff" stroke="#EE6847" stroke-width="3"/><path d="M146 100v16" stroke="#EE6847" stroke-width="3"/><rect x="127.5" y="101.5" width="18.5" height="13" rx="6.5" fill="#EE6847"/></g></svg>`,
+  labo:`<svg viewBox="0 0 190 150"><circle cx="95" cy="78" r="66" fill="#EDEBFE"/><path d="M80 34h30M85 34v30l-24 44a8 8 0 0 0 7 12h54a8 8 0 0 0 7-12l-24-44V34" fill="#fff" stroke="#6B5CF0" stroke-width="3" stroke-linejoin="round"/><path d="M70 96h50l9 16a5 5 0 0 1-4 8H65a5 5 0 0 1-4-8z" fill="#6B5CF0"/><circle cx="88" cy="106" r="4" fill="#fff"/><circle cx="102" cy="112" r="3" fill="#fff"/><rect x="132" y="50" width="12" height="44" rx="6" fill="#fff" stroke="#EE6847" stroke-width="3"/><rect x="135" y="74" width="6" height="17" rx="3" fill="#EE6847"/></svg>`,
+  domicile:`<svg viewBox="0 0 190 150"><circle cx="95" cy="78" r="66" fill="#FCF2DF"/><path d="M48 80l47-38 47 38" fill="none" stroke="#E59E2E" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="60" y="76" width="70" height="46" rx="4" fill="#fff" stroke="#E59E2E" stroke-width="3"/><rect x="86" y="94" width="18" height="28" fill="#16996C"/><circle cx="140" cy="104" r="16" fill="#16996C"/><path d="M140 96v16M132 104h16" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>`,
+};
+
+/* =====================================================================
+   4. ÉTAT ET NAVIGATION
+   ===================================================================== */
+let F = null;            // parcours en cours (clé de FLOWS)
+let S = {};              // réponses du parcours
+let cur = 'hub';         // écran affiché
+let hist = [];           // pile des écrans pour « Retour »
+let connected = false;   // patient connecté (simulation)
+let platform = location.hash === '#web' ? 'web' : 'app';   // 'app' = application mobile, 'web' = site en responsive
+
+const NAMES = {welcome:'Bienvenue', hub:'Que recherchez-vous ?', qui:'Pour qui', type:'Type', spec:'Spécialité', ou:'Lieu', quand:'Créneau', resultats:'Résultats',
+  infos:'Infos patient', paiement:'Paiement', ok:'Confirmé', fiche:'Fiche', mode:'Consultation', ctype:"Type d'établissement",
+  service:'Service', pbesoin:'Besoin', medoc:'Médicament', examen:'Examen', prelev:'Prélèvement'};
+
+const FL = () => FLOWS[F];
+const steps = () => F ? FL().steps.filter(s => !(FL().skip && FL().skip(s))) : [];
+
+function start(id, preset={}){
+  F = id; S = {page:0, period:'matin', ...preset}; hist = ['hub'];
+  go(steps()[0], false);
+}
+function goHome(){ F = null; S = {}; hist = ['welcome']; go('hub', false); }
+function goWelcome(){ F = null; S = {}; hist = []; go('welcome', false); }
+function next(){ const l = steps(); go(l[l.indexOf(cur)+1]); }
+
+function go(step, push=true){
+  if(push && step!==cur) hist.push(cur);
+  const old = $('#stage .view.on');
+  if(old){ old.classList.remove('on'); old.classList.add('out'); setTimeout(()=>old.remove(), 300); }
+  cur = step;
+  const v = document.createElement('section');
+  v.className = step==='welcome' && platform==='app' ? 'view view-welcome' : 'view'; v.innerHTML = render(step);
+  $('#stage').appendChild(v);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>v.classList.add('on')));
+  updateChrome();
+}
+function refresh(){ const v=$('#stage .view.on'); if(!v) return; const y=v.scrollTop; v.innerHTML=render(cur); v.scrollTop=y; }
+function render(step){
+  const key = F && SCREENS[F+':'+step] ? F+':'+step : step;
+  return SCREENS[key]();
+}
+
+function updateChrome(){
+  const list = steps(), fl = F ? FL() : null;
+  const qs = fl ? list.filter(s => fl.questions.includes(s)) : [];
+  const isQ = cur==='hub' || qs.includes(cur);
+  $('.screen').classList.toggle('is-welcome', cur==='welcome' && platform==='app');
+  $('.screen').classList.toggle('is-web', platform==='web');
+  $('.screen .top').style.display = cur==='welcome' ? 'none' : '';
+  $$('#platSeg [data-plat]').forEach(b=>b.classList.toggle('sel', b.dataset.plat===platform));
+  let txt, w;
+  if(cur==='hub'){ txt='Choix de la recherche'; w=0; }
+  else if(qs.includes(cur)){ txt=`Question ${qs.indexOf(cur)+1} sur ${qs.length}`; w=(list.indexOf(cur)+1)/list.length*100; }
+  else { txt = {ok:'Terminé', fiche:'Fiche', resultats:'Résultats'}[cur] || 'Réservation'; w = cur==='fiche' ? 100 : (list.indexOf(cur)+1)/list.length*100; }
+  $('#progTxt').textContent = txt;
+  $('#progName').textContent = cur==='hub' ? '' : cur==='welcome' ? '' : (fl && fl.names && fl.names[cur]) || NAMES[cur];
+  $('#progBar').style.width = Math.round(w) + '%';
+  $('#btnBack').disabled = hist.length===0 || cur==='ok';
+  $('#fab').classList.toggle('hide', !isQ || cur==='welcome');
+  $('#navWelcome').classList.toggle('sel', cur==='welcome');   // « aller à l'app » : seulement pendant les questions
+  // panneau latéral
+  $('#flowNav').innerHTML = Object.entries(FLOWS).map(([k,f])=>`<button class="${k===F?'sel':''}" data-start="${k}"><span class="ic" style="background:var(${f.c});color:var(${f.f})">${ic(f.ic)}</span>${f.label}</button>`).join('');
+  $('#stepsTitle').style.display = F ? '' : 'none';
+  $('#sideSteps').innerHTML = list.map((s,i)=>`<li class="${s===cur?'on':''}" data-jump="${s}"><b>${i+1}</b>${(fl.names&&fl.names[s])||NAMES[s]}</li>`).join('');
+  $('#swWrap').style.display = F==='rdv' ? '' : 'none';
+}
+
+/* =====================================================================
+   5. BRIQUES D'ÉCRAN RÉUTILISABLES
+   ===================================================================== */
+// Question à choix : cartes avec icône, passage automatique à l'écran suivant
+function choiceScreen({ill, q, sub, key, opts, extra=''}){
+  return `${ill?`<div class="ill">${ILL[ill]}</div>`:''}
+    <h2 class="q"${ill?'':' style="margin-top:6px"'}>${q}</h2><p class="sub">${sub}</p>
+    <div class="choices">${opts.map(o=>`
+      <button class="choice ${S[key]===o.v?'sel':''}" data-k="${key}" data-v="${o.v}">
+        <span class="ic" style="background:var(${o.c});color:var(${o.f})">${ic(o.ic)}</span>
+        <span><b>${o.v}</b><small>${o.sub||''}</small></span>${ic('chev').replace('class="i"','class="i chev"')}
+      </button>`).join('')}</div>${extra}`;
+}
+// Question en grille d'icônes + recherche
+function gridScreen({q, sub, key, tiles, placeholder, link}){
+  return `<h2 class="q" style="margin-top:6px">${q}</h2><p class="sub">${sub}</p>
+    <label class="search">${ic('search')}<input placeholder="${placeholder}" data-filter="grid"></label>
+    <div class="grid3" id="tileGrid">${tiles.map(t=>`
+      <button class="tile ${S[key]===t.v?'sel':''}" data-k="${key}" data-v="${t.v}">
+        <span class="ic" style="background:var(${t.c});color:var(${t.f})">${ic(t.ic)}</span>${t.v}
+      </button>`).join('')}</div>
+    ${link?`<button class="link" data-k="${key}" data-v="${link.v}" style="margin-top:6px">${link.l}</button>`:''}`;
+}
+// Question « Où ? » commune à tous les parcours
+function placeScreen(sub){
+  return `<div class="ill">${ILL.ou}</div>
+    <h2 class="q">Où cherchez-vous ?</h2><p class="sub">${sub}</p>
+    <button class="place choice" data-k="ou" data-v="Bastos, Yaoundé" style="border-color:var(--g3);background:var(--g0)">
+      <span class="ic" style="background:var(--g6);color:#fff">${ic('locate')}</span>
+      <span><b>Autour de moi</b><small>Bastos, Yaoundé · position détectée</small></span>${ic('chev').replace('class="i"','class="i chev"')}
+    </button>
+    <div class="lbl">Ou choisir une ville</div>
+    <div class="choices">${CITIES.map(c=>`
+      <button class="choice ${S.ou===c?'sel':''}" data-k="ou" data-v="${c}" style="padding:12px 14px">
+        <span class="ic" style="width:38px;height:38px;background:var(--bg);color:var(--ink2)">${ic('pin')}</span>
+        <span><b style="font-size:14.5px">${c}</b></span>${ic('chev').replace('class="i"','class="i chev"')}
+      </button>`).join('')}</div>`;
+}
+// Liste de résultats : puces modifiables, 3 cartes par page, carte de repli en bas
+function resultsScreen(){
+  const fl = FL(), items = fl.items();
+  const pages = Math.max(1, Math.ceil(items.length/PER_PAGE));
+  S.page = Math.min(S.page||0, pages-1);
+  const list = items.slice(S.page*PER_PAGE, S.page*PER_PAGE+PER_PAGE);
+  const pager = pages<2 ? '' :
+    `<button data-pg="${S.page-1}" ${S.page===0?'disabled':''}>${ic('back','width:16px;height:16px')}</button>` +
+    Array.from({length:pages},(_,p)=>`<button data-pg="${p}" class="${p===S.page?'sel':''}">${p+1}</button>`).join('') +
+    `<button data-pg="${S.page+1}" ${S.page===pages-1?'disabled':''}>${ic('chev','width:16px;height:16px')}</button>`;
+  return `<h2 class="q" style="font-size:22px;margin-top:4px">${fl.resTitle(items.length)}</h2>
+    <p class="sub" style="margin-bottom:10px">Touchez une puce pour la modifier.</p>
+    <div class="summary">${fl.chips().filter(Boolean).map(([i,t,s])=>`<button data-jump="${s}">${ic(i)}${t}</button>`).join('')}</div>
+    ${items.length ? list.map(it=>fl.card(it, fl.data.indexOf(it))).join('') :
+      `<div class="no-res">Aucun résultat avec ces critères.<button class="cta ghost" data-jump="${fl.relax||fl.questions[0]}">Élargir la recherche</button></div>`}
+    <div class="pager">${pager}</div>
+    ${fl.bottom ? fl.bottom() : ''}`;
+}
+// Fiche détaillée : image, infos clés, actions, onglets
+function ficheScreen(){
+  const d = S.fiche.item, def = FL().fiche(d);
+  return `${hero(d, def.fallback)}
+    <h2 class="q" style="margin-top:14px">${d.n}</h2>
+    <p class="sub" style="margin:0">${def.sub}</p>
+    ${def.badge ? `<div class="ordre ${def.badge.warn?'warn':''}">${ic(def.badge.ic||'badge')}${def.badge.t}</div>` : '<div style="height:12px"></div>'}
+    ${def.actions ? `<div class="actions">
+        <button data-toast="Appel du ${d.n}">${ic('phone')}Appeler</button>
+        <button data-toast="Ouverture de l'itinéraire">${ic('route')}Itinéraire</button>
+        <button data-toast="Ouverture de WhatsApp">${ic('chat')}WhatsApp</button></div>` : ''}
+    <div class="kv">${def.kv.map(([k,v])=>`<div><small>${k}</small><b>${v}</b></div>`).join('')}</div>
+    <div class="tabs" style="grid-template-columns:repeat(${def.tabs.length},1fr)">${def.tabs.map((t,i)=>`<button class="${i?'':'sel'}" data-tab="${t.id}">${t.l}</button>`).join('')}</div>
+    ${def.tabs.map((t,i)=>`<div class="tab-panel ${i?'':'on'}" data-panel="${t.id}">${t.html}</div>`).join('')}
+    ${def.cta ? `<div class="sticky-cta"><button class="cta" data-act="${def.cta.act}">${def.cta.l}${ic('arrow')}</button></div>` : ''}`;
+}
+function infoCard(rows, note=''){
+  return `<div class="info-card">${rows.map(([i,b,s])=>`<div class="info-row">${ic(i)}<span><b>${b}</b><small>${s}</small></span></div>`).join('')}${note?`<p class="info-note">${note}</p>`:''}</div>`;
+}
+function horairesHtml(rows){
+  return `<div class="info-card hrs">${rows.map(([j,h])=>`<div><span>${j}</span>${h?`<b>${h}</b>`:'<b class="off">Fermé</b>'}</div>`).join('')}</div>`;
+}
+function avisHtml(note, nb){
+  return `<div class="rating">
+      <div class="rating-big"><b>${note}</b><span class="stars">★★★★★</span><small>${nb} avis</small></div>
+      <div class="rating-bars">${[[5,78],[4,15],[3,5],[2,1],[1,1]].map(([n,p])=>`<div><span>${n}</span><i><em style="width:${p}%"></em></i></div>`).join('')}</div>
+    </div>
+    <div class="review"><div class="review-h"><b>Brice T.</b><span class="stars">★★★★★</span><small>il y a 3 jours</small></div><p>Très bon accueil, explications claires et rapides.</p></div>
+    <div class="review"><div class="review-h"><b>Nadège M.</b><span class="stars">★★★★☆</span><small>il y a 2 semaines</small></div><p>Bon service, un peu d'attente sur place.</p></div>
+    <div class="review"><div class="review-h"><b>Joseph E.</b><span class="stars">★★★★★</span><small>il y a 1 mois</small></div><p>Je recommande, tout s'est bien passé.</p></div>
+    <button class="link">Voir tous les avis</button>`;
+}
+const tagsHtml = list => `<div class="tags">${list.map(t=>`<span class="tag ok">${t}</span>`).join('')}</div>`;
+const fichBtn = idx => `<button class="btn-sm" data-fiche="${idx}">Voir la fiche${ic('arrow')}</button>`;
+const metaHtml = parts => `<div class="doc-meta">${parts.filter(Boolean).join('')}</div>`;
+const metaStar = it => `<span>${ic('star','color:var(--am)')}<b style="font-size:12px">${it.note}</b>&nbsp;(${it.avis})</span>`;
+const metaKm = it => `<span>${ic('pin')}${it.km}</span>`;
+
+// Fiche médecin (partagée par « Prendre RDV » et « Annuaire »)
+function docFiche(d, cta){
+  return {
+    fallback:'user', sub:`${d.s} · ${d.lang}`,
+    badge:{t:"Inscrit au Tableau de l'Ordre des médecins"},
+    kv:[['Note',`${d.note} ★`],['Expérience',d.exp],['Consultation',fmt(d.prix).replace(' FCFA','')]],
+    tabs:[
+      {id:'bio', l:'Bio', html:`<div class="lbl" style="margin-top:0">À propos</div>
+        <p class="sub">Médecin installé à Yaoundé depuis ${d.exp}. Consultations adultes et enfants, suivi des maladies chroniques.</p>
+        <div class="lbl">Lieu d'exercice</div>
+        ${infoCard([['building',d.lieu,d.adr],['video','Téléconsultation',"Disponible en vidéo depuis l'application"]],'Pour un RDV au cabinet, le médecin confirme le lieu exact après le paiement.')}`},
+      {id:'avis', l:`Avis <span>(${d.avis})</span>`, html:avisHtml(d.note, d.avis)},
+      {id:'hor', l:'Horaires', html:horairesHtml(HORAIRES_CAB)},
+    ],
+    cta,
+  };
+}
+function docCard(d, idx, btn){
+  return `<div class="doc">
+    <div class="doc-h" data-fiche="${idx}" style="cursor:pointer">${photo(d,52,'user')}
+      <div style="min-width:0"><b>${d.n}</b>${S.spec && S.spec!=='Toutes spécialités' ? '' : `<small>${d.s}</small>`}
+        ${metaHtml([metaStar(d), S.type==='Téléconsultation'||S.mode==='Téléconsultation' ? `<span>${ic('video')}Vidéo</span>` : metaKm(d), `<span>${ic('lang')}${d.lang}</span>`])}</div>
+    </div>
+    <div class="doc-f"><span><span class="price-lbl">Consultation :</span><span class="price">${fmt(d.prix)}</span></span>${btn}</div>
+  </div>`;
+}
+
+/* =====================================================================
+   6. LES 5 PARCOURS
+   ===================================================================== */
+const FLOWS = {
+
+  /* ---------- 1. Prendre rendez-vous ---------- */
+  rdv:{
+    label:'Prendre rendez-vous', ic:'cal', c:'--g1', f:'--g7', sub:'Choisir le créneau, puis le médecin',
+    steps:['qui','type','spec','ou','quand','resultats','infos','paiement','ok'],
+    questions:['qui','type','spec','ou','quand'],
+    names:{resultats:'Médecins'},
+    skip:s => s==='ou' && S.type==='Téléconsultation',
+    data:DOCS,
+    items:() => DOCS,
+    resTitle:n => `${n} médecins disponibles`,
+    chips:() => [['user',S.qui||'Pour moi','qui'], [S.type==='Téléconsultation'?'video':'building',S.type||'Au cabinet','type'],
+      ['stetho',S.spec||'Toutes spécialités','spec'], S.type==='Téléconsultation'?null:['pin',S.ou||'Yaoundé','ou'], ['cal',`${S.day||'Demain'} · ${S.hour||'09:00'}`,'quand']],
+    card:(d,i) => docCard(d, i, `<button class="btn-sm" data-doc="${i}">Réserver${ic('arrow')}</button>`),
+    bottom:() => `<div class="empty"><span class="ic">${ic('send')}</span><p><b>Aucun ne vous convient ?</b>Les médecins libres à cette heure vous répondront.</p><button class="btn-sm" data-toast="Demande diffusée aux médecins disponibles">Diffuser</button></div>`,
+    fiche:d => docFiche(d, S.fiche.from==='resultats' ? {l:`Réserver à ${S.hour||'09:00'}`, act:'reserveFiche'} : null),
+  },
+
+  /* ---------- 2. Annuaire des médecins ---------- */
+  medecins:{
+    label:'Trouver un médecin', ic:'book', c:'--vi1', f:'--vi', sub:'Annuaire des médecins',
+    steps:['spec','mode','ou','resultats'],
+    questions:['spec','mode','ou'],
+    names:{resultats:'Médecins'},
+    skip:s => s==='ou' && S.mode==='Téléconsultation',
+    data:DOCS,
+    items:() => DOCS.filter(d => !S.spec || S.spec==='Toutes spécialités' || d.s===S.spec),
+    resTitle:n => `${n} médecin${n>1?'s':''} trouvé${n>1?'s':''}`,
+    chips:() => [['stetho',S.spec||'Toutes spécialités','spec'], [S.mode==='Téléconsultation'?'video':'building',S.mode||'Peu importe','mode'], S.mode==='Téléconsultation'?null:['pin',S.ou||'Yaoundé','ou']],
+    card:(d,i) => docCard(d, i, `<button class="btn-sm" data-fiche="${i}">Voir le profil${ic('arrow')}</button>`),
+    fiche:d => docFiche(d, {l:'Prendre rendez-vous', act:'rdvFiche'}),
+  },
+
+  /* ---------- 3. Centres de santé ---------- */
+  centres:{
+    label:'Centres de santé', ic:'hospital', c:'--sk1', f:'--sk', sub:'Hôpitaux, cliniques, centres',
+    steps:['ctype','service','ou','resultats'],
+    questions:['ctype','service','ou'],
+    names:{resultats:'Établissements'},
+    relax:'service',
+    data:CENTRES,
+    items:() => CENTRES.filter(c => (!S.ctype || S.ctype==='Peu importe' || c.type===S.ctype) && (!S.service || S.service==='Tous les services' || c.services.includes(S.service))),
+    resTitle:n => `${n} établissement${n>1?'s':''}`,
+    chips:() => [['hospital',S.ctype||'Peu importe','ctype'], ['grid',S.service||'Tous les services','service'], ['pin',S.ou||'Yaoundé','ou']],
+    card:(c,i) => `<div class="doc">
+      <div class="doc-h" data-fiche="${i}" style="cursor:pointer">${photo(c,52,'hospital')}
+        <div style="min-width:0"><b>${c.n}</b>${S.ctype && S.ctype!=='Peu importe' ? '' : `<small>${c.type}</small>`}
+          ${metaHtml([metaStar(c), metaKm(c)])}
+          <div class="tags">${c.h24?`<span class="tag warn">${ic('alert')}Urgences 24 h/24</span>`:''}${S.service && S.service!=='Tous les services' ? `<span class="tag ok">${ic('check')}${S.service}</span>` : ''}</div></div>
+      </div>
+      <div class="doc-f"><span class="price-lbl" style="font-size:12px">${c.adr}</span>${fichBtn(i)}</div></div>`,
+    fiche:c => ({
+      fallback:'hospital', sub:`${c.type} · ${c.adr}`,
+      badge:c.h24 ? {t:'Urgences ouvertes 24 h/24', warn:true, ic:'alert'} : null,
+      actions:true,
+      kv:[['Distance',c.km],['Note',`${c.note} ★`],['Services',c.services.length]],
+      tabs:[
+        {id:'serv', l:'Services', html:`<div class="lbl" style="margin-top:0">Services proposés</div>${tagsHtml(c.services)}
+          <div class="lbl">À propos</div><p class="sub">Établissement de santé avec consultations, hospitalisation et plateau technique. Prise en charge des assurés partenaires.</p>`},
+        {id:'infos', l:'Infos', html:infoCard([['pin','Adresse',c.adr],['phone','Standard','+237 2 22 00 00 00'],['shield','Assurances acceptées','Selon les conventions de l\'établissement']])},
+        {id:'hor', l:'Horaires', html:horairesHtml(c.h24 ? HORAIRES_H24 : HORAIRES_CAB)},
+      ],
+    }),
+  },
+
+  /* ---------- 4. Pharmacies ---------- */
+  pharmacies:{
+    label:'Pharmacies', ic:'pill', c:'--g1', f:'--g7', sub:'De garde, proches, médicament',
+    steps:['pbesoin','medoc','ou','resultats'],
+    questions:['pbesoin','medoc','ou'],
+    names:{resultats:'Pharmacies'},
+    skip:s => s==='medoc' && S.pbesoin && S.pbesoin!=='Un médicament précis',
+    data:PHARMAS,
+    items:() => S.pbesoin==='De garde maintenant' ? PHARMAS.filter(p=>p.garde) : PHARMAS,
+    resTitle:n => S.pbesoin==='De garde maintenant' ? `${n} pharmacies de garde` : `${n} pharmacies`,
+    chips:() => [[S.pbesoin==='De garde maintenant'?'moon':S.pbesoin==='Un médicament précis'?'pill':'pin',S.pbesoin||'La plus proche','pbesoin'],
+      S.pbesoin==='Un médicament précis' ? ['pill',S.medoc||'Médicament','medoc'] : null, ['pin',S.ou||'Yaoundé','ou']],
+    card:(p,i) => `<div class="doc">
+      <div class="doc-h" data-fiche="${i}" style="cursor:pointer">${photo(p,60,'pill')}
+        <div style="min-width:0"><b>${p.n}</b>
+          ${metaHtml([metaKm(p), metaStar(p)])}
+          <div class="tags"><span class="tag ok">Ouverte</span>${p.garde?`<span class="tag warn">${ic('moon')}De garde</span>`:''}</div></div>
+      </div>
+      ${S.pbesoin==='Un médicament précis' ? `<div class="stock" style="color:${i%3===2?'var(--ink3)':'var(--g7)'}">${ic(i%3===2?'clock':'check')}${S.medoc||'Médicament'} : ${i%3===2?'disponibilité à confirmer':'en stock'}</div>` : ''}
+      <div class="doc-f"><span class="price-lbl" style="font-size:12px">${p.adr}</span>${fichBtn(i)}</div></div>`,
+    bottom:() => S.pbesoin==='Un médicament précis' ? `<div class="empty"><span class="ic">${ic('send')}</span><p><b>Pas en stock ?</b>Envoyez votre ordonnance aux pharmacies proches.</p><button class="btn-sm" data-toast="Ordonnance envoyée aux pharmacies proches">Envoyer</button></div>` : '',
+    fiche:p => ({
+      fallback:'pill', sub:p.adr,
+      badge:p.garde ? {t:'De garde cette semaine', warn:true, ic:'moon'} : null,
+      actions:true,
+      kv:[['Distance',p.km],['Note',`${p.note} ★`],['Statut','Ouverte']],
+      tabs:[
+        {id:'infos', l:'Infos', html:`<div class="lbl" style="margin-top:0">Services</div>${tagsHtml(p.services)}
+          <div class="lbl">Coordonnées</div>${infoCard([['pin','Adresse',p.adr],['phone','Téléphone','+237 6 99 00 11 22'],['wallet','Paiement','Espèces, Orange Money, MTN MoMo']])}`},
+        {id:'hor', l:'Horaires', html:horairesHtml(HORAIRES_PHA)},
+        {id:'avis', l:`Avis <span>(${p.avis})</span>`, html:avisHtml(p.note, p.avis)},
+      ],
+    }),
+  },
+
+  /* ---------- 5. Laboratoires ---------- */
+  labos:{
+    label:'Laboratoires', ic:'flask', c:'--vi1', f:'--vi', sub:"Examens, prix, prélèvement",
+    steps:['examen','prelev','ou','resultats'],
+    questions:['examen','prelev','ou'],
+    names:{resultats:'Laboratoires'},
+    data:LABOS,
+    items:() => S.prelev==='À domicile' ? LABOS.filter(l=>l.domicile) : LABOS,
+    resTitle:n => `${n} laboratoires`,
+    chips:() => [['flask',S.examen||'Tous les examens','examen'], [S.prelev==='À domicile'?'home':'building',S.prelev||'Peu importe','prelev'], ['pin',S.ou||'Yaoundé','ou']],
+    card:(l,i) => {
+      const ex = EXAMS.find(e=>e.v===S.examen);
+      return `<div class="doc">
+      <div class="doc-h" data-fiche="${i}" style="cursor:pointer">${photo(l,52,'flask')}
+        <div style="min-width:0"><b>${l.n}</b>
+          ${metaHtml([metaKm(l), metaStar(l), `<span>${ic('clock')}Résultats ${l.delai}</span>`])}
+          <div class="tags">${l.domicile?`<span class="tag info">${ic('home')}Prélèvement à domicile</span>`:''}</div></div>
+      </div>
+      <div class="doc-f">${ex ? `<span><span class="price-lbl">${ex.v} :</span><span class="price">${fmt(Math.round(ex.prix*l.k/100)*100)}</span></span>` : `<span class="price-lbl" style="font-size:12px">${l.adr}</span>`}${fichBtn(i)}</div></div>`;
+    },
+    fiche:l => ({
+      fallback:'flask', sub:l.adr,
+      badge:l.domicile ? {t:'Prélèvement à domicile disponible', ic:'home'} : null,
+      actions:true,
+      kv:[['Distance',l.km],['Résultats',l.delai],['Note',`${l.note} ★`]],
+      tabs:[
+        {id:'ex', l:'Examens & tarifs', html:`<div class="price-table">${EXAMS.map(e=>`<div class="${e.v===S.examen?'hl':''}"><span>${e.v}</span><b>${fmt(Math.round(e.prix*l.k/100)*100)}</b></div>`).join('')}</div>
+          <p class="info-note" style="margin-top:8px">Résultats disponibles dans l'application et par WhatsApp.</p>`},
+        {id:'infos', l:'Infos', html:infoCard([['pin','Adresse',l.adr],['phone','Téléphone','+237 6 77 00 22 33'],['home','Prélèvement à domicile',l.domicile?'Oui, sur rendez-vous (frais de déplacement en plus)':'Non']])},
+        {id:'hor', l:'Horaires', html:horairesHtml(HORAIRES_LAB)},
+      ],
+    }),
+  },
+};
+
+/* =====================================================================
+   7. ÉCRANS
+   ===================================================================== */
+const SCREENS = {
+  /* Écran 01 : accueil au premier lancement (comme onboarding_accueil_page.dart) */
+  welcome:() => platform==='web' ? `<div class="wb">
+    <img class="wb-logo" src="../client-plateform/public/logo-transparent.png" alt="AZA Santé Assurances">
+    <span class="wb-eyebrow">Bienvenue sur ApSa</span>
+    <p class="wb-desc">Trouvez en un clic un professionnel (médecin, assurance, pharmacien, ...)</p>
+    <h1 class="wb-title">Que souhaitez-vous faire ?</h1>
+    <div class="choices">
+      <button class="choice" data-act="seeker">
+        <span class="ic" style="background:var(--g1);color:var(--g7)">${ic('search')}</span>
+        <span><b>Je recherche un professionnel</b><small>Médecins, pharmacies, structures de santé…</small></span>${ic('chev').replace('class="i"','class="i chev"')}
+      </button>
+      <button class="choice" data-toast="→ /login : connexion à l'espace professionnel">
+        <span class="ic" style="background:var(--g0);color:var(--g7)">${ic('stetho')}</span>
+        <span><b>Je suis un professionnel</b><small>Connexion à mon espace professionnel</small></span>${ic('chev').replace('class="i"','class="i chev"')}
+      </button>
+    </div>
+    <button class="wb-skip" data-toast="→ /home : accueil du site">Passer${ic('arrow')}</button>
+  </div>` : `<div class="welcome">
+    <span class="wl-blob a"></span><span class="wl-blob b"></span>
+    <div class="wl-head">
+      <span class="wl-logo">${ic('plus')}</span><span class="wl-brand">ApSa</span>
+      <button class="wl-skip" data-toast="→ Accueil de l'application">Passer</button>
+    </div>
+    <div class="wl-body">
+      <h1 class="wl-title">Votre santé,<em>à portée de main.</em></h1>
+      <p class="wl-text">Trouvez un médecin disponible, une pharmacie de garde ou un centre de santé, en quelques gestes.</p>
+      <button class="wl-btn white" data-act="seeker">${ic('search')}Je recherche un professionnel</button>
+      <button class="wl-btn ghost" data-toast="→ Espace professionnel : connexion ou création de fiche">${ic('stetho')}Je suis professionnel</button>
+    </div>
+  </div>`,
+  /* Accueil : choix de la recherche */
+  hub:() => `<div class="ill sm">${ILL.hub}</div>
+    <p class="hub-hello">Bonjour</p>
+    <h2 class="q">Que recherchez-vous ?</h2><p class="sub">On vous guide en quelques questions.</p>
+    <div class="choices">${Object.entries(FLOWS).map(([k,f])=>`
+      <button class="choice" data-start="${k}">
+        <span class="ic" style="background:var(${f.c});color:var(${f.f})">${ic(f.ic)}</span>
+        <span><b>${f.label}</b><small>${f.sub}</small></span>${ic('chev').replace('class="i"','class="i chev"')}
+      </button>`).join('')}</div>`,
+
+  /* ---- communs ---- */
+  ou:() => placeScreen('On vous propose les adresses les plus proches.'),
+  resultats:resultsScreen,
+  fiche:ficheScreen,
+  spec:() => gridScreen({q:'Quel médecin cherchez-vous ?', sub:'Choisissez une spécialité, ou décrivez votre besoin.', key:'spec', tiles:SPECS,
+    placeholder:'Ex. : fièvre, dentiste, cardiologue…', link:{v:'Toutes spécialités', l:'Je ne sais pas, voir tous les médecins'}}),
+
+  /* ---- 1. Prendre rendez-vous ---- */
+  'rdv:qui':() => choiceScreen({ill:'qui', q:'Pour qui est ce rendez-vous ?', sub:'Vous pourrez changer plus tard.', key:'qui', opts:[
+      {v:'Pour moi', sub:'Avec les infos de mon compte', ic:'user', c:'--g1', f:'--g7'},
+      {v:'Pour un proche', sub:'Enfant, parent, conjoint…', ic:'users', c:'--co1', f:'--co'}],
+    extra:`<div class="spacer"></div><button class="cta ghost" data-act="quick">${ic('clock')}Reprendre ma dernière recherche</button>`}),
+  'rdv:type':() => choiceScreen({ill:'type', q:'Comment voulez-vous consulter ?', sub:"La téléconsultation se fait en vidéo depuis l'application.", key:'type', opts:[
+      {v:'Au cabinet', sub:'Je me déplace chez le médecin', ic:'building', c:'--g1', f:'--g7'},
+      {v:'Téléconsultation', sub:'En vidéo, sans me déplacer', ic:'video', c:'--vi1', f:'--vi'}]}),
+  'rdv:ou':() => placeScreen('On vous propose les médecins les plus proches.'),
+  'rdv:quand':() => `<h2 class="q" style="margin-top:6px">Quand êtes-vous disponible ?</h2>
+    <p class="sub">On vous montrera seulement les médecins libres à ce moment-là.</p>
+    <div class="lbl" style="margin-top:4px">Jour</div>
+    <div class="chips">${WEEK.map(d=>`<button class="day ${S.day===d.full?'sel':''}" data-day="${d.full}"><small>${d.short}</small><b>${d.num}</b></button>`).join('')}</div>
+    <div class="lbl">Moment</div>
+    <div class="seg">${[['matin','sun','Matin'],['aprem','sunset','Après-midi'],['soir','moon','Soirée']].map(([p,i,l])=>`<button data-p="${p}" class="${S.period===p?'sel':''}">${ic(i)}${l}</button>`).join('')}</div>
+    <div class="lbl">Heure</div>
+    <div class="hours">${HOURS[S.period].map(h=>`<button class="hour ${S.hour===h?'sel':''}" data-h="${h}" ${BUSY.includes(h)?'disabled style="opacity:.35;text-decoration:line-through"':''}>${h}</button>`).join('')}</div>
+    <div class="spacer"></div>
+    <button class="cta" data-act="find" ${S.day&&S.hour?'':'disabled'}>${ic('search')}Voir les médecins disponibles</button>`,
+  'rdv:infos':() => {
+    const proche = S.qui==='Pour un proche';
+    const pin = '<input maxlength="1" inputmode="numeric" type="password">'.repeat(4);
+    return `<h2 class="q" style="font-size:22px;margin-top:4px">Confirmer le rendez-vous</h2>
+    <p class="sub">Vérifiez le créneau, puis complétez les infos du patient.</p>
+    ${recap(true)}
+    <div class="field"><label>Nom et prénom du patient</label><input value="${proche?'':'Aminata Ngono'}"></div>
+    <div class="row2"><div class="field"><label>Âge</label><input value="${proche?'':'34'}" inputmode="numeric"></div><div class="field"><label>Sexe</label><input value="${proche?'':'Femme'}"></div></div>
+    <div class="field"><label>Téléphone</label><input value="+237 6 90 12 34 56" inputmode="tel"></div>
+    <div class="field"><label>Motif (facultatif)</label><textarea placeholder="Ex. : fièvre depuis 3 jours"></textarea></div>
+    <div class="note">${ic('lock')}Seul le médecin choisi voit ces informations.</div>
+    ${connected ? '' : `<div class="access">
+      <h3>${ic('lock')}Votre accès à l'espace patient</h3>
+      <p>Choisissez un code PIN à 4 chiffres. Vous vous connecterez ensuite avec votre numéro et ce code pour suivre ce rendez-vous.</p>
+      <div class="field" style="margin-bottom:8px"><label>Code PIN</label><div class="pin">${pin}</div></div>
+      <div class="field" style="margin-bottom:10px"><label>Confirmer le code</label><div class="pin">${pin}</div></div>
+      <button class="text-link" data-toast="→ Connexion : numéro + code PIN">J'ai déjà un compte, me connecter</button></div>`}
+    <button class="cta" data-act="toPay">Continuer vers le paiement</button>`;
+  },
+  'rdv:paiement':() => {
+    const d = S.doc || DOCS[0];
+    return `<h2 class="q" style="font-size:22px;margin-top:4px">Paiement</h2>
+    <p class="sub">Le créneau est réservé pour vous pendant 10 minutes.</p>
+    ${[['#FF7900','#fff','orange','Orange Money','Validez sur votre téléphone'],['#FFCC00','#0D1B16','MoMo','MTN Mobile Money','Validez sur votre téléphone'],['var(--sk1)','var(--sk)',ic('wallet','width:18px;height:18px'),'Carte bancaire','Visa, Mastercard']]
+      .map(([bg,fg,lg,t,s],i)=>`<button class="pay ${i?'':'sel'}" data-pay><span class="logo" style="background:${bg};color:${fg}">${lg}</span><span><b>${t}</b><small>${s}</small></span><span class="radio"></span></button>`).join('')}
+    <div class="field" style="margin-top:12px"><label>Numéro Mobile Money</label><input value="+237 6 90 12 34 56" inputmode="tel"></div>
+    <div class="total"><span>Total à payer</span><b>${fmt(d.prix)}</b></div>
+    <div class="note">${ic('shield')}Remboursé si le médecin annule le rendez-vous.</div>
+    <div class="spacer"></div>
+    <button class="cta" data-act="pay">${ic('lock')}Payer ${fmt(d.prix)}</button>`;
+  },
+  'rdv:ok':() => `<div class="done" style="display:flex;flex-direction:column;flex:1">
+    <div class="ok">${ic('check')}</div>
+    <h2 class="q">Rendez-vous confirmé</h2>
+    <p class="sub">Vous recevrez un rappel la veille et une heure avant.</p>
+    <div style="width:100%;text-align:left">${recap(false)}</div>
+    <div class="spacer"></div>
+    <button class="cta" style="margin-bottom:8px" data-toast="→ Mes rendez-vous">Voir mes rendez-vous</button>
+    <div class="row2" style="width:100%">
+      <button class="cta ghost" data-act="ficheDoc" style="font-size:14px">${ic('user')}Voir le profil</button>
+      <button class="cta ghost" data-toast="Facture PDF téléchargée" style="font-size:14px">${ic('download')}Facture</button>
+    </div>
+    <button class="link" data-act="home">Retour à l'accueil</button></div>`,
+
+  /* ---- 2. Annuaire des médecins ---- */
+  'medecins:mode':() => choiceScreen({ill:'type', q:'Comment voulez-vous consulter ?', sub:'On affiche les médecins qui proposent ce mode.', key:'mode', opts:[
+      {v:'Au cabinet', sub:'Je me déplace chez le médecin', ic:'building', c:'--g1', f:'--g7'},
+      {v:'Téléconsultation', sub:'En vidéo, sans me déplacer', ic:'video', c:'--vi1', f:'--vi'},
+      {v:'Peu importe', sub:'Voir tous les médecins', ic:'grid', c:'--am1', f:'--am'}]}),
+
+  /* ---- 3. Centres de santé ---- */
+  'centres:ctype':() => choiceScreen({ill:'centre', q:"Quel type d'établissement ?", sub:'Pour une urgence, choisissez « Hôpital ».', key:'ctype', opts:[
+      {v:'Hôpital', sub:'Urgences, hospitalisation, chirurgie', ic:'hospital', c:'--sk1', f:'--sk'},
+      {v:'Clinique', sub:'Établissement privé, spécialistes', ic:'building', c:'--g1', f:'--g7'},
+      {v:'Centre de santé', sub:'Soins de base, proximité', ic:'plus', c:'--co1', f:'--co'},
+      {v:'Peu importe', sub:'Voir tous les établissements', ic:'grid', c:'--am1', f:'--am'}]}),
+  'centres:service':() => gridScreen({q:'De quel service avez-vous besoin ?', sub:'On affiche les établissements qui le proposent.', key:'service', placeholder:'Ex. : maternité, imagerie…',
+    tiles:[{v:'Urgences',ic:'alert',c:'--co1',f:'--co'},{v:'Maternité',ic:'baby',c:'--am1',f:'--am'},{v:'Pédiatrie',ic:'users',c:'--g1',f:'--g7'},
+      {v:'Imagerie',ic:'scan',c:'--sk1',f:'--sk'},{v:'Analyses',ic:'flask',c:'--vi1',f:'--vi'},{v:'Chirurgie',ic:'plus',c:'--co1',f:'--co'},
+      {v:'Dentaire',ic:'tooth',c:'--sk1',f:'--sk'},{v:'Ophtalmologie',ic:'eye',c:'--vi1',f:'--vi'},{v:'Cardiologie',ic:'heart',c:'--co1',f:'--co'}],
+    link:{v:'Tous les services', l:'Tous les services'}}),
+  'centres:ou':() => placeScreen('On vous propose les établissements les plus proches.'),
+
+  /* ---- 4. Pharmacies ---- */
+  'pharmacies:pbesoin':() => choiceScreen({ill:'pharma', q:'Que cherchez-vous ?', sub:'Les pharmacies de garde sont mises à jour chaque semaine.', key:'pbesoin', opts:[
+      {v:'La plus proche', sub:'Ouverte maintenant, autour de moi', ic:'pin', c:'--g1', f:'--g7'},
+      {v:'De garde maintenant', sub:'La nuit, le dimanche, les jours fériés', ic:'moon', c:'--am1', f:'--am'},
+      {v:'Un médicament précis', sub:'Trouver qui l\'a en stock', ic:'pill', c:'--co1', f:'--co'}]}),
+  'pharmacies:medoc':() => `<h2 class="q" style="margin-top:6px">Quel médicament ?</h2>
+    <p class="sub">Tapez son nom ou choisissez parmi les plus recherchés.</p>
+    <label class="search">${ic('search')}<input id="medocInput" placeholder="Nom du médicament" value="${S.medoc||''}"></label>
+    <div class="lbl" style="margin-top:4px">Les plus recherchés</div>
+    <div class="choices">${MEDOCS.map(m=>`<button class="choice ${S.medoc===m?'sel':''}" data-k="medoc" data-v="${m}" style="padding:11px 14px">
+      <span class="ic" style="width:36px;height:36px;background:var(--co1);color:var(--co)">${ic('pill')}</span><span><b style="font-size:14.5px">${m}</b></span>${ic('chev').replace('class="i"','class="i chev"')}</button>`).join('')}</div>
+    <div class="spacer"></div>
+    <button class="cta" data-act="medocGo">${ic('search')}Rechercher</button>`,
+  'pharmacies:ou':() => placeScreen('On vous propose les pharmacies les plus proches.'),
+
+  /* ---- 5. Laboratoires ---- */
+  'labos:examen':() => gridScreen({q:'Quel examen devez-vous faire ?', sub:'Choisissez un examen pour comparer les prix.', key:'examen', placeholder:'Ex. : NFS, glycémie, paludisme…',
+    tiles:EXAMS, link:{v:'Tous les examens', l:'Je ne sais pas encore, voir les laboratoires'}}),
+  'labos:prelev':() => choiceScreen({ill:'domicile', q:'Où voulez-vous faire le prélèvement ?', sub:"Certains laboratoires se déplacent chez vous.", key:'prelev', opts:[
+      {v:'Au laboratoire', sub:'Je me déplace', ic:'building', c:'--vi1', f:'--vi'},
+      {v:'À domicile', sub:'Un préleveur vient chez moi', ic:'home', c:'--am1', f:'--am'},
+      {v:'Peu importe', sub:'Voir tous les laboratoires', ic:'grid', c:'--g1', f:'--g7'}]}),
+  'labos:ou':() => placeScreen('On vous propose les laboratoires les plus proches.'),
+};
+
+// Récapitulatif du RDV (infos patient + confirmation)
+function recap(withProfile){
+  const d = S.doc || DOCS[0], visio = S.type==='Téléconsultation';
+  const lieu = visio ? 'Téléconsultation en vidéo' : '<span class="lieu-wait">Lieu : précision à venir de la part du médecin</span>';
+  return `<div class="recap">
+    <div class="doc-h">${photo(d,44,'user')}<div><b>${d.n}</b><small>${S.spec && S.spec!=='Toutes spécialités' ? S.spec : d.s}</small></div>
+      ${withProfile ? `<button class="btn-sm prof-btn" data-act="ficheDoc">Voir le profil${ic('arrow')}</button>` : ''}</div>
+    <div class="recap-row">${ic('cal')}<b>${S.day||'Demain'} à ${S.hour||'09:00'}</b></div>
+    <div class="recap-row">${ic(visio?'video':'pin')}${lieu}</div>
+    <div class="recap-row">${ic('wallet')}Consultation : ${fmt(d.prix)}</div></div>`;
+}
+
+/* =====================================================================
+   8. ÉVÉNEMENTS
+   ===================================================================== */
+const ACTS = {
+  quick:()       => { Object.assign(S,{qui:'Pour moi',type:'Au cabinet',spec:'Généraliste',ou:'Bastos, Yaoundé',day:'Demain',hour:'09:00'}); go('resultats'); },
+  find:()        => { S.page=0; go('resultats'); },
+  toPay:()       => go('paiement'),
+  pay:()         => go('ok'),
+  home:()        => goHome(),
+  welcome:()     => goWelcome(),
+  seeker:()      => { hist = ['welcome']; go('hub', false); },
+  ficheDoc:()    => { S.fiche={item:S.doc||DOCS[0], from:cur}; go('fiche'); },
+  reserveFiche:()=> { S.doc=S.fiche.item; go('infos'); },
+  rdvFiche:()    => { const d=S.fiche.item; start('rdv', {spec:d.s}); },
+  medocGo:()     => { const v=$('#medocInput').value.trim(); if(!v){ toast('Tapez ou choisissez un médicament'); return; } S.medoc=v; next(); },
+};
+
+document.addEventListener('click', e=>{
+  const t = e.target;
+  const el = sel => t.closest(sel);
+  let b;
+  if((b = el('[data-plat]')))   { platform = b.dataset.plat; history.replaceState(null, '', platform==='web' ? '#web' : '#'); return goWelcome(); }
+  if((b = el('[data-start]')))  return start(b.dataset.start);
+  if((b = el('[data-k]'))){
+    S[b.dataset.k] = b.dataset.v; S.page = 0;
+    $$(`[data-k="${b.dataset.k}"]`).forEach(x=>x.classList.toggle('sel', x===b));
+    return setTimeout(next, 180);
+  }
+  if((b = el('[data-act]')))    return ACTS[b.dataset.act]();
+  if((b = el('[data-toast]')))  return toast(b.dataset.toast);
+  if((b = el('[data-doc]')))    { S.doc = DOCS[+b.dataset.doc]; return go('infos'); }
+  if((b = el('[data-fiche]')))  { S.fiche = {item:FL().data[+b.dataset.fiche], from:cur}; return go('fiche'); }
+  if((b = el('[data-jump]')))   return F && go(b.dataset.jump);
+  if((b = el('[data-pg]')))     { if(b.disabled) return; S.page=+b.dataset.pg; refresh(); $('#stage .view.on').scrollTop=0; return; }
+  if((b = el('[data-tab]')))    { const v=b.closest('.view'); $$('[data-tab]',v).forEach(x=>x.classList.toggle('sel',x===b)); $$('[data-panel]',v).forEach(p=>p.classList.toggle('on',p.dataset.panel===b.dataset.tab)); return; }
+  if((b = el('[data-pay]')))    { $$('[data-pay]').forEach(x=>x.classList.toggle('sel',x===b)); return; }
+  if((b = el('[data-day]')))    { S.day=b.dataset.day; return refresh(); }
+  if((b = el('[data-p]')))      { S.period=b.dataset.p; S.hour=null; return refresh(); }
+  if((b = el('[data-h]')))      { if(b.disabled) return; S.hour=b.dataset.h; return refresh(); }
+});
+
+// Filtre de la grille d'icônes (spécialités, services, examens)
+document.addEventListener('input', e=>{
+  if(e.target.matches('[data-filter="grid"]')){
+    const f = e.target.value.trim().toLowerCase();
+    $$('#tileGrid .tile').forEach(t=>t.style.display = !f || t.dataset.v.toLowerCase().includes(f) ? '' : 'none');
+  }
+  if(e.target.closest('.pin') && e.target.value){ const n=e.target.nextElementSibling; if(n) n.focus(); }
+});
+
+$('#btnBack').onclick = () => { if(!hist.length) return; const p = hist.pop(); if(p==='welcome') goWelcome(); else if(p==='hub') goHome(); else go(p, false); };
+$('#btnHome').onclick = goHome;
+$('#fab').onclick = () => toast(platform==='web' ? '→ Accueil du site (parcours passé)' : "→ Accueil de l'application (parcours passé)");
+$('#swConnected').onchange = e => { connected = e.target.checked; if(cur==='infos') refresh(); };
+
+goWelcome();
+</script>
+</body>
+</html>

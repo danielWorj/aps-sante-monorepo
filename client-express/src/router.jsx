@@ -21,6 +21,8 @@ import OnboardingMedecinVille from './pages/onboarding/OnboardingMedecinVille.js
 import OnboardingMedecinSpecialite from './pages/onboarding/OnboardingMedecinSpecialite.jsx';
 import OnboardingAssuranceVille from './pages/onboarding/OnboardingAssuranceVille.jsx';
 import OnboardingAssuranceType from './pages/onboarding/OnboardingAssuranceType.jsx';
+// Recherche guidée « une question par écran » (petit écran, depuis l'onboarding)
+import RechercheGuidee from './pages/recherche/RechercheGuidee.jsx';
 
 import Pharmacie from './pages/Pharmacie';
 import FichePharmacie from './pages/FichePharmacie.jsx';
@@ -141,6 +143,8 @@ export const router = createBrowserRouter([
       { path: '/onboarding/medecins/specialite', element: <OnboardingMedecinSpecialite /> },
       { path: '/onboarding/assurances/ville', element: <OnboardingAssuranceVille /> },
       { path: '/onboarding/assurances/type', element: <OnboardingAssuranceType /> },
+      { path: '/recherche', element: <RechercheGuidee /> },
+      { path: '/recherche/:parcours', element: <RechercheGuidee /> },
     ],
   },
   {

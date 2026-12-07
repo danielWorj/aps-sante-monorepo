@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Parcours prise de RDV</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Maquette : parcours de prise de RDV mobile, une question par écran.
+   Style sobre : aplats, vert #16996C, cartes rayon 12, bordure fine, sans ombre. */
+:root{
+  --g9:#0B4A35; --g8:#0F6B4C; --g7:#13845D; --g6:#16996C; --g5:#2FB283; --g3:#9FDCC1; --g2:#CDEEDD; --g1:#E7F6EE; --g0:#F3FAF6;
+  --co:#EE6847; --co1:#FDEBE5; --vi:#6B5CF0; --vi1:#EDEBFE; --am:#E59E2E; --am1:#FCF2DF; --sk:#2F80ED; --sk1:#E6F0FD;
+  --ink:#0D1B16; --ink2:#4A5A53; --ink3:#8A9992; --ink4:#BAC6C0;
+  --bg:#F5F7F6; --sf:#FFFFFF; --ln:#E3EAE6; --ln2:#D2DDD7;
+  --pg:#EDF2EF; --pg-ink:#0D1B16; --pg-ink2:#53635C; --pg-ln:#DCE5E0;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){ --pg:#0B1411; --pg-ink:#EAF2EE; --pg-ink2:#93A69D; --pg-ln:#1F2E28; }
+}
+:root[data-theme="dark"]{ --pg:#0B1411; --pg-ink:#EAF2EE; --pg-ink2:#93A69D; --pg-ln:#1F2E28; }
+
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--pg);color:var(--pg-ink);font-family:'Plus Jakarta Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* ---------- page autour du téléphone ---------- */
+.page{min-height:100vh;display:flex;align-items:center;justify-content:center;gap:56px;padding:40px 16px}
+.side{max-width:340px}
+.side h1{font-size:34px;line-height:1.05;letter-spacing:-.035em;margin:0 0 14px}
+.side p{color:var(--pg-ink2);line-height:1.6;font-size:14.5px;margin:0 0 18px}
+.steps{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.steps li{display:flex;align-items:center;gap:10px;font-size:13.5px;color:var(--pg-ink2);padding:7px 10px;border-radius:10px;border:1px solid transparent;cursor:pointer}
+.steps li b{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11px;border:1px solid var(--pg-ln)}
+.steps li.on{border-color:var(--pg-ln);color:var(--pg-ink);font-weight:600}
+.steps li.on b{background:var(--g6);border-color:var(--g6);color:#fff}
+
+.phone{width:390px;height:820px;border-radius:44px;background:#0D1B16;padding:10px;flex:none}
+.screen{position:relative;width:100%;height:100%;border-radius:36px;overflow:hidden;background:var(--bg);color:var(--ink);display:flex;flex-direction:column}
+
+/* Responsive : sur téléphone réel, l'app occupe tout l'écran */
+@media (max-width:900px){ .side{display:none} }
+@media (max-width:520px){
+  .page{padding:0;display:block}
+  .phone{width:100%;height:100vh;height:100dvh;border-radius:0;padding:0}
+  .screen{border-radius:0}
+}
+
+/* ---------- barre du haut ---------- */
+.status{height:40px;display:flex;align-items:center;justify-content:space-between;padding:0 26px;font-size:13px;font-weight:700;flex:none}
+@media (max-width:520px){ .status{display:none} }
+.top{display:flex;align-items:center;gap:10px;padding:6px 16px 10px;flex:none}
+.icon-btn{width:40px;height:40px;border-radius:12px;border:1px solid var(--ln);background:var(--sf);display:grid;place-items:center}
+.icon-btn[disabled]{opacity:.35;cursor:default}
+.prog{flex:1}
+.prog-lbl{display:flex;justify-content:space-between;font-size:11.5px;color:var(--ink3);font-weight:600;margin-bottom:6px}
+.bar{height:6px;border-radius:99px;background:var(--ln);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--g6);border-radius:99px;transition:width .35s ease}
+
+/* ---------- écrans ---------- */
+.stage{flex:1;position:relative;overflow:hidden}
+.view{position:absolute;inset:0;overflow-y:auto;padding:4px 16px 24px;display:flex;flex-direction:column;
+  opacity:0;transform:translateX(28px);pointer-events:none;transition:opacity .28s ease,transform .28s ease}
+.view > *{flex-shrink:0}  /* évite qu'un bloc (ex. photo du profil) soit écrasé quand l'écran défile */
+.view.on{opacity:1;transform:none;pointer-events:auto}
+.view.out{transform:translateX(-28px)}
+.ill{display:flex;justify-content:center;margin:6px 0 14px}
+.ill svg{width:190px;height:150px}
+.q{font-size:25px;line-height:1.15;letter-spacing:-.03em;font-weight:800;margin:0 0 6px}
+.sub{font-size:14px;color:var(--ink2);margin:0 0 18px;line-height:1.5}
+
+.choices{display:grid;gap:10px}
+.choice{display:flex;align-items:center;gap:14px;text-align:left;width:100%;padding:14px;border-radius:12px;border:1px solid var(--ln);background:var(--sf);transition:border-color .15s,background .15s}
+.choice:hover{border-color:var(--g3)}
+.choice.sel{border-color:var(--g6);background:var(--g0)}
+.choice .ic{width:48px;height:48px;border-radius:12px;display:grid;place-items:center;flex:none}
+.choice .ic svg.i{width:24px;height:24px}
+.choice b{display:block;font-size:15.5px;letter-spacing:-.01em}
+.choice small{display:block;color:var(--ink3);font-size:12.5px;margin-top:2px}
+.choice .chev{margin-left:auto;color:var(--ink4)}
+
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tile{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 6px;border-radius:12px;border:1px solid var(--ln);background:var(--sf);font-size:12.5px;font-weight:600;text-align:center}
+.tile .ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center}
+.tile:hover{border-color:var(--g3)}
+.tile.sel{border-color:var(--g6);background:var(--g0)}
+
+.search{display:flex;align-items:center;gap:10px;height:48px;padding:0 14px;border-radius:12px;border:1px solid var(--ln);background:var(--sf);margin-bottom:14px;color:var(--ink3)}
+.search input{border:0;outline:0;background:transparent;font:inherit;font-size:14.5px;flex:1;color:var(--ink)}
+.lbl{font-size:12px;font-weight:700;color:var(--ink3);text-transform:uppercase;letter-spacing:.08em;margin:18px 0 8px}
+
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:9px 14px;border-radius:99px;border:1px solid var(--ln);background:var(--sf);font-size:13.5px;font-weight:600;white-space:nowrap}
+.chip.sel{background:var(--g6);border-color:var(--g6);color:#fff}
+.day{flex:none;width:62px;padding:10px 0;border-radius:12px;border:1px solid var(--ln);background:var(--sf);text-align:center}
+.day small{display:block;font-size:11.5px;color:var(--ink3);font-weight:600}
+.day b{display:block;font-size:18px;margin-top:2px}
+.day.sel{background:var(--g6);border-color:var(--g6);color:#fff}
+.day.sel small{color:var(--g1)}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:4px;border-radius:12px;background:var(--sf);border:1px solid var(--ln)}
+.seg button{border:0;background:transparent;padding:9px 4px;border-radius:9px;font-size:13px;font-weight:600;color:var(--ink2);display:flex;flex-direction:column;align-items:center;gap:3px}
+.seg button.sel{background:var(--g1);color:var(--g8)}
+.hours{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.hour{padding:11px 0;border-radius:10px;border:1px solid var(--ln);background:var(--sf);font-weight:700;font-size:14px}
+.hour.sel{background:var(--g6);border-color:var(--g6);color:#fff}
+
+.place{display:flex;gap:12px;align-items:center;padding:14px;border-radius:12px;border:1px solid var(--g3);background:var(--g0);margin-bottom:6px}
+.place .ic{width:42px;height:42px;border-radius:12px;background:var(--g6);color:#fff;display:grid;place-items:center}
+.place b{font-size:15px;display:block}
+.place small{color:var(--ink2);font-size:12.5px}
+
+.spacer{flex:1;min-height:16px}
+.cta{width:100%;height:52px;border-radius:12px;border:0;background:var(--g6);color:#fff;font-weight:700;font-size:15.5px;display:flex;align-items:center;justify-content:center;gap:8px}
+.cta[disabled]{background:var(--ln2);color:var(--ink3);cursor:default}
+.cta.ghost{background:transparent;color:var(--g7);border:1px solid var(--g3)}
+.link{background:none;border:0;color:var(--ink2);font-size:13.5px;font-weight:600;padding:12px;width:100%}
+
+/* résultats */
+.summary{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.summary button{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:99px;background:var(--sf);border:1px solid var(--ln);font-size:12.5px;font-weight:600;color:var(--ink2)}
+.summary svg.i{width:14px;height:14px;color:var(--g6)}
+.doc{border:1px solid var(--ln);border-radius:12px;background:var(--sf);padding:14px;margin-bottom:10px}
+.doc-h{display:flex;gap:12px;align-items:center}
+.av{width:52px;height:52px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:17px;flex:none}
+.doc-h b{font-size:15.5px;display:flex;align-items:center;gap:5px}
+.doc-h b svg.i{width:16px;height:16px;color:var(--g6)}
+.doc-h small{display:block;color:var(--ink3);font-size:12.5px;margin-top:2px}
+.doc-m{display:flex;gap:14px;margin:12px 0;font-size:12.5px;color:var(--ink2);flex-wrap:wrap}
+.doc-m span{display:inline-flex;align-items:center;gap:5px}
+.doc-m svg.i{width:15px;height:15px;color:var(--ink3)}
+.doc-f{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid var(--ln);padding-top:12px}
+.price{font-size:17px;font-weight:800}
+.price small{font-size:12px;color:var(--ink3);font-weight:600}
+.btn-sm{height:40px;padding:0 16px;border-radius:10px;border:0;background:var(--g6);color:#fff;font-weight:700;font-size:13.5px}
+.empty{border:1px dashed var(--ln2);border-radius:12px;padding:16px;text-align:center;background:var(--sf);margin-top:4px}
+.empty p{font-size:13px;color:var(--ink2);margin:6px 0 12px;line-height:1.5}
+
+/* réservation */
+.recap{border:1px solid var(--ln);border-radius:12px;background:var(--sf);padding:14px;margin-bottom:16px}
+.recap-row{display:flex;align-items:center;gap:10px;font-size:13.5px;color:var(--ink2);margin-top:10px}
+.recap-row svg.i{width:17px;height:17px;color:var(--g6)}
+.recap-row b{color:var(--ink)}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:12.5px;font-weight:700;color:var(--ink2);margin-bottom:6px}
+.field input,.field textarea{width:100%;border:1px solid var(--ln);background:var(--sf);border-radius:12px;padding:0 14px;height:48px;font:inherit;font-size:14.5px;color:var(--ink);outline:0}
+.field textarea{height:76px;padding:12px 14px;resize:none}
+.field input:focus,.field textarea:focus{border-color:var(--g6)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.note{display:flex;gap:8px;font-size:12px;color:var(--ink3);line-height:1.45;margin:4px 0 14px}
+.note svg.i{width:16px;height:16px;color:var(--g6)}
+.pay{display:flex;align-items:center;gap:12px;padding:13px 14px;border-radius:12px;border:1px solid var(--ln);background:var(--sf);margin-bottom:8px;width:100%;text-align:left}
+.pay.sel{border-color:var(--g6);background:var(--g0)}
+.pay .logo{width:44px;height:30px;border-radius:7px;display:grid;place-items:center;font-size:10.5px;font-weight:800}
+.pay b{font-size:14.5px;display:block}
+.pay small{font-size:12px;color:var(--ink3)}
+.radio{margin-left:auto;width:20px;height:20px;border-radius:50%;border:2px solid var(--ln2)}
+.pay.sel .radio{border:6px solid var(--g6)}
+.total{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-top:1px solid var(--ln);margin-top:8px;font-size:14px;color:var(--ink2)}
+.total b{font-size:20px;color:var(--ink)}
+
+/* photo du médecin, icône de profil si absente */
+.ph{border-radius:12px;flex:none;overflow:hidden;background:var(--g1);color:var(--g7);display:grid;place-items:center}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph svg.i{width:55%;height:55%}
+/* carte médecin compacte : 3 par écran */
+.doc{padding:12px}
+.doc-h b{font-size:15px}
+.doc-meta{display:flex;gap:10px;font-size:12px;color:var(--ink2);margin-top:4px;flex-wrap:wrap}
+.doc-meta span{display:inline-flex;align-items:center;gap:4px}
+.doc-meta svg.i{width:14px;height:14px;color:var(--ink3)}
+.doc-f{margin-top:10px;padding-top:10px}
+.price-lbl{display:block;font-size:11px;color:var(--ink3);font-weight:600}
+.price{font-size:15px}
+.btn-sm{display:inline-flex;align-items:center;gap:6px}
+.btn-sm svg.i{width:16px;height:16px}
+.pager{display:flex;align-items:center;justify-content:center;gap:6px;margin:4px 0 12px}
+.pager button{min-width:36px;height:36px;border-radius:10px;border:1px solid var(--ln);background:var(--sf);font-weight:700;font-size:13px}
+.pager button.sel{background:var(--g6);border-color:var(--g6);color:#fff}
+.pager button[disabled]{opacity:.35;cursor:default}
+.empty{display:flex;align-items:center;gap:12px;text-align:left;padding:12px 14px}
+.empty .ic{width:40px;height:40px;border-radius:12px;background:var(--g1);color:var(--g6);display:grid;place-items:center;flex:none}
+.empty p{margin:0;font-size:12.5px}
+.empty b{display:block;font-size:14px;color:var(--ink);margin-bottom:2px}
+.empty .btn-sm{margin-left:auto;background:transparent;color:var(--g7);border:1px solid var(--g3);height:36px;padding:0 12px;flex:none}
+/* accès espace patient */
+.access{border:1px solid var(--g3);background:var(--g0);border-radius:12px;padding:14px;margin:4px 0 14px}
+.access h3{margin:0 0 4px;font-size:14.5px;display:flex;align-items:center;gap:8px}
+.access h3 svg.i{width:18px;height:18px;color:var(--g6)}
+.access p{margin:0 0 12px;font-size:12.5px;color:var(--ink2);line-height:1.45}
+.pin{display:flex;gap:8px}
+.pin input{width:48px;height:52px;text-align:center;font-size:20px;font-weight:800;border:1px solid var(--ln);border-radius:12px;background:var(--sf);outline:0;color:var(--ink)}
+.pin input:focus{border-color:var(--g6)}
+.otp input{width:44px}
+.text-link{background:none;border:0;padding:0;color:var(--g7);font-weight:700;font-size:13px}
+.prof-btn{margin-left:auto;background:transparent;color:var(--g7);border:1px solid var(--g3);height:34px;padding:0 10px;font-size:12.5px;flex:none}
+.info-card{border:1px solid var(--ln);border-radius:12px;background:var(--sf);padding:4px 14px;margin-bottom:6px}
+.info-row{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--ln)}
+.info-row:last-of-type{border-bottom:0}
+.info-row svg.i{color:var(--g6);margin-top:2px}
+.info-row b{display:block;font-size:14px}
+.info-row small{display:block;font-size:12.5px;color:var(--ink3);margin-top:2px}
+.info-note{font-size:12px;color:var(--ink3);margin:0 0 10px;line-height:1.45}
+.hrs div{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--ln);font-size:13px}
+.hrs div:last-child{border-bottom:0}
+.hrs span{color:var(--ink2)}
+.hrs b{text-align:right}
+.hrs .off{color:var(--ink3);font-weight:600}
+.rating{display:flex;gap:16px;align-items:center;border:1px solid var(--ln);border-radius:12px;background:var(--sf);padding:14px;margin-bottom:10px}
+.rating-big{text-align:center;flex:none}
+.rating-big b{display:block;font-size:30px;letter-spacing:-.03em;line-height:1}
+.rating-big small{display:block;font-size:11.5px;color:var(--ink3);margin-top:4px}
+.stars{color:var(--am);font-size:13px;letter-spacing:1px}
+.rating-bars{flex:1;display:grid;gap:5px}
+.rating-bars div{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--ink3)}
+.rating-bars i{flex:1;height:6px;border-radius:99px;background:var(--ln);overflow:hidden}
+.rating-bars em{display:block;height:100%;background:var(--am);border-radius:99px}
+.review{border:1px solid var(--ln);border-radius:12px;background:var(--sf);padding:12px 14px;margin-bottom:8px}
+.review-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.review-h b{font-size:13.5px}
+.review-h small{margin-left:auto;font-size:11.5px;color:var(--ink3)}
+.review p{margin:6px 0 0;font-size:13px;color:var(--ink2);line-height:1.5}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:12px;background:var(--sf);border:1px solid var(--ln);margin-bottom:14px;position:sticky;top:0;z-index:2}
+.tabs button{border:0;background:transparent;padding:10px 4px;border-radius:9px;font-size:13.5px;font-weight:700;color:var(--ink2)}
+.tabs button.sel{background:var(--g1);color:var(--g8)}
+.tabs button span{font-weight:600;color:var(--ink3)}
+.tab-panel{display:none}
+.tab-panel.on{display:block}
+.lieu-wait{color:var(--am7,#9A6100);font-weight:600}
+/* profil */
+.prof-hero{height:200px;margin:0 -16px 0;background:var(--g1);display:grid;place-items:center;overflow:hidden;color:var(--g7)}
+.prof-hero img{width:100%;height:100%;object-fit:cover}
+.prof-hero svg.i{width:80px;height:80px}
+.ordre{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;background:var(--g0);border:1px solid var(--g3);font-size:13px;font-weight:600;color:var(--g8);margin:12px 0}
+.ordre svg.i{color:var(--g6)}
+.kv{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.kv div{border:1px solid var(--ln);border-radius:12px;background:var(--sf);padding:10px;text-align:center}
+.kv small{display:block;font-size:11px;color:var(--ink3);font-weight:600}
+.kv b{font-size:14px}
+/* bouton flottant : aller à l'application */
+.fab{position:absolute;right:16px;bottom:88px;width:52px;height:52px;border-radius:50%;border:0;background:var(--ink);color:#fff;display:grid;place-items:center;z-index:5;transition:opacity .2s}
+.fab svg.i{width:22px;height:22px}
+.fab.hide{opacity:0;pointer-events:none}
+.toast{position:absolute;left:16px;right:16px;bottom:24px;background:var(--ink);color:#fff;border-radius:12px;padding:12px 14px;font-size:13.5px;z-index:6;opacity:0;transform:translateY(10px);transition:.25s;pointer-events:none}
+.toast.on{opacity:1;transform:none}
+.switch{display:flex;align-items:center;gap:10px;margin-top:18px;font-size:13.5px;color:var(--pg-ink2);cursor:pointer}
+.switch input{width:18px;height:18px;accent-color:#16996C}
+
+.done{text-align:center;align-items:center}
+.done .ok{width:84px;height:84px;border-radius:50%;background:var(--g1);color:var(--g6);display:grid;place-items:center;margin:40px auto 18px}
+.done .ok svg.i{width:40px;height:40px;stroke-width:2.4}
+</style>
+</head>
+<body>
+
+<!-- Icônes (tracés type Lucide) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="back" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></symbol>
+    <symbol id="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></symbol>
+    <symbol id="users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17" cy="9" r="2.6"/><path d="M17 14c2.7 0 4.5 1.9 4.5 4.6"/></symbol>
+    <symbol id="building" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M12 7v4M10 9h4M9 21v-4h6v4"/></symbol>
+    <symbol id="video" viewBox="0 0 24 24"><rect x="2.5" y="6" width="13" height="12" rx="2"/><path d="M15.5 10.5l6-3.5v10l-6-3.5"/></symbol>
+    <symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></symbol>
+    <symbol id="pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+    <symbol id="locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></symbol>
+    <symbol id="cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+    <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="badge" viewBox="0 0 24 24"><path d="M12 2l2.4 2.1 3.2-.3.8 3.1 2.8 1.6-1.2 3 1.2 3-2.8 1.6-.8 3.1-3.2-.3L12 22l-2.4-2.1-3.2.3-.8-3.1L2.8 15.5l1.2-3-1.2-3 2.8-1.6.8-3.1 3.2.3z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></symbol>
+    <symbol id="star" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></symbol>
+    <symbol id="shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></symbol>
+    <symbol id="stetho" viewBox="0 0 24 24"><path d="M5 3v6a5 5 0 0 0 10 0V3"/><path d="M10 14v2a5 5 0 0 0 10 0v-2"/><circle cx="20" cy="12" r="2"/></symbol>
+    <symbol id="baby" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 10h.01M15 10h.01M9.5 15a3.5 3.5 0 0 0 5 0"/></symbol>
+    <symbol id="female" viewBox="0 0 24 24"><circle cx="12" cy="9" r="5.5"/><path d="M12 14.5V22M8.5 18.5h7"/></symbol>
+    <symbol id="heart" viewBox="0 0 24 24"><path d="M20.8 5.6a5.5 5.5 0 0 0-7.8 0L12 6.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 22l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/><path d="M3.5 12h4l2-3 3 6 2-3h6"/></symbol>
+    <symbol id="tooth" viewBox="0 0 24 24"><path d="M12 5c-1.5-1.3-3-2-4.5-2C5 3 3.5 5 3.5 7.5c0 2.5 1 4 1.7 6.5.6 2.5.8 7 2.8 7 1.8 0 1.6-5 4-5s2.2 5 4 5c2 0 2.2-4.5 2.8-7 .7-2.5 1.7-4 1.7-6.5C20.5 5 19 3 16.5 3 15 3 13.5 3.7 12 5z"/></symbol>
+    <symbol id="eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="skin" viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8a8 8 0 0 0 16 0v-3a2 2 0 0 0-4 0"/></symbol>
+    <symbol id="brain" viewBox="0 0 24 24"><path d="M9.5 3A3.5 3.5 0 0 0 6 6.5a3.5 3.5 0 0 0-2 6.3A3.5 3.5 0 0 0 7 18a3 3 0 0 0 5 2V4.5A2.5 2.5 0 0 0 9.5 3zM14.5 3A3.5 3.5 0 0 1 18 6.5a3.5 3.5 0 0 1 2 6.3A3.5 3.5 0 0 1 17 18a3 3 0 0 1-5 2"/></symbol>
+    <symbol id="bone" viewBox="0 0 24 24"><path d="M17 10c.7-.5 1.6-.5 2.4 0a2.5 2.5 0 0 0 0-4.3 2.5 2.5 0 0 0-3.7-2.1c-.5.8-.5 1.7 0 2.4L7.6 14c-.7-.5-1.6-.5-2.4 0a2.5 2.5 0 0 0-3.7 2.1 2.5 2.5 0 0 0 2.1 3.7 2.5 2.5 0 0 0 4.3 0c-.5-.8-.5-1.7 0-2.4z"/></symbol>
+    <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+    <symbol id="sunset" viewBox="0 0 24 24"><path d="M17 18a5 5 0 0 0-10 0M12 2v7M4.2 10.2l1.4 1.4M1 18h2M21 18h2M18.4 11.6l1.4-1.4M23 22H1M8 6l4-4 4 4"/></symbol>
+    <symbol id="moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></symbol>
+    <symbol id="send" viewBox="0 0 24 24"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+    <symbol id="wallet" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M16 15h2"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="skip" viewBox="0 0 24 24"><path d="M5 6l6 6-6 6M13 6l6 6-6 6"/></symbol>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></symbol>
+    <symbol id="lang"viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9S14.5 18.5 12 21c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3z"/></symbol>
+  </defs>
+</svg>
+
+<div class="page">
+  <aside class="side">
+    <h1>Prendre RDV en 5 questions</h1>
+    <p>Une question par écran : toucher une réponse passe à l'écran suivant. Le créneau est choisi avant la liste : on ne voit que les médecins libres à cette heure-là. Ensuite il reste les infos du patient et le paiement.</p>
+    <ol class="steps" id="sideSteps"></ol>
+    <label class="switch"><input type="checkbox" id="swConnected">Simuler un patient déjà connecté</label>
+  </aside>
+
+  <div class="phone">
+    <div class="screen">
+      <div class="status"><span>9:41</span><span>●●● 5G</span></div>
+      <div class="top">
+        <button class="icon-btn" id="btnBack" aria-label="Retour"><svg class="i"><use href="#back"/></svg></button>
+        <div class="prog">
+          <div class="prog-lbl"><span id="progTxt">Étape 1 sur 5</span><span id="progName">Pour qui</span></div>
+          <div class="bar"><i id="progBar" style="width:20%"></i></div>
+        </div>
+        <button class="icon-btn" id="btnReset" aria-label="Recommencer"><svg class="i"><use href="#close"/></svg></button>
+      </div>
+
+      <div class="stage" id="stage">
+
+        <!-- 1. Pour qui -->
+        <section class="view" data-step="qui">
+          <div class="ill">
+            <svg viewBox="0 0 190 150">
+              <circle cx="95" cy="78" r="66" fill="#E7F6EE"/>
+              <circle cx="72" cy="62" r="17" fill="#16996C"/>
+              <path d="M40 124c0-20 14-34 32-34s32 14 32 34z" fill="#16996C"/>
+              <circle cx="122" cy="74" r="13" fill="#EE6847"/>
+              <path d="M98 124c0-16 11-27 24-27s24 11 24 27z" fill="#EE6847"/>
+              <path d="M146 34c-6-6-15 1-9 8l9 9 9-9c6-7-3-14-9-8z" fill="#2FB283"/>
+            </svg>
+          </div>
+          <h2 class="q">Pour qui est ce rendez-vous ?</h2>
+          <p class="sub">Vous pourrez changer plus tard.</p>
+          <div class="choices">
+            <button class="choice" data-k="qui" data-v="Moi" data-l="Pour moi">
+              <span class="ic" style="background:var(--g1);color:var(--g7)"><svg class="i"><use href="#user"/></svg></span>
+              <span><b>Pour moi</b><small>Avec les infos de mon compte</small></span>
+              <svg class="i chev"><use href="#chev"/></svg>
+            </button>
+            <button class="choice" data-k="qui" data-v="Proche" data-l="Pour un proche">
+              <span class="ic" style="background:var(--co1);color:var(--co)"><svg class="i"><use href="#users"/></svg></span>
+              <span><b>Pour un proche</b><small>Enfant, parent, conjoint…</small></span>
+              <svg class="i chev"><use href="#chev"/></svg>
+            </button>
+          </div>
+          <div class="spacer"></div>
+          <button class="cta ghost" data-goto="resultats" data-quick><svg class="i"><use href="#clock"/></svg>Reprendre ma dernière recherche</button>
+        </section>
+
+        <!-- 2. Type -->
+        <section class="view" data-step="type">
+          <div class="ill">
+            <svg viewBox="0 0 190 150">
+              <circle cx="95" cy="78" r="66" fill="#EDEBFE"/>
+              <rect x="38" y="52" width="70" height="66" rx="8" fill="#fff" stroke="#6B5CF0" stroke-width="3"/>
+              <path d="M73 66v16M65 74h16" stroke="#EE6847" stroke-width="5" stroke-linecap="round"/>
+              <rect x="62" y="98" width="22" height="20" fill="#CDEEDD"/>
+              <rect x="104" y="40" width="54" height="40" rx="7" fill="#6B5CF0"/>
+              <circle cx="131" cy="56" r="7" fill="#fff"/>
+              <path d="M119 74c2-6 7-9 12-9s10 3 12 9z" fill="#fff"/>
+              <path d="M124 86h14" stroke="#6B5CF0" stroke-width="4" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <h2 class="q">Comment voulez-vous consulter ?</h2>
+          <p class="sub">La téléconsultation se fait en vidéo depuis l'application.</p>
+          <div class="choices">
+            <button class="choice" data-k="type" data-v="Cabinet" data-l="Au cabinet">
+              <span class="ic" style="background:var(--g1);color:var(--g7)"><svg class="i"><use href="#building"/></svg></span>
+              <span><b>Au cabinet</b><small>Je me déplace chez le médecin</small></span>
+              <svg class="i chev"><use href="#chev"/></svg>
+            </button>
+            <button class="choice" data-k="type" data-v="Visio" data-l="Téléconsultation">
+              <span class="ic" style="background:var(--vi1);color:var(--vi)"><svg class="i"><use href="#video"/></svg></span>
+              <span><b>Téléconsultation</b><small>En vidéo, sans me déplacer</small></span>
+              <svg class="i chev"><use href="#chev"/></svg>
+            </button>
+          </div>
+        </section>
+
+        <!-- 3. Spécialité -->
+        <section class="view" data-step="spec">
+          <h2 class="q" style="margin-top:6px">Quel médecin cherchez-vous ?</h2>
+          <p class="sub">Choisissez une spécialité, ou décrivez votre besoin.</p>
+          <label class="search"><svg class="i"><use href="#search"/></svg><input placeholder="Ex. : fièvre, dentiste, cardiologue…" id="specSearch"></label>
+          <div class="grid3" id="specGrid"></div>
+          <button class="link" data-k="spec" data-v="Toutes" data-l="Toutes spécialités" style="margin-top:6px">Je ne sais pas, voir tous les médecins</button>
+        </section>
+
+        <!-- 4. Où -->
+        <section class="view" data-step="ou">
+          <div class="ill">
+            <svg viewBox="0 0 190 150">
+              <circle cx="95" cy="78" r="66" fill="#FCF2DF"/>
+              <path d="M40 112l30-14 40 12 40-14v-46l-40 14-40-12-30 14z" fill="#fff" stroke="#E59E2E" stroke-width="3" stroke-linejoin="round"/>
+              <path d="M70 52v46M110 64v46" stroke="#E59E2E" stroke-width="2" stroke-dasharray="4 4"/>
+              <path d="M95 92s-20-17-20-32a20 20 0 0 1 40 0c0 15-20 32-20 32z" fill="#16996C"/>
+              <circle cx="95" cy="60" r="7.5" fill="#fff"/>
+            </svg>
+          </div>
+          <h2 class="q">Où souhaitez-vous consulter ?</h2>
+          <p class="sub">On vous propose les médecins les plus proches.</p>
+          <button class="place choice" data-k="ou" data-v="Bastos, Yaoundé" data-l="Bastos, Yaoundé" style="border-color:var(--g3);background:var(--g0)">
+            <span class="ic" style="background:var(--g6);color:#fff"><svg class="i"><use href="#locate"/></svg></span>
+            <span><b>Autour de moi</b><small>Bastos, Yaoundé · position détectée</small></span>
+            <svg class="i chev"><use href="#chev"/></svg>
+          </button>
+          <div class="lbl">Ou choisir une ville</div>
+          <div class="choices" id="cities"></div>
+        </section>
+
+        <!-- 5. Quand -->
+        <section class="view" data-step="quand">
+          <h2 class="q" style="margin-top:6px">Quand êtes-vous disponible ?</h2>
+          <p class="sub">On vous montrera seulement les médecins libres à ce moment-là.</p>
+          <div class="lbl" style="margin-top:4px">Jour</div>
+          <div class="chips" id="days"></div>
+          <div class="lbl">Moment</div>
+          <div class="seg" id="periods">
+            <button data-p="matin" class="sel"><svg class="i"><use href="#sun"/></svg>Matin</button>
+            <button data-p="aprem"><svg class="i"><use href="#sunset"/></svg>Après-midi</button>
+            <button data-p="soir"><svg class="i"><use href="#moon"/></svg>Soirée</button>
+          </div>
+          <div class="lbl">Heure</div>
+          <div class="hours" id="hours"></div>
+          <div class="spacer"></div>
+          <button class="cta" id="btnFind" disabled><svg class="i"><use href="#search"/></svg>Voir les médecins disponibles</button>
+        </section>
+
+        <!-- 6. Résultats -->
+        <section class="view" data-step="resultats">
+          <h2 class="q" style="font-size:22px;margin-top:4px"><span id="resCount">3</span> médecins disponibles</h2>
+          <p class="sub" style="margin-bottom:10px">Touchez une puce pour la modifier.</p>
+          <div class="summary" id="summary"></div>
+          <div id="docs"></div>
+          <div class="pager" id="pager"></div>
+          <div class="empty">
+            <span class="ic"><svg class="i"><use href="#send"/></svg></span>
+            <p><b>Aucun ne vous convient ?</b>Les médecins libres à cette heure vous répondront.</p>
+            <button class="btn-sm">Diffuser</button>
+          </div>
+        </section>
+
+        <!-- 7. Infos patient -->
+        <section class="view" data-step="infos">
+          <h2 class="q" style="font-size:22px;margin-top:4px">Confirmer le rendez-vous</h2>
+          <p class="sub">Vérifiez le créneau, puis complétez les infos du patient.</p>
+          <div class="recap" id="recap"></div>
+          <div class="field"><label>Nom et prénom du patient</label><input id="fNom" value="Aminata Ngono"></div>
+          <div class="row2">
+            <div class="field"><label>Âge</label><input id="fAge" value="34" inputmode="numeric"></div>
+            <div class="field"><label>Sexe</label><input id="fSexe" value="Femme"></div>
+          </div>
+          <div class="field"><label>Téléphone</label><input id="fTel" value="+237 6 90 12 34 56" inputmode="tel"></div>
+          <div class="field"><label>Motif (facultatif)</label><textarea placeholder="Ex. : fièvre depuis 3 jours"></textarea></div>
+          <div class="note"><svg class="i"><use href="#lock"/></svg>Seul le médecin choisi voit ces informations.</div>
+          <!-- Visible seulement si le patient n'est pas connecté : création de l'accès -->
+          <div class="access" id="access">
+            <h3><svg class="i"><use href="#lock"/></svg>Votre accès à l'espace patient</h3>
+            <p>Choisissez un code PIN à 4 chiffres. Vous vous connecterez ensuite avec votre numéro et ce code pour suivre ce rendez-vous.</p>
+            <div class="field" style="margin-bottom:8px"><label>Code PIN</label><div class="pin"><input maxlength="1" inputmode="numeric" type="password"><input maxlength="1" inputmode="numeric" type="password"><input maxlength="1" inputmode="numeric" type="password"><input maxlength="1" inputmode="numeric" type="password"></div></div>
+            <div class="field" style="margin-bottom:10px"><label>Confirmer le code</label><div class="pin"><input maxlength="1" inputmode="numeric" type="password"><input maxlength="1" inputmode="numeric" type="password"><input maxlength="1" inputmode="numeric" type="password"><input maxlength="1" inputmode="numeric" type="password"></div></div>
+            <button class="text-link" id="btnLogin">J'ai déjà un compte, me connecter</button>
+          </div>
+          <button class="cta" id="btnInfosNext">Continuer vers le paiement</button>
+        </section>
+
+        <!-- 8. Paiement -->
+        <section class="view" data-step="paiement">
+          <h2 class="q" style="font-size:22px;margin-top:4px">Paiement</h2>
+          <p class="sub">Le créneau est réservé pour vous pendant 10 minutes.</p>
+          <button class="pay sel" data-pay>
+            <span class="logo" style="background:#FF7900;color:#fff">orange</span>
+            <span><b>Orange Money</b><small>Validez sur votre téléphone</small></span><span class="radio"></span>
+          </button>
+          <button class="pay" data-pay>
+            <span class="logo" style="background:#FFCC00;color:#0D1B16">MoMo</span>
+            <span><b>MTN Mobile Money</b><small>Validez sur votre téléphone</small></span><span class="radio"></span>
+          </button>
+          <button class="pay" data-pay>
+            <span class="logo" style="background:var(--sk1);color:var(--sk)"><svg class="i" style="width:18px;height:18px"><use href="#wallet"/></svg></span>
+            <span><b>Carte bancaire</b><small>Visa, Mastercard</small></span><span class="radio"></span>
+          </button>
+          <div class="field" style="margin-top:12px"><label>Numéro Mobile Money</label><input value="+237 6 90 12 34 56" inputmode="tel"></div>
+          <div class="total"><span>Total à payer</span><b id="payTotal">15 000 FCFA</b></div>
+          <div class="note"><svg class="i"><use href="#shield"/></svg>Remboursé si le médecin annule le rendez-vous.</div>
+          <div class="spacer"></div>
+          <button class="cta" data-goto="ok" id="btnPay"><svg class="i"><use href="#lock"/></svg>Payer 15 000 FCFA</button>
+        </section>
+
+        <!-- 9. Confirmation -->
+        <section class="view done" data-step="ok">
+          <div class="ok"><svg class="i"><use href="#check"/></svg></div>
+          <h2 class="q">Rendez-vous confirmé</h2>
+          <p class="sub">Vous recevrez un rappel la veille et une heure avant.</p>
+          <div class="recap" id="recapOk" style="width:100%;text-align:left"></div>
+          <div class="spacer"></div>
+          <button class="cta" style="margin-bottom:8px">Voir mes rendez-vous</button>
+          <div class="row2" style="width:100%">
+            <button class="cta ghost" data-goto="profil" style="font-size:14px"><svg class="i"><use href="#user"/></svg>Voir le profil</button>
+            <button class="cta ghost" id="btnFacture" style="font-size:14px"><svg class="i"><use href="#download"/></svg>Facture</button>
+          </div>
+          <button class="link" id="btnAgain">Retour à l'accueil</button>
+        </section>
+
+        <!-- Profil du médecin -->
+        <section class="view" data-step="profil" style="padding-top:0">
+          <div class="prof-hero" id="profHero"></div>
+          <h2 class="q" style="margin-top:14px" id="profNom"></h2>
+          <p class="sub" style="margin:0" id="profSpec"></p>
+          <div class="ordre"><svg class="i"><use href="#badge"/></svg>Inscrit au Tableau de l'Ordre des médecins</div>
+          <div class="kv" id="profKv"></div>
+          <div class="tabs" id="profTabs">
+            <button class="sel" data-tab="bio">Bio</button>
+            <button data-tab="avis">Avis <span id="profAvisTab"></span></button>
+            <button data-tab="horaires">Horaires</button>
+          </div>
+          <div class="tab-panel on" data-panel="bio">
+            <div class="lbl" style="margin-top:0">À propos</div>
+          <p class="sub">Médecin installé à Yaoundé depuis 12 ans. Suivi des maladies chroniques, consultations de médecine générale adultes et enfants.</p>
+          <div class="lbl">Lieu d'exercice</div>
+          <div class="info-card">
+            <div class="info-row"><svg class="i"><use href="#building"/></svg><span><b id="profLieu">Clinique de la Cathédrale</b><small id="profAdr">Rue 1.750, Bastos, Yaoundé</small></span></div>
+            <div class="info-row"><svg class="i"><use href="#video"/></svg><span><b>Téléconsultation</b><small>Disponible en vidéo depuis l'application</small></span></div>
+            <p class="info-note">Pour un RDV au cabinet, le médecin confirme le lieu exact après le paiement.</p>
+          </div>
+
+          </div>
+          <div class="tab-panel" data-panel="avis">
+          <div class="rating">
+            <div class="rating-big"><b id="profNote">4,8</b><span class="stars">★★★★★</span><small id="profAvisTot">126 avis</small></div>
+            <div class="rating-bars">
+              <div><span>5</span><i><em style="width:78%"></em></i></div>
+              <div><span>4</span><i><em style="width:15%"></em></i></div>
+              <div><span>3</span><i><em style="width:5%"></em></i></div>
+              <div><span>2</span><i><em style="width:1%"></em></i></div>
+              <div><span>1</span><i><em style="width:1%"></em></i></div>
+            </div>
+          </div>
+          <div class="review"><div class="review-h"><b>Brice T.</b><span class="stars">★★★★★</span><small>il y a 3 jours</small></div><p>Très à l'écoute, explications claires. Le rendez-vous a commencé à l'heure.</p></div>
+          <div class="review"><div class="review-h"><b>Nadège M.</b><span class="stars">★★★★☆</span><small>il y a 2 semaines</small></div><p>Bonne consultation pour mon fils, un peu d'attente sur place.</p></div>
+          <div class="review"><div class="review-h"><b>Joseph E.</b><span class="stars">★★★★★</span><small>il y a 1 mois</small></div><p>Téléconsultation simple, ordonnance reçue directement dans l'application.</p></div>
+          <button class="link">Voir tous les avis</button>
+          </div>
+          <div class="tab-panel" data-panel="horaires">
+          <div class="info-card hrs">
+            <div><span>Lundi – Vendredi</span><b>08:00 – 12:00 · 14:00 – 18:00</b></div>
+            <div><span>Samedi</span><b>08:00 – 13:00</b></div>
+            <div><span>Dimanche</span><b class="off">Fermé</b></div>
+          </div>
+
+          </div>
+        </section>
+
+      </div>
+      <button class="fab" id="fab" aria-label="Aller à l'application" title="Aller à l'application"><svg class="i"><use href="#skip"/></svg></button>
+      <div class="toast" id="toast"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const SPECS = [
+  {v:'Généraliste', ic:'stetho', c:'--g1', f:'--g7'},
+  {v:'Pédiatre', ic:'baby', c:'--am1', f:'--am'},
+  {v:'Gynécologue', ic:'female', c:'--co1', f:'--co'},
+  {v:'Cardiologue', ic:'heart', c:'--co1', f:'--co'},
+  {v:'Dentiste', ic:'tooth', c:'--sk1', f:'--sk'},
+  {v:'Ophtalmologue', ic:'eye', c:'--vi1', f:'--vi'},
+  {v:'Dermatologue', ic:'skin', c:'--am1', f:'--am'},
+  {v:'Neurologue', ic:'brain', c:'--vi1', f:'--vi'},
+  {v:'Rhumatologue', ic:'bone', c:'--sk1', f:'--sk'},
+];
+const CITIES = ['Yaoundé','Douala','Bafoussam','Garoua'];
+const HOURS = {matin:['08:00','08:30','09:00','09:30','10:00','10:30','11:00','11:30'], aprem:['13:00','13:30','14:00','14:30','15:00','15:30','16:00','16:30'], soir:['17:00','17:30','18:00','18:30','19:00','19:30']};
+// photo : null = pas de photo -> icône de profil
+const DOCS = [
+  {n:'Dr Paul Mbarga', s:'Généraliste', photo:'https://randomuser.me/api/portraits/men/32.jpg', note:'4,8', avis:126, km:'1,2 km', lang:'FR · EN', prix:15000, exp:'12 ans'},
+  {n:'Dr Estelle Fouda', s:'Pédiatre', photo:'https://randomuser.me/api/portraits/women/44.jpg', note:'4,9', avis:88, km:'2,5 km', lang:'FR', prix:12000, exp:'8 ans'},
+  {n:'Dr Samuel Nkoulou', s:'Cardiologue', photo:null, note:'4,6', avis:41, km:'3,8 km', lang:'FR · EN', prix:20000, exp:'15 ans'},
+  {n:'Dr Clarisse Etoa', s:'Gynécologue', photo:'https://randomuser.me/api/portraits/women/65.jpg', note:'4,7', avis:63, km:'4,1 km', lang:'FR', prix:18000, exp:'10 ans'},
+  {n:'Dr Hervé Tchoua', s:'Généraliste', photo:'https://randomuser.me/api/portraits/men/75.jpg', note:'4,5', avis:29, km:'5,0 km', lang:'FR · EN', prix:10000, exp:'6 ans'},
+  {n:'Dr Mireille Abena', s:'Dermatologue', photo:null, note:'4,8', avis:52, km:'6,3 km', lang:'FR', prix:15000, exp:'9 ans'},
+];
+const PER_PAGE = 3;
+
+// Ordre des écrans. « ou » est sauté en téléconsultation.
+const FLOW = ['qui','type','spec','ou','quand','resultats','infos','paiement','ok'];
+const NAMES = {qui:'Pour qui', type:'Type', spec:'Spécialité', ou:'Lieu', quand:'Créneau', resultats:'Médecins', infos:'Infos patient', paiement:'Paiement', ok:'Confirmé', profil:'Profil du médecin'};
+const QUESTIONS = ['qui','type','spec','ou','quand'];
+const state = {qui:null,type:null,spec:null,ou:null,day:null,period:'matin',hour:null,doc:null,page:0,connected:false};
+let current = 'qui', history = [];
+
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const fmt = n => n.toLocaleString('fr-FR').replace(/ /g,' ') + ' FCFA';
+const steps = () => FLOW.filter(s => !(s==='ou' && state.type==='Visio'));
+const specFiltered = () => state.spec && state.spec!=='Toutes spécialités';
+const visio = () => state.type==='Visio';
+
+// Photo du médecin, ou icône de profil s'il n'en a pas (ou si elle ne charge pas)
+function photo(d, size){
+  const ic = '<svg class="i"><use href="#user"/></svg>';
+  const img = d.photo ? `<img src="${d.photo}" alt="" onerror="this.parentNode.innerHTML='${ic.replace(/"/g,'&quot;')}'">` : ic;
+  return `<span class="ph" style="width:${size}px;height:${size}px">${img}</span>`;
+}
+
+function go(step, push=true){
+  if(push && step!==current) history.push(current);
+  const prev = $(`.view[data-step="${current}"]`);
+  prev.classList.remove('on'); prev.classList.add('out');
+  setTimeout(()=>prev.classList.remove('out'), 300);
+  current = step;
+  const v = $(`.view[data-step="${step}"]`);
+  v.scrollTop = 0; v.classList.add('on');
+  if(step==='resultats') renderResults();
+  if(step==='infos'||step==='ok'||step==='paiement') renderRecap();
+  if(step==='infos') $('#access').style.display = state.connected ? 'none' : '';
+  if(step==='profil') renderProfil();
+  updateProgress();
+}
+
+function updateProgress(){
+  const list = steps();
+  const qs = list.filter(s=>QUESTIONS.includes(s));
+  const idx = list.indexOf(current);
+  const isQ = qs.includes(current);
+  $('#progTxt').textContent = isQ ? `Question ${idx+1} sur ${qs.length}` : (current==='ok' ? 'Terminé' : current==='profil' ? 'Profil' : 'Réservation');
+  $('#progName').textContent = NAMES[current];
+  $('#progBar').style.width = (current==='profil' ? 100 : Math.round((idx+1)/list.length*100)) + '%';
+  $('#btnBack').disabled = history.length===0 || current==='ok';
+  $('#fab').classList.toggle('hide', !isQ);   // bouton « aller à l'app » seulement pendant les questions
+  $('#sideSteps').innerHTML = list.map((s,i)=>`<li class="${s===current?'on':''}" data-jump="${s}"><b>${i+1}</b>${NAMES[s]}</li>`).join('');
+}
+
+function next(){ const l = steps(); go(l[l.indexOf(current)+1]); }
+
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('on'), 2200); }
+
+document.addEventListener('click', e=>{
+  const c = e.target.closest('[data-k]');
+  if(c){
+    state[c.dataset.k] = c.dataset.l;
+    if(c.dataset.k==='type') state.type = c.dataset.v;
+    if(c.dataset.k==='spec') state.page = 0;
+    $$(`[data-k="${c.dataset.k}"]`).forEach(b=>b.classList.toggle('sel', b===c));
+    setTimeout(next, 180);
+    return;
+  }
+  const g = e.target.closest('[data-goto]');
+  if(g){
+    if(g.hasAttribute('data-quick')) Object.assign(state,{qui:'Pour moi',type:'Cabinet',spec:'Généraliste',ou:'Bastos, Yaoundé',day:'Demain',hour:'09:00',page:0});
+    go(g.dataset.goto); return;
+  }
+  const j = e.target.closest('[data-jump]');
+  if(j){ go(j.dataset.jump); return; }
+  const pay = e.target.closest('[data-pay]');
+  if(pay){ $$('[data-pay]').forEach(b=>b.classList.toggle('sel', b===pay)); }
+});
+
+$('#btnBack').onclick = ()=>{ if(history.length) go(history.pop(), false); };
+function reset(){ Object.assign(state,{qui:null,type:null,spec:null,ou:null,day:null,hour:null,doc:null,page:0}); history=[]; $$('.sel[data-k]').forEach(b=>b.classList.remove('sel')); go('qui', false); }
+$('#btnReset').onclick = reset;
+$('#btnAgain').onclick = reset;
+$('#fab').onclick = ()=>toast("→ Accueil de l'application (parcours passé)");
+$('#btnFacture').onclick = ()=>toast('Facture PDF téléchargée');
+$('#btnInfosNext').onclick = ()=>next();
+$('#btnLogin').onclick = ()=>{ toast('→ Connexion : numéro + code PIN'); };
+$('#swConnected').onchange = e=>{ state.connected = e.target.checked; if(current==='infos') $('#access').style.display = state.connected?'none':''; };
+
+// Saisie PIN / OTP : passe à la case suivante
+document.addEventListener('input', e=>{
+  if(e.target.closest('.pin') && e.target.value) { const n=e.target.nextElementSibling; if(n) n.focus(); }
+});
+
+// Spécialités
+function renderSpecs(filter=''){
+  const f = filter.trim().toLowerCase();
+  $('#specGrid').innerHTML = SPECS.filter(s=>!f || s.v.toLowerCase().includes(f)).map(s=>`
+    <button class="tile" data-k="spec" data-v="${s.v}" data-l="${s.v}">
+      <span class="ic" style="background:var(${s.c});color:var(${s.f})"><svg class="i"><use href="#${s.ic}"/></svg></span>${s.v}
+    </button>`).join('') || `<p class="sub" style="grid-column:1/-1">Aucune spécialité ne correspond.</p>`;
+}
+$('#specSearch').oninput = e=>renderSpecs(e.target.value);
+renderSpecs();
+
+// Villes
+$('#cities').innerHTML = CITIES.map(c=>`
+  <button class="choice" data-k="ou" data-v="${c}" data-l="${c}" style="padding:12px 14px">
+    <span class="ic" style="width:38px;height:38px;background:var(--bg);color:var(--ink2)"><svg class="i"><use href="#pin"/></svg></span>
+    <span><b style="font-size:14.5px">${c}</b></span><svg class="i chev"><use href="#chev"/></svg>
+  </button>`).join('');
+
+// Jours (14 prochains jours)
+const J = ['dim.','lun.','mar.','mer.','jeu.','ven.','sam.'];
+const today = new Date();
+$('#days').innerHTML = Array.from({length:14},(_,i)=>{
+  const d = new Date(today); d.setDate(d.getDate()+i);
+  const lbl = i===0?'Auj.':i===1?'Demain':J[d.getDay()];
+  const full = i===0?"Aujourd'hui":i===1?'Demain':`${J[d.getDay()]} ${d.getDate()}`;
+  return `<button class="day" data-day="${full}"><small>${lbl}</small><b>${d.getDate()}</b></button>`;
+}).join('');
+$('#days').onclick = e=>{ const b=e.target.closest('[data-day]'); if(!b) return; state.day=b.dataset.day; $$('[data-day]').forEach(x=>x.classList.toggle('sel',x===b)); checkSlot(); };
+
+function renderHours(){
+  const busy = ['09:30','14:00','18:30'];  // créneaux pris, pour l'exemple
+  $('#hours').innerHTML = HOURS[state.period].map(h=>`<button class="hour ${state.hour===h?'sel':''}" data-h="${h}" ${busy.includes(h)?'disabled style="opacity:.35;text-decoration:line-through"':''}>${h}</button>`).join('');
+}
+$('#periods').onclick = e=>{ const b=e.target.closest('[data-p]'); if(!b) return; state.period=b.dataset.p; state.hour=null; $$('[data-p]').forEach(x=>x.classList.toggle('sel',x===b)); renderHours(); checkSlot(); };
+$('#hours').onclick = e=>{ const b=e.target.closest('[data-h]'); if(!b||b.disabled) return; state.hour=b.dataset.h; renderHours(); checkSlot(); };
+function checkSlot(){ $('#btnFind').disabled = !(state.day && state.hour); }
+$('#btnFind').onclick = ()=>{ state.page=0; go('resultats'); };
+renderHours();
+
+// Résultats : 3 médecins par page, puis la carte « Diffuser ma demande »
+function renderResults(){
+  const chips = [
+    ['user', state.qui||'Pour moi', 'qui'],
+    [visio()?'video':'building', visio()?'Téléconsultation':'Au cabinet', 'type'],
+    ['stetho', state.spec||'Toutes spécialités', 'spec'],
+    ...(visio()?[]:[['pin', state.ou||'Yaoundé', 'ou']]),
+    ['cal', `${state.day||'Demain'} · ${state.hour||'09:00'}`, 'quand'],
+  ];
+  $('#summary').innerHTML = chips.map(([ic,t,s])=>`<button data-jump="${s}"><svg class="i"><use href="#${ic}"/></svg>${t}</button>`).join('');
+  const pages = Math.ceil(DOCS.length/PER_PAGE);
+  const list = DOCS.slice(state.page*PER_PAGE, state.page*PER_PAGE+PER_PAGE);
+  $('#resCount').textContent = DOCS.length;
+  $('#docs').innerHTML = list.map(d=>{
+    const i = DOCS.indexOf(d);
+    return `
+    <div class="doc">
+      <div class="doc-h">
+        ${photo(d,52)}
+        <div style="min-width:0">
+          <b>${d.n}</b>
+          ${specFiltered() ? '' : `<small>${d.s}</small>`}
+          <div class="doc-meta">
+            <span><svg class="i" style="color:var(--am)"><use href="#star"/></svg><b style="font-size:12px">${d.note}</b>&nbsp;(${d.avis})</span>
+            ${visio()?'<span><svg class="i"><use href="#video"/></svg>Vidéo</span>':`<span><svg class="i"><use href="#pin"/></svg>${d.km}</span>`}
+            <span><svg class="i"><use href="#lang"/></svg>${d.lang}</span>
+          </div>
+        </div>
+      </div>
+      <div class="doc-f">
+        <span><span class="price-lbl">Consultation :</span><span class="price">${fmt(d.prix)}</span></span>
+        <button class="btn-sm" data-doc="${i}">Réserver<svg class="i"><use href="#arrow"/></svg></button>
+      </div>
+    </div>`;}).join('');
+  $('#pager').innerHTML = pages<2 ? '' :
+    `<button data-pg="${state.page-1}" ${state.page===0?'disabled':''}><svg class="i" style="width:16px;height:16px"><use href="#back"/></svg></button>` +
+    Array.from({length:pages},(_,p)=>`<button data-pg="${p}" class="${p===state.page?'sel':''}">${p+1}</button>`).join('') +
+    `<button data-pg="${state.page+1}" ${state.page===pages-1?'disabled':''}><svg class="i" style="width:16px;height:16px"><use href="#chev"/></svg></button>`;
+}
+$('#docs').addEventListener('click', e=>{ const b=e.target.closest('[data-doc]'); if(!b) return; state.doc=DOCS[+b.dataset.doc]; go('infos'); });
+$('#pager').addEventListener('click', e=>{ const b=e.target.closest('[data-pg]'); if(!b||b.disabled) return; state.page=+b.dataset.pg; renderResults(); $('.view[data-step="resultats"]').scrollTop=0; });
+
+function renderRecap(){
+  const d = state.doc || DOCS[0];
+  // RDV physique : le lieu est donné par le médecin après acceptation
+  const lieu = visio() ? 'Téléconsultation en vidéo' : '<span class="lieu-wait">Lieu : précision à venir de la part du médecin</span>';
+  const html = `
+    <div class="doc-h">${photo(d,44)}
+      <div><b>${d.n}</b><small>${specFiltered()?state.spec:d.s}</small></div></div>
+    <div class="recap-row"><svg class="i"><use href="#cal"/></svg><b>${state.day||'Demain'} à ${state.hour||'09:00'}</b></div>
+    <div class="recap-row"><svg class="i"><use href="#${visio()?'video':'pin'}"/></svg>${lieu}</div>
+    <div class="recap-row"><svg class="i"><use href="#wallet"/></svg>Consultation : ${fmt(d.prix)}</div>`;
+  // Sur l'écran des infos : bouton « Voir le profil » aligné avec le nom et la spécialité
+  $('#recap').innerHTML = html.replace('</div></div>', `</div><button class="btn-sm prof-btn" data-goto="profil">Voir le profil<svg class="i"><use href="#arrow"/></svg></button></div>`);
+  $('#recapOk').innerHTML = html;
+  $('#payTotal').textContent = fmt(d.prix);
+  $('#btnPay').innerHTML = `<svg class="i"><use href="#lock"/></svg>Payer ${fmt(d.prix)}`;
+  // Pour un proche : champs vides ; pour moi : préremplis depuis le compte
+  const proche = state.qui==='Pour un proche';
+  ['#fNom','#fAge','#fSexe'].forEach(s=>{ const el=$(s); if(proche){ el.dataset.v ??= el.value; el.value=''; } else if(el.dataset.v){ el.value=el.dataset.v; } });
+}
+
+function renderProfil(){
+  const d = state.doc || DOCS[0];
+  $('#profHero').innerHTML = d.photo ? `<img src="${d.photo.replace('/portraits/','/portraits/')}" alt="" onerror="this.outerHTML='<svg class=&quot;i&quot;><use href=&quot;#user&quot;/></svg>'">` : '<svg class="i"><use href="#user"/></svg>';
+  $('#profNom').textContent = d.n;
+  $('#profSpec').textContent = d.s + ' · ' + d.lang;
+  const LIEUX = [['Clinique de la Cathédrale','Rue 1.750, Bastos, Yaoundé'],['Centre médical Le Bon Samaritain','Avenue Kennedy, Yaoundé'],['Polyclinique Etoa-Meki','Carrefour Etoa-Meki, Yaoundé']];
+  const [lieu, adr] = LIEUX[DOCS.indexOf(d) % LIEUX.length];
+  $('#profLieu').textContent = lieu; $('#profAdr').textContent = adr;
+  $('#profAvisTab').textContent = '(' + d.avis + ')';
+  setTab('bio');
+  $('#profNote').textContent = d.note; $('#profAvisTot').textContent = d.avis + ' avis';
+  $('#profKv').innerHTML = `<div><small>Note</small><b>${d.note} ★</b></div><div><small>Expérience</small><b>${d.exp}</b></div><div><small>Consultation</small><b>${fmt(d.prix).replace(' FCFA','')}</b></div>`;
+}
+
+function setTab(t){
+  $$('#profTabs [data-tab]').forEach(b=>b.classList.toggle('sel', b.dataset.tab===t));
+  $$('[data-panel]').forEach(p=>p.classList.toggle('on', p.dataset.panel===t));
+}
+$('#profTabs').onclick = e=>{ const b=e.target.closest('[data-tab]'); if(b) setTab(b.dataset.tab); };
+
+$('.view[data-step="qui"]').classList.add('on');
+updateProgress();
+</script>
+</body>
+</html>

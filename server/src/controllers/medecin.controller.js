@@ -58,7 +58,7 @@
 import { controlerPin, controlerTelephoneNouveauCompte, ErreurPin, identifiantsNouveauCompte } from "../services/pin.service.js";
 import { faireConfianceAppareilRequete } from "../services/appareilConfiance.service.js";
 import prisma from "../lib/prisma.js";
-import { prochainsCreneauxLibres } from "../services/agendaCreneau.service.js";
+import { creneauxLibresDansFenetre, prochainsCreneauxLibres } from "../services/agendaCreneau.service.js";
 import cloudinaryService, { construireUrl } from "../lib/cloudinaryService.js";
 import { verifierMedecinEnArrierePlan } from "../services/onmc.service.js";
 import { estMedecinActive, filtreMedecinsActives } from "../lib/activationMedecin.js";
@@ -254,6 +254,43 @@ async function avecProchainCreneau(req, medecins) {
     return tx === ty ? x._rang - y._rang : tx - ty;
   });
   return avec.map(({ _rang, ...m }) => m);
+}
+
+/**
+ * Option « créneau d'abord » de GET /medecins (parcours guidé : le patient
+ * choisit le jour et l'heure AVANT le médecin) :
+ *   ?creneau_date=AAAA-MM-JJ&creneau_de=HH:MM&creneau_a=HH:MM
+ * Ne garde que les médecins qui ont une case libre ce jour-là, commençant
+ * (heure du médecin) dans [creneau_de, creneau_a[, et ajoute à chaque fiche
+ * `creneau_propose` ({ creneau_id, debut, fin, … }) : c'est ce créneau que le
+ * patient réserve. Les médecins dont la prise de RDV en ligne est fermée sont
+ * écartés. Sans ces paramètres, la liste est inchangée.
+ * @returns {{ erreur?: string, actif: boolean, date?: string, de?: string, a?: string }}
+ */
+export function analyserParametresFenetreCreneau(query) {
+  const { creneau_date, creneau_de, creneau_a } = query;
+  if (!creneau_date && !creneau_de && !creneau_a) return { actif: false };
+  const DATE = /^\d{4}-\d{2}-\d{2}$/;
+  const HEURE = /^([01]\d|2[0-3]):[0-5]\d$/;
+  if (!DATE.test(creneau_date || "") || Number.isNaN(Date.parse(`${creneau_date}T00:00:00Z`))) {
+    return { actif: false, erreur: "creneau_date invalide (format AAAA-MM-JJ)." };
+  }
+  if (!HEURE.test(creneau_de || "") || !HEURE.test(creneau_a || "")) {
+    return { actif: false, erreur: "creneau_de et creneau_a sont requis au format HH:MM." };
+  }
+  if (creneau_a <= creneau_de) {
+    return { actif: false, erreur: "creneau_a doit être postérieur à creneau_de." };
+  }
+  return { actif: true, date: creneau_date, de: creneau_de, a: creneau_a };
+}
+
+async function avecCreneauDansFenetre(fenetre, medecins) {
+  if (!fenetre.actif) return medecins;
+  const reservables = medecins.filter((m) => m.droits?.prise_rdv_en_ligne !== false).map((m) => m.medecin_id);
+  const creneaux = await creneauxLibresDansFenetre(reservables, fenetre);
+  return medecins
+    .filter((m) => creneaux.has(m.medecin_id))
+    .map((m) => ({ ...m, creneau_propose: creneaux.get(m.medecin_id) }));
 }
 
 // Spécialité : entité réelle et réutilisable (table "specialite"),
@@ -708,6 +745,14 @@ export async function listerMedecins(req, res, next) {
       return res.status(400).json({ message: proximite.erreur });
     }
 
+    const fenetre = analyserParametresFenetreCreneau(req.query);
+    if (fenetre.erreur) {
+      return res.status(400).json({ message: fenetre.erreur });
+    }
+    // Fiches publiques -> option prochain créneau -> option créneau d'abord.
+    const finaliser = async (liste) =>
+      avecCreneauDansFenetre(fenetre, await avecProchainCreneau(req, await restituerMedecins(req, liste)));
+
     // Filtres "à plat" (colonnes de la table medecin) : les SEULS que
     // geo.rechercherParProximite sait traduire en SQL (égalité simple).
     const whereGeo = {};
@@ -797,7 +842,7 @@ export async function listerMedecins(req, res, next) {
         });
       }
 
-      return res.status(200).json({ medecins: await avecProchainCreneau(req, await restituerMedecins(req, resultat)) });
+      return res.status(200).json({ medecins: await finaliser(resultat) });
     }
 
     const medecins = await prisma.medecin.findMany({
@@ -814,7 +859,7 @@ export async function listerMedecins(req, res, next) {
     const medecinsGeo = await avecGeolocalisations(medecins);
 
     return res.status(200).json({
-      medecins: await avecProchainCreneau(req, await restituerMedecins(req, medecinsGeo.map(avecUrlsFichiersMedecin))),
+      medecins: await finaliser(medecinsGeo.map(avecUrlsFichiersMedecin)),
     });
   } catch (err) {
     next(err);

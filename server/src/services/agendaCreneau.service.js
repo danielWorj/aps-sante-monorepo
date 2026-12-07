@@ -491,3 +491,62 @@ export async function prochainsCreneauxLibres(medecinIds, { jours = 30, maintena
   }
   return resultat;
 }
+
+/**
+ * Parcours guidé « créneau d'abord » (site express, application mobile) :
+ * pour chaque médecin, la PREMIÈRE case réservable du jour `date` dont
+ * l'heure murale de début (dans le fuseau du médecin) tombe dans
+ * [de, a[. Les médecins sans case dans la fenêtre sont absents de la Map.
+ * Une requête pour les fuseaux, une pour les cases.
+ * @param {string[]} medecinIds
+ * @param {{ date: string, de: string, a: string, maintenant?: Date }} fenetre
+ *   date « AAAA-MM-JJ », de / a « HH:MM » (a exclu).
+ * @returns {Promise<Map<string, { creneau_id: string, debut: string, fin: string, date: Date, horaire: object }>>}
+ */
+export async function creneauxLibresDansFenetre(medecinIds, { date, de, a, maintenant = new Date() }) {
+  const resultat = new Map();
+  if (!medecinIds?.length) return resultat;
+
+  const enMinutes = (hhmm) => {
+    const [h, m] = String(hhmm).split(":").map(Number);
+    return h * 60 + m;
+  };
+  const min = enMinutes(de);
+  const max = enMinutes(a);
+
+  const fuseaux = new Map(
+    (await prisma.medecin.findMany({
+      where: { medecin_id: { in: medecinIds } },
+      select: { medecin_id: true, pays_exercice: { select: { fuseau_horaire: true } } },
+    })).map((m) => [m.medecin_id, fuseauOuDefaut(m.pays_exercice?.fuseau_horaire)])
+  );
+
+  const cases = await prisma.creneauAgenda.findMany({
+    where: {
+      medecin_id: { in: medecinIds },
+      statut: "disponible",
+      rdv_id: null,
+      date: new Date(`${date}T00:00:00.000Z`),
+    },
+    orderBy: [{ horaire: { heure_debut: "asc" } }],
+    select: {
+      creneau_id: true,
+      medecin_id: true,
+      date: true,
+      horaire: { select: { heure_debut: true, heure_fin: true } },
+    },
+  });
+
+  const instant = maintenant.getTime();
+  for (const c of cases) {
+    if (resultat.has(c.medecin_id)) continue;
+    // Heure murale de la case : stockée en TIME (UTC), comme dans instantDeCase.
+    const h = new Date(c.horaire.heure_debut);
+    const minutes = h.getUTCHours() * 60 + h.getUTCMinutes();
+    if (minutes < min || minutes >= max) continue;
+    const { debut: d, fin: f } = bornesCreneau(c, fuseaux.get(c.medecin_id) ?? fuseauOuDefaut(null));
+    if (d.getTime() <= instant) continue;
+    resultat.set(c.medecin_id, { ...c, debut: d.toISOString(), fin: f.toISOString() });
+  }
+  return resultat;
+}
