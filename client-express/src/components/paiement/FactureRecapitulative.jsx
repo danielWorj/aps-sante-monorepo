@@ -22,7 +22,7 @@ import { useEffect, useState, Fragment } from 'react';
 import { createPortal } from 'react-dom';
 import { obtenirFacture } from '../../services/paiementService';
 import { dateHeure, montantDevise } from '../../utils/fonds';
-import logoApsa from '../../assets/img/logoapsa.jpeg';
+import logoApsa from '../../assets/img/logo-aza-sante-embleme.svg';
 import './FactureRecapitulative.css';
 
 const formatPourcent = (taux) =>
@@ -66,7 +66,7 @@ function FactureCorps({ facture, compact = false, className = '' }) {
     >
       <header className="facture-head">
         <div className="facture-identite">
-          <img className="facture-logo" src={logoApsa} alt="Logo APSA" />
+          <img className="facture-logo" src={logoApsa} alt="Logo AZA SANTÉ" />
           <div>
             <div className="facture-marque">APSA</div>
             <div className="facture-sous-titre">{estDevis ? 'Aperçu de la facture' : 'Facture'}</div>

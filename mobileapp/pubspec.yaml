@@ -92,7 +92,9 @@ flutter:
   uses-material-design: true
 
   assets:
-    - assets/img/logoapsa.jpeg
+    - assets/img/logo_aza_sante.png
+    - assets/img/logo_aza_sante_blanc.png
+    - assets/img/logo_aza_sante_embleme.png
 
   # Polices de la refonte 2026 (new-mobile-ui.html) : Plus Jakarta Sans
   # pour toute l'interface, DM Mono pour les heures / références,

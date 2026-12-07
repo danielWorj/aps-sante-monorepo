@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import logoApsa from '../assets/img/logoapsa.jpeg';
+import logoApsa from '../assets/img/logo-aza-sante.svg';
 import { useAuth } from '../context/AuthContext';
 import { accueilParRole, aUnRole, ROLES_ESPACE } from '../utils/roles';
 import { useAnnoncesNonLues } from './annonces/annoncesVues';

@@ -89,11 +89,11 @@ class FacturePdfService {
     );
   }
 
-  /// Logo APSA (asset de l'app) ; null si le chargement échoue, la facture
+  /// Emblème AZA SANTE (asset de l'app) ; null si le chargement échoue, la facture
   /// est alors générée sans logo plutôt que de bloquer le téléchargement.
   static Future<pw.ImageProvider?> _chargerLogo() async {
     try {
-      final donnees = await rootBundle.load('assets/img/logoapsa.jpeg');
+      final donnees = await rootBundle.load('assets/img/logo_aza_sante_embleme.png');
       return pw.MemoryImage(donnees.buffer.asUint8List());
     } catch (_) {
       return null;

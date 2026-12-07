@@ -1887,29 +1887,28 @@ class ApsSheetHeader extends StatelessWidget {
   }
 }
 
-/// `.logo` — logo officiel APS Santé sur une tuile blanche arrondie.
+/// `.logo` — emblème AZA SANTE (charte du 7 décembre 2026), fond
+/// transparent, sans tuile ni contour : la charte interdit d'enfermer le
+/// logo dans un cadre ou une pastille.
 class ApsLogo extends StatelessWidget {
   const ApsLogo({super.key, this.size = 52});
   final double size;
 
-  /// Logo officiel de l'application (même fichier que le favicon web).
-  static const String asset = 'assets/img/logoapsa.jpeg';
+  /// Emblème seul (même dessin que le favicon web).
+  static const String asset = 'assets/img/logo_aza_sante_embleme.png';
+
+  /// Monogramme + nom, couleur (fonds clairs).
+  static const String assetHorizontal = 'assets/img/logo_aza_sante.png';
+
+  /// Monogramme + nom, blanc (réserve, fonds sombres uniquement).
+  static const String assetHorizontalBlanc = 'assets/img/logo_aza_sante_blanc.png';
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return SizedBox(
       width: size,
       height: size,
-      padding: EdgeInsets.all(size * 0.06),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(size / 4),
-        border: Border.all(color: AppColors.line),
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(size / 5),
-        child: Image.asset(asset, fit: BoxFit.contain),
-      ),
+      child: Image.asset(asset, fit: BoxFit.contain, semanticLabel: 'AZA SANTE'),
     );
   }
 }

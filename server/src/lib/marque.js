@@ -3,7 +3,7 @@
 // Nom de la marque et raison sociale utilisés dans les messages envoyés par
 // le serveur (e-mails, SMS, notifications, libellés de paiement, réponses
 // d'API). Source unique, variables d'environnement (.env racine) :
-//   NOM_MARQUE      (défaut « ApSa »)
+//   NOM_MARQUE      (défaut « AZA SANTE »)
 //   RAISON_SOCIALE  (défaut « AZA PROXI SANTÉ ASSURANCES »)
 // Les mêmes variables alimentent le web, le back-office (VITE_NOM_MARQUE,
 // VITE_RAISON_SOCIALE via docker-compose.yaml) et le mobile
@@ -15,7 +15,7 @@ import "dotenv/config";
 
 const lire = (valeur, defaut) => (typeof valeur === "string" && valeur.trim() ? valeur.trim() : defaut);
 
-export const NOM_MARQUE = lire(process.env.NOM_MARQUE, "ApSa");
+export const NOM_MARQUE = lire(process.env.NOM_MARQUE, "AZA SANTE");
 
 export const RAISON_SOCIALE = lire(process.env.RAISON_SOCIALE, "AZA PROXI SANTÉ ASSURANCES");
 
@@ -24,7 +24,7 @@ export const RAISON_SOCIALE = lire(process.env.RAISON_SOCIALE, "AZA PROXI SANTÉ
  * libellés des agrégateurs qui les refusent (descriptions CamPay).
  */
 export const NOM_MARQUE_ASCII =
-  NOM_MARQUE.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\x20-\x7E]/g, "").trim() || "ApSa";
+  NOM_MARQUE.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\x20-\x7E]/g, "").trim() || "AZA SANTE";
 
 /** « d'ApSa » devant une voyelle ou un h, « de … » sinon. */
 export const DE_MARQUE = /^[aeiouyhàâäéèêëîïôöùûüœæ]/i.test(NOM_MARQUE) ? `d'${NOM_MARQUE}` : `de ${NOM_MARQUE}`;

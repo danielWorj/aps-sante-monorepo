@@ -8,7 +8,7 @@ const echapperHtml = (s) =>
 export default defineConfig(({ mode }) => {
   // Même valeur et même défaut que src/lib/marque.js (NOM_MARQUE).
   const env = loadEnv(mode, process.cwd(), 'VITE_')
-  const nomMarque = (env.VITE_NOM_MARQUE || '').trim() || 'ApSa'
+  const nomMarque = (env.VITE_NOM_MARQUE || '').trim() || 'AZA SANTE'
 
   return {
     plugins: [

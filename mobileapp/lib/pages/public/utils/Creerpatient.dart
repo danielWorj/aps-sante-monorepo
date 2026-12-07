@@ -734,7 +734,7 @@ class CreationConfirmationPage extends StatelessWidget {
             ),
             const SizedBox(height: 18),
             const Text(
-              'Bienvenue sur APS 🎉',
+              'Bienvenue sur AZA SANTÉ 🎉',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 19,

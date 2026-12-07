@@ -2,7 +2,7 @@
 //
 // Nom de la marque et raison sociale affichés dans le back-office.
 // Source unique : variables d'environnement lues au build par Vite
-//   VITE_NOM_MARQUE      (défaut « ApSa »)
+//   VITE_NOM_MARQUE      (défaut « AZA SANTE »)
 //   VITE_RAISON_SOCIALE  (défaut « AZA PROXI SANTÉ ASSURANCES »)
 // En production, docker-compose.yaml les alimente à partir de NOM_MARQUE et
 // RAISON_SOCIALE du .env racine (mêmes valeurs que le serveur et le mobile).
@@ -10,7 +10,7 @@
 
 const lire = (valeur, defaut) => (typeof valeur === 'string' && valeur.trim() ? valeur.trim() : defaut);
 
-export const NOM_MARQUE = lire(import.meta.env.VITE_NOM_MARQUE, 'ApSa');
+export const NOM_MARQUE = lire(import.meta.env.VITE_NOM_MARQUE, 'AZA SANTE');
 
 export const RAISON_SOCIALE = lire(import.meta.env.VITE_RAISON_SOCIALE, 'AZA PROXI SANTÉ ASSURANCES');
 

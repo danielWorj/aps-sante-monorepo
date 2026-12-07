@@ -369,10 +369,13 @@ class _CarteChoix extends StatelessWidget {
 
 /// Tuile de grille (spécialité, examen).
 class _Tuile extends StatelessWidget {
-  const _Tuile({required this.icone, required this.teinte, required this.libelle, required this.selectionne, required this.onTap});
+  const _Tuile({required this.icone, required this.teinte, required this.libelle, required this.selectionne, required this.onTap, this.sousLibelle});
   final IconData icone;
   final _Teinte teinte;
   final String libelle;
+
+  /// Ligne discrète sous le libellé (ex. « (12) » médecins).
+  final String? sousLibelle;
   final bool selectionne;
   final VoidCallback onTap;
 
@@ -395,6 +398,10 @@ class _Tuile extends StatelessWidget {
             const SizedBox(height: 7),
             Text(libelle, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis,
                 style: const TextStyle(fontFamily: AppTextStyles.fontDisplay, fontSize: 12, height: 1.2, fontWeight: FontWeight.w700, color: AppColors.ink)),
+            if (sousLibelle != null) ...[
+              const SizedBox(height: 2),
+              Text(sousLibelle!, style: const TextStyle(fontFamily: AppTextStyles.fontSans, fontSize: 11, fontWeight: FontWeight.w500, color: AppColors.inkSoft)),
+            ],
           ]),
         ),
       ),
@@ -963,7 +970,8 @@ class _QuestionSpecialiteState extends ConsumerState<_QuestionSpecialite> {
   @override
   void initState() {
     super.initState();
-    ref.read(medecinRepositoryProvider).listerSpecialites().then((l) {
+    // Nombre de médecins activés par spécialité (pays détecté), 0 compris.
+    ref.read(medecinRepositoryProvider).listerSpecialites(avecNombreMedecins: true, paysId: _paysCourant(ref)).then((l) {
       if (mounted) setState(() => _specialites = l);
     }).catchError((_) {
       if (mounted) setState(() => _specialites = const []);
@@ -1000,6 +1008,13 @@ class _QuestionSpecialiteState extends ConsumerState<_QuestionSpecialite> {
       const Text('Choisissez une spécialité, ou tapez son nom.', style: _tSous),
       const SizedBox(height: 14),
       _ChampRecherche(indice: 'Ex. : pédiatre, dentiste, cardiologue…', onChanged: (v) => setState(() => _filtre = v)),
+      // Au-dessus de la grille : toutes les spécialités confondues.
+      _ToutesSpecialites(
+        total: _specialites?.fold<int>(0, (n, s) => n + (s.nombreMedecins ?? 0)),
+        selectionne: widget.r.spec != null && widget.r.spec!.id == null,
+        onTap: () => widget.onChoix(const _Choix(null, 'Toutes spécialités')),
+      ),
+      const SizedBox(height: 10),
       if (_specialites == null)
         const Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator()))
       else if (affichees.isEmpty)
@@ -1011,22 +1026,54 @@ class _QuestionSpecialiteState extends ConsumerState<_QuestionSpecialite> {
           physics: const NeverScrollableScrollPhysics(),
           mainAxisSpacing: 8,
           crossAxisSpacing: 8,
-          childAspectRatio: 0.98,
+          childAspectRatio: 0.86,
           children: [
             for (final s in affichees)
               Builder(builder: (_) {
                 final (ic, t) = _iconeSpecialite(s.nom);
-                return _Tuile(icone: ic, teinte: t, libelle: s.nom, selectionne: widget.r.spec?.id == s.specialiteId, onTap: () => widget.onChoix(_Choix(s.specialiteId, s.nom)));
+                return _Tuile(icone: ic, teinte: t, libelle: s.nom, sousLibelle: '(${s.nombreMedecins ?? 0})', selectionne: widget.r.spec?.id == s.specialiteId, onTap: () => widget.onChoix(_Choix(s.specialiteId, s.nom)));
               }),
           ],
         ),
-      const SizedBox(height: 8),
-      TextButton(
-        onPressed: () => widget.onChoix(const _Choix(null, 'Toutes spécialités')),
-        child: Text(widget.rdv ? 'Je ne sais pas, voir tous les médecins' : 'Toutes les spécialités',
-            style: const TextStyle(fontFamily: AppTextStyles.fontDisplay, fontWeight: FontWeight.w700, color: AppColors.b7)),
-      ),
     ]);
+  }
+}
+
+/// Choix « Toutes les spécialités », placé au-dessus de la grille, avec le
+/// nombre total de médecins activés entre parenthèses.
+class _ToutesSpecialites extends StatelessWidget {
+  const _ToutesSpecialites({required this.total, required this.selectionne, required this.onTap});
+  final int? total;
+  final bool selectionne;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: selectionne ? AppColors.b0 : AppColors.surface,
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: selectionne ? AppColors.b7 : AppColors.line, width: selectionne ? 1.6 : 1),
+          ),
+          child: Row(children: [
+            const Text('Toutes les spécialités',
+                style: TextStyle(fontFamily: AppTextStyles.fontDisplay, fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.ink)),
+            if (total != null) ...[
+              const SizedBox(width: 6),
+              Text('($total)', style: const TextStyle(fontFamily: AppTextStyles.fontSans, fontSize: 12.5, fontWeight: FontWeight.w500, color: AppColors.inkSoft)),
+            ],
+            const Spacer(),
+            const Icon(Icons.chevron_right_rounded, color: AppColors.inkSoft),
+          ]),
+        ),
+      ),
+    );
   }
 }
 

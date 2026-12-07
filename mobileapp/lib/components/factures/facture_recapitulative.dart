@@ -32,6 +32,7 @@ import '../../utils/facture_format.dart';
 import '../../utils/fonds.dart';
 import '../style/colors.dart';
 import '../style/text_styles.dart';
+import '../ui/aps_ui.dart' show ApsLogo;
 import '../../utils/marque.dart';
 
 /// Signature du téléchargement, injectable pour les tests (par défaut :
@@ -144,7 +145,7 @@ class _FactureRecapitulativeState extends State<FactureRecapitulative> {
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Image.asset(
-                      'assets/img/logoapsa.jpeg',
+                      ApsLogo.asset,
                       fit: BoxFit.contain,
                     ),
                   ),

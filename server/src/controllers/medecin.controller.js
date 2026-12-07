@@ -1473,11 +1473,16 @@ export async function supprimerMedecin(req, res, next) {
 
 /**
  * GET /api/specialites
- * PUBLIQUE. Filtre optionnel : ?recherche=... (sur le nom).
+ * PUBLIQUE. Filtres optionnels :
+ *   ?recherche=...          (sur le nom) ;
+ *   ?avec_nombre_medecins=1 ajoute `nombre_medecins` à chaque spécialité :
+ *                           médecins ACTIVÉS uniquement (lib/activationMedecin.js),
+ *                           0 compris (la spécialité reste listée) ;
+ *   ?pays_id=...            restreint ce décompte au pays d'exercice.
  */
 export async function listerSpecialites(req, res, next) {
   try {
-    const { recherche } = req.query;
+    const { recherche, avec_nombre_medecins, pays_id } = req.query;
 
     const where = {};
     if (recherche) where.nom = { contains: recherche, mode: "insensitive" };
@@ -1486,6 +1491,23 @@ export async function listerSpecialites(req, res, next) {
       where,
       orderBy: { nom: "asc" },
     });
+
+    if (versBooleen(avec_nombre_medecins)) {
+      const whereMedecins = { AND: [filtreMedecinsActives()] };
+      // Identifiant mal formé : ignoré (un UUID invalide ferait échouer Prisma).
+      if (typeof pays_id === "string" && /^[0-9a-f-]{36}$/i.test(pays_id.trim())) {
+        whereMedecins.pays_exercice_id = pays_id.trim();
+      }
+      const comptes = await prisma.medecin.groupBy({
+        by: ["specialite_id"],
+        where: whereMedecins,
+        _count: { _all: true },
+      });
+      const parSpecialite = new Map(comptes.map((c) => [c.specialite_id, c._count._all]));
+      return res.status(200).json({
+        specialites: specialites.map((s) => ({ ...s, nombre_medecins: parSpecialite.get(s.specialite_id) ?? 0 })),
+      });
+    }
 
     return res.status(200).json({ specialites });
   } catch (err) {

@@ -39,7 +39,7 @@ export default function OnboardingAccueil() {
       <div className="container-aps onboarding-container">
         <div className="onboarding-intro">
           <OnboardingLogo taille="grand" />
-          <span className="eyebrow">Bienvenue sur {NOM_MARQUE}</span>
+          <span className="eyebrow">Bienvenue sur {NOM_MARQUE}, l&apos;application pluridisciplinaire de santé et d&apos;assurance</span>
           <p className="onboarding-description">
             Trouvez en un clic un professionnel (médecin, assurance, pharmacien, ...)
           </p>

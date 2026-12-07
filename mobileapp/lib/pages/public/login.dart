@@ -282,7 +282,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ),
                   ),
                   const SizedBox(height: 14),
-                  const Align(alignment: Alignment.centerLeft, child: ApsLogo(size: 72)),
+                  const Center(child: ApsLogo(size: 72)),
                   const SizedBox(height: 20),
                   Text('Bon retour\nparmi nous.', style: AppTextStyles.xl),
                   const SizedBox(height: 8),

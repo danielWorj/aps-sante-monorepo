@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import logoApsa from '../assets/img/logoapsa.jpeg';
+import logoApsa from '../assets/img/logo-aza-sante-complet.svg';
 import '../assets/styles/footer-2026.css';
 import { useTelechargementApk } from '../hooks/useTelechargementApk';
 import { useToast } from './feedback';

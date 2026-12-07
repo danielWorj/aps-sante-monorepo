@@ -11,8 +11,8 @@
 const String _nomMarqueDefini = String.fromEnvironment('NOM_MARQUE');
 const String _raisonSocialeDefinie = String.fromEnvironment('RAISON_SOCIALE');
 
-/// Nom de la marque (défaut « ApSa »).
-const String nomMarque = _nomMarqueDefini == '' ? 'ApSa' : _nomMarqueDefini;
+/// Nom de la marque (défaut « AZA SANTE »).
+const String nomMarque = _nomMarqueDefini == '' ? 'AZA SANTE' : _nomMarqueDefini;
 
 /// Raison sociale de la société (défaut « AZA PROXI SANTÉ ASSURANCES »).
 const String raisonSociale =

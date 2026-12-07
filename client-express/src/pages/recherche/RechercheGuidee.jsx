@@ -350,14 +350,22 @@ function QuestionMode({ rep, repondre }) {
   );
 }
 
-function QuestionSpecialite({ rep, repondre, parcours }) {
+function QuestionSpecialite({ rep, repondre }) {
+  const { paysId } = usePays();
   const [specialites, setSpecialites] = useState(null);
   const [filtre, setFiltre] = useState('');
   useEffect(() => {
     let annule = false;
-    listerSpecialites().then((l) => { if (!annule) setSpecialites(l || []); }).catch(() => { if (!annule) setSpecialites([]); });
+    // Nombre de médecins activés par spécialité (pays détecté), 0 compris.
+    listerSpecialites(undefined, { avecNombreMedecins: true, paysId })
+      .then((l) => { if (!annule) setSpecialites(l || []); })
+      .catch(() => { if (!annule) setSpecialites([]); });
     return () => { annule = true; };
-  }, []);
+  }, [paysId]);
+  const total = useMemo(
+    () => (specialites || []).reduce((n, s) => n + (Number(s.nombre_medecins) || 0), 0),
+    [specialites],
+  );
 
   // Sans saisie : les 9 spécialités courantes d'abord ; avec saisie : toutes celles qui correspondent.
   const affichees = useMemo(() => {
@@ -378,6 +386,12 @@ function QuestionSpecialite({ rep, repondre, parcours }) {
       <h1 className="rg-q">Quel médecin cherchez-vous ?</h1>
       <p className="rg-sub">Choisissez une spécialité, ou tapez son nom.</p>
       <label className="rg-search"><i className="fa-solid fa-magnifying-glass" /><input placeholder="Ex. : pédiatre, dentiste, cardiologue…" value={filtre} onChange={(e) => setFiltre(e.target.value)} /></label>
+      {/* Au-dessus de la grille : toutes les spécialités confondues. */}
+      <button type="button" className={`rg-tous ${rep.spec && rep.spec.id === null ? 'is-sel' : ''}`} onClick={() => repondre({ spec: { id: null, nom: 'Toutes spécialités' } })}>
+        <span>Toutes les spécialités</span>
+        {specialites !== null && <span className="rg-nb">({total})</span>}
+        <i className="fa-solid fa-chevron-right" />
+      </button>
       {specialites === null ? <p className="rg-muted">Chargement des spécialités…</p> : (
         <div className="rg-grid3">
           {affichees.map((s) => {
@@ -386,15 +400,13 @@ function QuestionSpecialite({ rep, repondre, parcours }) {
               <button type="button" key={s.specialite_id} className={`rg-tile ${rep.spec?.id === s.specialite_id ? 'is-sel' : ''}`}
                 onClick={() => repondre({ spec: { id: s.specialite_id, nom: s.nom } })}>
                 <span className={`rg-ic rg-t-${teinte}`}><i className={`fa-solid ${icone}`} /></span>{s.nom}
+                <span className="rg-nb">({Number(s.nombre_medecins) || 0})</span>
               </button>
             );
           })}
           {!affichees.length && <p className="rg-muted" style={{ gridColumn: '1 / -1' }}>Aucune spécialité ne correspond.</p>}
         </div>
       )}
-      <button type="button" className="rg-link" style={{ marginTop: 6 }} onClick={() => repondre({ spec: { id: null, nom: 'Toutes spécialités' } })}>
-        {parcours === 'rdv' ? 'Je ne sais pas, voir tous les médecins' : 'Toutes les spécialités'}
-      </button>
     </>
   );
 }

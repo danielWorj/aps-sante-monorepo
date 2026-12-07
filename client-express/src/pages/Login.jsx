@@ -2,9 +2,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import FormulaireConnexion from '../components/auth/FormulaireConnexion';
 
 import med7 from '../assets/img/med7.jpg';
-import logoApsa from '../assets/img/logoapsa.jpeg';
 import { cheminRetour, destinationApresConnexion } from '../utils/apresConnexion';
-import { NOM_MARQUE, RAISON_SOCIALE } from '../lib/marque';
 
 // Connexion par numéro + code PIN (par défaut). La connexion par e-mail
 // reste possible via un lien discret (anciens comptes). Toute la logique
@@ -31,9 +29,6 @@ export default function Login() {
           {/* ============================ FORMULAIRE ============================ */}
           <div className="connexion26-form">
             <div className="connexion26-form-int">
-              <Link to="/home" className="connexion26-logo" aria-label={`${NOM_MARQUE} — accueil`}>
-                <img src={logoApsa} alt={`${NOM_MARQUE} — ${RAISON_SOCIALE}`} />
-              </Link>
               <h1 className="connexion26-titre">Bon retour parmi nous</h1>
               <p className="aps-t-s connexion26-sous-titre">
                 Connectez-vous avec votre numéro de téléphone et votre code PIN.

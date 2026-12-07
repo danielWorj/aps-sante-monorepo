@@ -12,7 +12,7 @@ import { Link, isRouteErrorResponse, useLocation, useNavigate, useRouteError } f
 import { useAuth } from '../context/AuthContext';
 import { accueilParRole } from '../utils/roles';
 import { NOM_MARQUE } from '../lib/marque';
-import logoApsa from '../assets/img/logoapsa.jpeg';
+import logoApsa from '../assets/img/logo-aza-sante.svg';
 import './PageErreur.css';
 
 const CONTENUS = {

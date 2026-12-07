@@ -1,14 +1,13 @@
 import { Link } from 'react-router-dom';
-import logoApsa from '../assets/img/logoapsa.jpeg';
+import logoApsa from '../assets/img/logo-aza-sante-complet.svg';
 import '../assets/styles/footer-2026.css';
 import { useTelechargementApk } from '../hooks/useTelechargementApk';
 import { useToast } from './feedback';
 import ApkPreteModal from './apk/ApkPreteModal';
 import BadgesStores from './apk/BadgesStores';
-import mobileApp from '../assets/img/mobileapp.png';
 import { NOM_MARQUE, RAISON_SOCIALE } from '../lib/marque';
 
-// Pied de page public. Colonne de gauche : l'application (aperçu + badges) ;
+// Pied de page public. Colonne de gauche : logo (avec slogan), accroche et badges ;
 // le badge Android télécharge l'APK active publiée depuis le back-office.
 export default function Footer() {
   const apk = useTelechargementApk();
@@ -29,9 +28,6 @@ export default function Footer() {
               <img src={logoApsa} alt={`${NOM_MARQUE} — ${RAISON_SOCIALE}`} />
             </Link>
             <p className="aps-footer-app-titre">Prolongez votre expérience sur mobile</p>
-            <div className="aps-footer-app-visuel" aria-hidden="true">
-              <img src={mobileApp} alt="" />
-            </div>
             <BadgesStores apk={apk} onAndroid={telecharger} className="is-sm" />
             <ApkPreteModal apk={apk} />
           </div>

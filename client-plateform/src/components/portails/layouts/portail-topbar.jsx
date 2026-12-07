@@ -7,7 +7,7 @@
 // qui donne accès à toutes les rubriques et aux actions du compte.
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import logoApsa from "../../../assets/img/logoapsa.jpeg";
+import logoApsa from "../../../assets/img/logo-aza-sante.svg";
 import { useAuth } from "../../../context/AuthContext";
 import NotificationsBell from "../components/notifications-bell";
 import { NOM_MARQUE, RAISON_SOCIALE } from '../../../lib/marque';

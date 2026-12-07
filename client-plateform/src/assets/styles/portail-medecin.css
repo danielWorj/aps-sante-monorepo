@@ -1019,7 +1019,7 @@ RESPONSIVE
   display:flex; align-items:center; justify-content:space-between;
   height:72px; padding:0 1rem 0 1.2rem; border-bottom:1px solid var(--line); flex:none;
 }
-.portail-tiroir-logo{ height:50px; width:auto; }
+.portail-tiroir-logo{ height:32px; width:auto; }
 .portail-tiroir-fermer{
   width:38px; height:38px; border-radius:10px; border:1px solid var(--line);
   background:var(--surface); color:var(--ink-soft); display:grid; place-items:center;

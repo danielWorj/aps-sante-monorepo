@@ -49,6 +49,16 @@ class OnboardingAccueilPage extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             mainAxisSize: MainAxisSize.min,
                             children: [
+                              Text(
+                                'Bienvenue sur $nomMarque, l’application pluridisciplinaire de santé et d’assurance',
+                                style: AppTextStyles.small.copyWith(
+                                  fontSize: 13,
+                                  height: 1.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.mint,
+                                ),
+                              ),
+                              const SizedBox(height: 12),
                               Text.rich(
                                 TextSpan(
                                   children: [
@@ -172,18 +182,9 @@ class _EnTete extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        const ApsLogo(size: 40),
-        const SizedBox(width: 10),
-        const Text(
-          nomMarque,
-          style: TextStyle(
-            fontFamily: AppTextStyles.fontSans,
-            color: Colors.white,
-            fontSize: 16,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.3,
-          ),
-        ),
+        // Fond sombre : version en réserve (blanche) du logo, comme le
+        // demande la charte AZA SANTE.
+        Image.asset(ApsLogo.assetHorizontalBlanc, height: 30, semanticLabel: nomMarque),
         const Spacer(),
         GestureDetector(
           onTap: onPasser,

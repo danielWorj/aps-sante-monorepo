@@ -251,8 +251,8 @@ table{max-width:100%; display:block; overflow-x:auto;}
   display:flex; align-items:center; justify-content:center;
   font-size:.95rem;
 }
-.aps-logo .aps-logo-img{ /* logo image dans la barre */
-  height:56px;
+.aps-logo .aps-logo-img{ /* logo image dans la barre (horizontal nu, ratio 5,4) */
+  height:38px;
   width:auto;
   max-width:100%;
   object-fit:contain;
@@ -1561,7 +1561,7 @@ table{max-width:100%; display:block; overflow-x:auto;}
   .navbar-inner{height:64px; min-height:64px;}
   .aps-logo{font-size:1.1rem;}
   .aps-logo .mark{width:32px; height:32px;}
-  .aps-logo .aps-logo-img{height:40px;}
+  .aps-logo .aps-logo-img{height:30px;}
   h1{font-size:1.9rem;}
   h2{font-size:1.55rem;}
   .search-card{padding:1.3rem;}

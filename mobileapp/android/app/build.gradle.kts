@@ -43,7 +43,7 @@ val dartDefines: Map<String, String> = (project.findProperty("dart-defines") as 
     }
     ?.toMap()
     ?: emptyMap()
-val nomMarque: String = dartDefines["NOM_MARQUE"]?.trim()?.takeIf { it.isNotEmpty() } ?: "ApSa"
+val nomMarque: String = dartDefines["NOM_MARQUE"]?.trim()?.takeIf { it.isNotEmpty() } ?: "AZA SANTE"
 
 android {
     namespace = "com.apssante.app"

@@ -68,6 +68,6 @@
 
 /* Logo (image) et protections contre les styles génériques */
 .aps-footer-logo{ display:inline-block; }
-.aps-footer-logo img{ height:76px; width:auto; display:block; border-radius:10px; }
+.aps-footer-logo img{ width:300px; max-width:100%; height:auto; display:block; }
 .aps-footer ul{ list-style:none; padding-left:0; }
 .aps-footer .footer-links li{ margin:0; }

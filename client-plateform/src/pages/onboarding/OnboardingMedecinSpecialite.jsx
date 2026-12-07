@@ -41,7 +41,8 @@ export default function OnboardingMedecinSpecialite() {
     let annule = false;
     setChargement(true);
     setErreur(null);
-    listerSpecialites()
+    // Nombre de médecins activés par spécialité dans le pays choisi (0 compris).
+    listerSpecialites(undefined, { avecNombreMedecins: true, paysId })
       .then((donnees) => {
         if (!annule) setSpecialites(donnees || []);
       })
@@ -54,7 +55,15 @@ export default function OnboardingMedecinSpecialite() {
     return () => {
       annule = true;
     };
-  }, []);
+  }, [paysId]);
+
+  const totalMedecins = specialites.reduce((n, s) => n + (Number(s.nombre_medecins) || 0), 0);
+
+  // « Toutes les spécialités » : liste des médecins de la ville, sans filtre.
+  function voirToutesSpecialites() {
+    const params = new URLSearchParams({ pays_exercice_id: paysId, ville_exercice_id: villeId });
+    navigate(`/medecin?${params.toString()}`);
+  }
 
   // Un clic sur une spécialité ouvre directement la liste des médecins.
   function choisirSpecialite(specialiteId) {
@@ -112,6 +121,14 @@ export default function OnboardingMedecinSpecialite() {
         )}
 
         {!chargement && !erreur && specialites.length > 0 && (
+          <button type="button" className="onboarding-toutes-specialites" onClick={voirToutesSpecialites}>
+            <span>Toutes les spécialités</span>
+            <span className="onboarding-nb-medecins">({totalMedecins})</span>
+            <i className="fa-solid fa-chevron-right" />
+          </button>
+        )}
+
+        {!chargement && !erreur && specialites.length > 0 && (
           <div className="service-type-grid onboarding-specialite-grid">
             {specialites.map((s) => (
               <button
@@ -124,6 +141,7 @@ export default function OnboardingMedecinSpecialite() {
                 <span className="opt-card">
                   <i className="fa-solid fa-stethoscope" />
                   {s.nom}
+                  <span className="onboarding-nb-medecins">({Number(s.nombre_medecins) || 0})</span>
                 </span>
               </button>
             ))}

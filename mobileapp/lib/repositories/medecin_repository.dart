@@ -421,12 +421,21 @@ class MedecinRepository {
 
   /// GET /specialites
   /// Publique. Filtre optionnel [recherche] (sur le nom).
-  Future<List<Specialite>> listerSpecialites({String? recherche}) async {
+  /// [avecNombreMedecins] : ajoute le nombre de médecins activés par
+  /// spécialité (0 compris), restreint au pays d'exercice [paysId] s'il est fourni.
+  Future<List<Specialite>> listerSpecialites({
+    String? recherche,
+    bool avecNombreMedecins = false,
+    String? paysId,
+  }) async {
+    final query = <String, String>{
+      if (recherche != null && recherche.trim().isNotEmpty) 'recherche': recherche,
+      if (avecNombreMedecins) 'avec_nombre_medecins': '1',
+      if (avecNombreMedecins && paysId != null && paysId.isNotEmpty) 'pays_id': paysId,
+    };
     final donnees = await _get(
       ApiRealEndpoints.specialites,
-      query: (recherche != null && recherche.trim().isNotEmpty)
-          ? {'recherche': recherche}
-          : null,
+      query: query.isEmpty ? null : query,
     );
     final liste = (donnees is Map && donnees['specialites'] is List)
         ? donnees['specialites'] as List<dynamic>

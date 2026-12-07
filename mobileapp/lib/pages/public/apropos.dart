@@ -685,29 +685,8 @@ class _Footer extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 18),
       child: Column(
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              ClipRRect(
-                borderRadius: AppRadius.mdRadius,
-                child: Image.asset('assets/img/logoapsa.jpeg', height: 44),
-              ),
-              const SizedBox(width: 10),
-              Container(
-                width: 30,
-                height: 30,
-                decoration: BoxDecoration(
-                  color: AppColors.primaryLight,
-                  borderRadius: AppRadius.mdRadius,
-                ),
-                child: const Icon(Icons.local_hospital_rounded, color: AppColors.primary, size: 18),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                nomMarque,
-                style: AppTextStyles.h3.copyWith(fontSize: 16, color: AppColors.primaryDark),
-              ),
-            ],
+          Center(
+            child: Image.asset(ApsLogo.assetHorizontal, height: 36, semanticLabel: nomMarque),
           ),
           const SizedBox(height: 10),
           Center(

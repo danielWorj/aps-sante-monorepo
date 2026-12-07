@@ -145,10 +145,15 @@ class Specialite {
   final String nom;
   final String? description;
 
+  /// Médecins activés de cette spécialité (GET /specialites?avec_nombre_medecins=1) ;
+  /// null quand l'API ne l'a pas calculé.
+  final int? nombreMedecins;
+
   const Specialite({
     required this.specialiteId,
     required this.nom,
     this.description,
+    this.nombreMedecins,
   });
 
   factory Specialite.fromJson(Map<String, dynamic> json) {
@@ -156,6 +161,7 @@ class Specialite {
       specialiteId: _lireStr(json, 'specialite_id'),
       nom: _lireStr(json, 'nom'),
       description: _lire<String>(json, 'description'),
+      nombreMedecins: _lire<num>(json, 'nombre_medecins')?.toInt(),
     );
   }
 
