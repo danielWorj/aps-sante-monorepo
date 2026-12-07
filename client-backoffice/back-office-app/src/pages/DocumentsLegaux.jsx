@@ -8,7 +8,7 @@
 // modifiable : les comptes inscrits l'ont acceptée telle quelle. Pour
 // corriger le texte, on crée une nouvelle version, pré-remplie avec la
 // dernière.
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useConfirmation, useToast } from '../components/feedback';
 import EditeurDocumentLegal from '../components/EditeurDocumentLegal';
 import './../assets/style/Referentiel.css';
@@ -16,6 +16,7 @@ import './../assets/style/documentsLegaux.css';
 import {
   creerBrouillon,
   enregistrerBrouillon,
+  importerFichier,
   listerAcceptations,
   listerVersions,
   obtenirVersion,
@@ -64,6 +65,11 @@ export default function DocumentsLegaux() {
   const [modifie, setModifie] = useState(false);
   const [envoi, setEnvoi] = useState(false);
   const [apercu, setApercu] = useState(false);
+  // Import d'un PDF / Word : avertissements de la conversion, et révision
+  // de l'éditeur (TipTap ne relit son contenu qu'au montage).
+  const [importEnCours, setImportEnCours] = useState(false);
+  const [avertissementsImport, setAvertissementsImport] = useState([]);
+  const [revisionEditeur, setRevisionEditeur] = useState(0);
 
   const infoType = TYPES.find((t) => t.cle === type);
   const brouillonExistant = versions?.find((v) => v.statut === 'brouillon');
@@ -85,6 +91,7 @@ export default function DocumentsLegaux() {
         : null);
       setModifie(false);
       setApercu(false);
+      setAvertissementsImport([]);
     } catch (err) {
       toast.erreur(err.message || 'Ouverture impossible.');
     }
@@ -154,6 +161,44 @@ export default function DocumentsLegaux() {
     setSaisie((s) => ({ ...s, [champ]: valeur }));
     setModifie(true);
   };
+
+  async function importer(fichier) {
+    if (!fichier || importEnCours) return;
+    if (!/\.(pdf|docx)$/i.test(fichier.name)) {
+      toast.erreur(/\.doc$/i.test(fichier.name)
+        ? 'Ancien format Word (.doc) : enregistrez-le en .docx ou en PDF.'
+        : 'Importez un fichier PDF ou Word (.docx).');
+      return;
+    }
+    if (fichier.size > 10 * 1024 * 1024) {
+      toast.erreur('Fichier trop volumineux (10 Mo maximum).');
+      return;
+    }
+    const texteActuel = (saisie?.contenu_html || '').replace(/<[^>]+>/g, '').replace(/\[À compléter\]/g, '').trim();
+    if (texteActuel.length > 300) {
+      const ok = await confirmer({
+        titre: 'Remplacer le texte du brouillon',
+        message: `Le texte actuel du brouillon sera remplacé par celui de « ${fichier.name} ». Rien n'est enregistré tant que vous ne cliquez pas sur Enregistrer.`,
+        labelConfirmer: 'Remplacer',
+        variante: 'avertissement',
+      });
+      if (!ok) return;
+    }
+    setImportEnCours(true);
+    try {
+      const r = await importerFichier(fichier);
+      setSaisie((s) => ({ ...s, contenu_html: r.contenu_html, titre: r.titre || s.titre }));
+      setModifie(true);
+      setApercu(false);
+      setRevisionEditeur((n) => n + 1);
+      setAvertissementsImport(r.avertissements || []);
+      toast.succes('Fichier importé : relisez le texte, puis enregistrez le brouillon.');
+    } catch (err) {
+      toast.erreur(err.message || 'Import impossible.');
+    } finally {
+      setImportEnCours(false);
+    }
+  }
 
   async function enregistrer({ silencieux = false } = {}) {
     if (!selection || !saisie) return null;
@@ -350,9 +395,23 @@ export default function DocumentsLegaux() {
                     placeholder="Ex. : précisions sur le remboursement des téléconsultations (article 5)."
                     value={saisie.resume_modifications} onChange={(e) => majSaisie('resume_modifications')(e.target.value)} />
 
+                  {!apercu && <ZoneImport enCours={importEnCours} onFichier={importer} />}
+                  {!apercu && avertissementsImport.length > 0 && (
+                    <div className="alert alert-warning d-flex gap-2 align-items-start">
+                      <i className="fa-solid fa-triangle-exclamation mt-1"></i>
+                      <div className="flex-grow-1">
+                        <strong>À vérifier après l&apos;import</strong>
+                        <ul className="mb-0 ps-3">
+                          {avertissementsImport.map((a) => <li key={a}>{a}</li>)}
+                        </ul>
+                      </div>
+                      <button type="button" className="btn-close" aria-label="Masquer" onClick={() => setAvertissementsImport([])}></button>
+                    </div>
+                  )}
+
                   <div className={apercu ? 'd-none' : ''}>
                     <EditeurDocumentLegal
-                      key={selection.version_document_legal_id}
+                      key={`${selection.version_document_legal_id}-${revisionEditeur}`}
                       contenu={saisie.contenu_html}
                       onChange={majSaisie('contenu_html')}
                     />
@@ -387,6 +446,49 @@ export default function DocumentsLegaux() {
         </div>
       </div>
     </main>
+  );
+}
+
+/**
+ * Import d'un PDF ou d'un Word (.docx) : clic ou glisser-déposer. Le texte
+ * converti remplace celui de l'éditeur, sans être enregistré.
+ */
+function ZoneImport({ enCours, onFichier }) {
+  const champ = useRef(null);
+  const [survol, setSurvol] = useState(false);
+
+  function deposer(e) {
+    e.preventDefault();
+    setSurvol(false);
+    if (!enCours) onFichier(e.dataTransfer.files?.[0]);
+  }
+
+  return (
+    <div
+      className={`dl-import${survol ? ' is-survol' : ''}${enCours ? ' is-en-cours' : ''}`}
+      onDragOver={(e) => { e.preventDefault(); setSurvol(true); }}
+      onDragLeave={() => setSurvol(false)}
+      onDrop={deposer}
+    >
+      <i className={`fa-solid ${enCours ? 'fa-spinner fa-spin' : 'fa-file-import'} dl-import-icone`}></i>
+      <div className="flex-grow-1">
+        <strong>{enCours ? 'Lecture du fichier…' : 'Vous avez déjà le texte en PDF ou en Word ?'}</strong>
+        <div className="aps-text-muted" style={{ fontSize: 12 }}>
+          Glissez le fichier ici ou importez-le : titres, articles, listes et paragraphes sont repris dans l&apos;éditeur.
+          Word (.docx) donne le résultat le plus fidèle. PDF scanné non pris en charge. 10 Mo maximum.
+        </div>
+      </div>
+      <button type="button" className="btn btn-sm btn-light" disabled={enCours} onClick={() => champ.current?.click()}>
+        <i className="fa-solid fa-upload me-1"></i>Importer un fichier
+      </button>
+      <input
+        ref={champ}
+        type="file"
+        hidden
+        accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        onChange={(e) => { onFichier(e.target.files?.[0]); e.target.value = ''; }}
+      />
+    </div>
   );
 }
 

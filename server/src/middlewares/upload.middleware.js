@@ -338,3 +338,40 @@ export function gererTeleversementImageFiche(req, res, next) {
     next();
   });
 }
+
+// ─────────────────────────────────────────────────────────────────
+// Documents légaux (back-office) : import d'un PDF ou d'un Word (.docx)
+// dans un brouillon de CGU / confidentialité, 10 Mo, champ "fichier".
+// Le format réel est vérifié sur la signature du fichier
+// (lib/importDocumentLegal.js), le type MIME annoncé n'est qu'un filtre.
+// ─────────────────────────────────────────────────────────────────
+const TYPES_DOCUMENT_LEGAL = [
+  "application/pdf",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/msword",
+  "application/octet-stream",
+  "",
+];
+
+const televersementDocumentLegal = multer({
+  storage: stockage,
+  limits: { fileSize: 10 * 1024 * 1024, files: 1 },
+  fileFilter(_req, file, cb) {
+    if (!TYPES_DOCUMENT_LEGAL.includes(file.mimetype || "")) {
+      return cb(new Error("Format non pris en charge : importez un fichier PDF ou Word (.docx)."));
+    }
+    cb(null, true);
+  },
+}).single("fichier");
+
+export function gererTeleversementDocumentLegal(req, res, next) {
+  televersementDocumentLegal(req, res, (err) => {
+    if (err) {
+      const message = err.code === "LIMIT_FILE_SIZE"
+        ? "Fichier trop volumineux (10 Mo maximum)."
+        : err.message || "Erreur lors du téléversement du fichier.";
+      return res.status(400).json({ message });
+    }
+    next();
+  });
+}

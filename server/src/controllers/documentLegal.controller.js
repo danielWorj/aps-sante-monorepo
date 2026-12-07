@@ -19,6 +19,7 @@ import {
   obtenirVersionEnVigueur,
 } from "../services/documentLegal.service.js";
 import { DE_MARQUE } from "../lib/marque.js";
+import { ErreurImport, importerFichierDocumentLegal } from "../lib/importDocumentLegal.js";
 
 const PAR_PAGE = 25;
 const LONGUEUR_TEXTE_MIN = 200;
@@ -334,6 +335,26 @@ export async function publierVersionDocumentLegal(req, res, next) {
     });
   } catch (err) {
     if (err.status === 409) return res.status(409).json({ message: err.message });
+    next(err);
+  }
+}
+
+/**
+ * POST /api/admin/documents-legaux/importer — multipart, champ "fichier"
+ * (PDF ou .docx). Convertit le fichier en HTML de document légal SANS rien
+ * enregistrer : le back-office place le résultat dans l'éditeur du
+ * brouillon, l'administrateur relit puis enregistre et publie.
+ * → { format, titre, contenu_html, avertissements }
+ */
+export async function importerFichierDocumentLegalCtrl(req, res, next) {
+  try {
+    if (!req.file?.buffer?.length) {
+      return res.status(400).json({ message: "Aucun fichier reçu." });
+    }
+    const resultat = await importerFichierDocumentLegal(req.file.buffer, req.file.originalname || "");
+    res.json(resultat);
+  } catch (err) {
+    if (err instanceof ErreurImport) return res.status(422).json({ message: err.message });
     next(err);
   }
 }

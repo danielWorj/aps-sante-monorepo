@@ -41,3 +41,14 @@ export function listerAcceptations(id, { recherche = '', page = 1 } = {}) {
   const qs = params.toString();
   return apiFetch(`/admin/documents-legaux/versions/${id}/acceptations${qs ? `?${qs}` : ''}`);
 }
+
+/**
+ * POST /admin/documents-legaux/importer (multipart, champ "fichier") :
+ * convertit un PDF ou un .docx en HTML, sans rien enregistrer.
+ * → { format, titre, contenu_html, avertissements }
+ */
+export function importerFichier(fichier) {
+  const corps = new FormData();
+  corps.append('fichier', fichier);
+  return apiFetch('/admin/documents-legaux/importer', { method: 'POST', body: corps });
+}

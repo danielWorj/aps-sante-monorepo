@@ -50,3 +50,13 @@
 
 .dl-apercu { border: 1px solid var(--aps-border); border-radius: var(--aps-radius); padding: 1.25rem 1.5rem; }
 .dl-apercu-titre { font-size: 1.5rem; font-weight: 800; color: var(--aps-text-900); margin-bottom: 1rem; }
+
+/* ----- Import PDF / Word ----- */
+.dl-import {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .75rem;
+  border: 1px dashed var(--aps-border-strong); border-radius: var(--aps-radius);
+  padding: .75rem 1rem; margin-bottom: 1rem; background: var(--aps-bg);
+}
+.dl-import.is-survol { border-color: var(--aps-primary); background: var(--aps-primary-100); }
+.dl-import.is-en-cours { opacity: .8; }
+.dl-import-icone { font-size: 1.4rem; color: var(--aps-primary); }
