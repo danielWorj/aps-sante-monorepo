@@ -98,6 +98,25 @@ export function obtenirUrlTelechargementApk(apk) {
  *   quand aucune taille totale n'est connue.
  * @returns {Promise<{ blob: Blob, nomFichier: string }>}
  */
+const TYPE_APK = 'application/vnd.android.package-archive';
+
+/**
+ * Nom du fichier enregistré, d'après Content-Disposition : nom UTF-8
+ * (filename*=) d'abord, sinon repli ASCII (filename=), sinon le nom de la
+ * marque. Toujours terminé par « .apk » : sans cette extension, le
+ * téléphone traite le fichier comme une archive zip et ne l'installe pas.
+ */
+function nomFichierApk(entete) {
+  let nom = '';
+  const utf8 = /filename\*=UTF-8''([^;]+)/i.exec(entete || '');
+  if (utf8) {
+    try { nom = decodeURIComponent(utf8[1].trim()); } catch { nom = ''; }
+  }
+  if (!nom) nom = /filename="([^"]+)"/i.exec(entete || '')?.[1] || '';
+  nom = nom.replace(/[\\/:*?"<>|]/g, '-').trim() || NOM_MARQUE;
+  return /\.apk$/i.test(nom) ? nom : `${nom.replace(/\.(zip|bin)$/i, '')}.apk`;
+}
+
 export async function telechargerApkAvecProgression(url, onProgress, tailleConnue, onOctets) {
   const reponse = await fetch(url);
   if (!reponse.ok) {
@@ -107,9 +126,7 @@ export async function telechargerApkAvecProgression(url, onProgress, tailleConnu
   // Nom de fichier proposé par le serveur (Content-Disposition, voir
   // construireUrlTelechargement / telechargerApk côté contrôleur), avec
   // un repli raisonnable si l'en-tête est absent ou non lisible.
-  const entete = reponse.headers.get('Content-Disposition') || '';
-  const correspondance = /filename="([^"]+)"/.exec(entete);
-  const nomFichier = correspondance ? correspondance[1] : `${NOM_MARQUE}.apk`;
+  const nomFichier = nomFichierApk(reponse.headers.get('Content-Disposition'));
 
   const tailleTotale =
     Number(reponse.headers.get('Content-Length')) || Number(tailleConnue) || 0;
@@ -118,7 +135,7 @@ export async function telechargerApkAvecProgression(url, onProgress, tailleConnu
   // Repli si le navigateur ne supporte pas les flux sur `fetch` (très
   // rare aujourd'hui) : pas de progression détaillée, juste 0 % -> 100 %.
   if (!lecteur) {
-    const blob = await reponse.blob();
+    const blob = new Blob([await reponse.arrayBuffer()], { type: TYPE_APK });
     onProgress?.(100);
     return { blob, nomFichier };
   }
@@ -138,7 +155,9 @@ export async function telechargerApkAvecProgression(url, onProgress, tailleConnu
   }
 
   onProgress?.(100);
-  return { blob: new Blob(morceaux), nomFichier };
+  // Type explicite : sans lui, le navigateur (Chrome Android notamment)
+  // reconnaît une archive zip (une APK en est une) et enregistre un .zip.
+  return { blob: new Blob(morceaux, { type: TYPE_APK }), nomFichier };
 }
 
 /**
