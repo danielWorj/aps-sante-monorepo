@@ -519,9 +519,10 @@ class _PharmaciePageState extends ConsumerState<PharmaciePage> {
         if (resultats.isEmpty)
           const _EmptyState()
         else
-          // 5 pharmacies par page, pagination sous la liste.
+          // 4 pharmacies par page, pagination sous la liste.
           ApsListePaginee<Pharmacie>(
             elements: resultats,
+            taillePage: 4,
             cleReinitialisation: Object.hash(
               identityHashCode(pharmacies),
               _deGardeUniquement,

@@ -15,7 +15,7 @@ import { useGeolocation } from "../hooks/useGeolocation";
 // Rayons proposés pour le filtre "Autour de moi" (voir
 // server/src/lib/geo.js : rayon par défaut 10 km si non précisé).
 const RAYONS_KM = [5, 10, 25, 50];
-const RESULTATS_PAR_PAGE = 5;
+const RESULTATS_PAR_PAGE = 4;
 
 // Page "Pharmacies" — annuaire des pharmacies, alimenté par l'API
 // (module pharmacie) : liste publique + repérage des pharmacies de

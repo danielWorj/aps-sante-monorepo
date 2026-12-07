@@ -217,7 +217,7 @@ class _DetailMedecinPageState extends State<DetailMedecinPage> {
       ),
       child: Column(
         children: [
-          _ProfileAvatar(photoUrl: m.photoUrl, fallback: _initials(m.nom)),
+          _ProfileAvatar(photoUrl: m.photoUrl),
           const SizedBox(height: 12),
           Text(m.nom, style: AppTextStyles.cardTitle.copyWith(fontSize: 17)),
           const SizedBox(height: 3),
@@ -458,11 +458,6 @@ class _DetailMedecinPageState extends State<DetailMedecinPage> {
     );
   }
 
-  static String _initials(String name) {
-    final parts = name.trim().split(RegExp(r'\s+'));
-    final letters = parts.where((p) => p.isNotEmpty).map((p) => p[0]).take(2);
-    return letters.join().toUpperCase();
-  }
 }
 
 // ===========================================================================
@@ -471,10 +466,9 @@ class _DetailMedecinPageState extends State<DetailMedecinPage> {
 
 /// Avatar large de l'en-tête profil — variante agrandie de celui de [CardMedecin].
 class _ProfileAvatar extends StatelessWidget {
-  const _ProfileAvatar({this.photoUrl, required this.fallback});
+  const _ProfileAvatar({this.photoUrl});
 
   final String? photoUrl;
-  final String fallback;
 
   @override
   Widget build(BuildContext context) {
@@ -491,22 +485,15 @@ class _ProfileAvatar extends StatelessWidget {
           fit: BoxFit.cover,
           width: 72,
           height: 72,
-          errorBuilder: (_, __, ___) => _initialsText(),
+          errorBuilder: (_, __, ___) => _iconeProfil(),
         )
-            : _initialsText(),
+            : _iconeProfil(),
       ),
     );
   }
 
-  Widget _initialsText() => Text(
-    fallback,
-    style: const TextStyle(
-      fontFamily: AppTextStyles.fontDisplay,
-      fontWeight: FontWeight.w700,
-      fontSize: 22,
-      color: AppColors.green700,
-    ),
-  );
+  // Pas de photo : icône de profil (jamais d'initiales).
+  Widget _iconeProfil() => const Icon(Icons.person_rounded, size: 40, color: AppColors.green700);
 }
 
 /// Une statistique de l'en-tête profil (Note / Avis / Ordre) — `.stat`.

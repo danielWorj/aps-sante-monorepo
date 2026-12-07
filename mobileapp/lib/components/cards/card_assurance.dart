@@ -72,15 +72,8 @@ class CardAssurance extends StatelessWidget {
                   height: 52,
                   decoration: BoxDecoration(color: fondLogo, borderRadius: BorderRadius.circular(10)),
                   alignment: Alignment.center,
-                  child: Text(
-                    sigle,
-                    style: TextStyle(
-                      fontFamily: AppTextStyles.fontDisplay,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 12.5,
-                      color: couleurLogo,
-                    ),
-                  ),
+                  // Pas d'initiales : icône « assurance » (bouclier santé).
+                  child: Icon(Icons.health_and_safety_outlined, size: 26, color: couleurLogo),
                 ),
               ),
               const SizedBox(width: 12),

@@ -1169,7 +1169,7 @@ class _ProfilMedecin extends StatelessWidget {
         children: [
           ApsFicheHero(
             images: apsImagesUniques([medecin.photoUrl]),
-            repliTexte: apsInitiales(nom),
+            repliIcone: Icons.person_rounded,
             actionDroite: aTelephone
                 ? ApsFicheRond(
                     icone: Icons.call_outlined,

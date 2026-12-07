@@ -8,7 +8,7 @@ import 'badge_chip.dart';
 
 /// Carte « Médecin » — carte de résultat de la refonte 2026 (écran 07).
 ///
-/// Avatar à initiales (ou photo), nom + badge vérifié, spécialité et
+/// Avatar (photo, ou icône de profil), nom + badge vérifié, spécialité et
 /// ville, pastilles (vidéo, disponible aujourd'hui), tarif, puis les
 /// actions « Voir le profil » / « Prendre RDV ».
 ///
@@ -75,7 +75,7 @@ class CardMedecin extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Photo mise en avant (64 px) ; initiales à défaut.
+              // Photo mise en avant (64 px) ; icône de profil à défaut.
               ApsAvatar(
                 name: nom,
                 photoUrl: photoUrl,

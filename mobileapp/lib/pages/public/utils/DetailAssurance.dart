@@ -229,7 +229,6 @@ class _AssuranceDetailPageState extends ConsumerState<AssuranceDetailPage> {
   Widget _buildHero(AsyncValue<ServiceAssurance> detailAsync) {
     return detailAsync.when(
       data: (service) {
-        final couleurs = widget.apercu ?? _apercuDepuis(service);
         final lieu = '${service.ville?.nom ?? '—'}, ${service.pays?.nom ?? '—'}';
         final telephone = service.telephone ?? '';
         return Column(
@@ -240,7 +239,7 @@ class _AssuranceDetailPageState extends ConsumerState<AssuranceDetailPage> {
               builder: (_, photos) => ApsFicheHero(
                 images: photos.data ?? const [],
                 logoUrl: service.imageUrl,
-                repliTexte: couleurs.sigle,
+                repliIcone: Icons.health_and_safety_outlined,
                 onPartager: () => apsCopierFiche(context, [
                   service.nom,
                   service.typeActeur.libelle,
@@ -277,7 +276,7 @@ class _AssuranceDetailPageState extends ConsumerState<AssuranceDetailPage> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            ApsFicheHero(images: const [], repliTexte: apercu?.sigle, repliIcone: Icons.shield_outlined),
+            ApsFicheHero(images: const [], repliIcone: Icons.health_and_safety_outlined),
             if (apercu != null) ApsFicheEntete(titre: apercu.nom, sousTitre: '${apercu.ville}, ${apercu.pays}'),
           ],
         );
@@ -807,50 +806,6 @@ class ApercuAssurance {
   final Color couleurLogo;
   final Color fondLogo;
 }
-
-/// Aperçu de secours reconstruit depuis la fiche complète une fois
-/// chargée, pour garder une signature unique dans [_buildHero].
-ApercuAssurance _apercuDepuis(ServiceAssurance service) {
-  final couleurs = _paletteLogos[
-  service.serviceAssuranceId.hashCode.abs() % _paletteLogos.length];
-  return ApercuAssurance(
-    nom: service.nom,
-    sigle: _sigleAssurance(service.nom),
-    ville: service.ville?.nom ?? '',
-    pays: service.pays?.nom ?? '',
-    verifieeAps: service.statutVerification == StatutVerificationAssurance.publie,
-    couleurLogo: couleurs.logo,
-    fondLogo: couleurs.fond,
-  );
-}
-
-/// Deux premières initiales du nom — même règle que côté annuaire
-/// ([AssurancePage]).
-String _sigleAssurance(String nom) {
-  final mots =
-  nom.trim().split(RegExp(r'\s+')).where((m) => m.isNotEmpty).toList();
-  if (mots.isEmpty) return '?';
-  if (mots.length == 1) {
-    final mot = mots.first;
-    return mot.substring(0, mot.length >= 2 ? 2 : 1).toUpperCase();
-  }
-  return (mots[0][0] + mots[1][0]).toUpperCase();
-}
-
-class _PaletteCouleur {
-  const _PaletteCouleur(this.logo, this.fond);
-  final Color logo;
-  final Color fond;
-}
-
-const List<_PaletteCouleur> _paletteLogos = [
-  _PaletteCouleur(AppColors.sky, AppColors.sky100),
-  _PaletteCouleur(AppColors.violet700, AppColors.violet100),
-  _PaletteCouleur(AppColors.b7, AppColors.b1),
-  _PaletteCouleur(AppColors.coral600, AppColors.coral100),
-  _PaletteCouleur(AppColors.amber700, AppColors.amber100),
-  _PaletteCouleur(AppColors.ink2, AppColors.segment),
-];
 
 /// Rangée d'onglets — `.ins-tab-row` / `.ins-tab` / `.ins-tab.active`.
 class _InsTabRow extends StatelessWidget {

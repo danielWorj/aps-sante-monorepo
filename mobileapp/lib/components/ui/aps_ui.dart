@@ -820,8 +820,9 @@ class ApsNote extends StatelessWidget {
 // Avatars
 // ---------------------------------------------------------------------
 
-/// `.av` — avatar à initiales sur dégradé (ou photo).
-/// La teinte est dérivée du nom pour rester stable.
+/// `.av` — avatar sur dégradé : la photo, à défaut une icône ([icone],
+/// profil par défaut). Jamais d'initiales. La teinte est dérivée du nom
+/// pour rester stable.
 class ApsAvatar extends StatelessWidget {
   const ApsAvatar({
     super.key,
@@ -832,6 +833,7 @@ class ApsAvatar extends StatelessWidget {
     this.online = false,
     this.variant,
     this.border,
+    this.icone = Icons.person_rounded,
   });
 
   final String name;
@@ -843,6 +845,9 @@ class ApsAvatar extends StatelessWidget {
   /// 0..5 pour forcer une teinte ; sinon dérivée du nom.
   final int? variant;
   final BoxBorder? border;
+
+  /// Icône affichée sans photo (profil par défaut, ou icône du service).
+  final IconData icone;
 
   static const _gradients = <List<Color>>[
     [Color(0xFF5BD3A2), Color(0xFF1DAE7C)],
@@ -869,16 +874,7 @@ class ApsAvatar extends StatelessWidget {
             _gradients.length);
     final g = _gradients[v % _gradients.length];
     final r = round ? size / 2 : size / 3;
-    final text = Text(
-      initials(name),
-      style: TextStyle(
-        fontFamily: AppTextStyles.fontSans,
-        fontWeight: FontWeight.w800,
-        fontSize: size * 0.32,
-        letterSpacing: -0.3,
-        color: Colors.white,
-      ),
-    );
+    final text = Icon(icone, size: size * 0.55, color: Colors.white);
     final hasPhoto = photoUrl != null && photoUrl!.isNotEmpty;
     return SizedBox(
       width: size,

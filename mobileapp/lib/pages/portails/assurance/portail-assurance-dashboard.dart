@@ -83,7 +83,7 @@ class _Proprietaire extends ConsumerWidget {
       padding: const EdgeInsets.fromLTRB(0, 12, 56, 0),
       child: Row(
         children: [
-          ApsAvatar(name: nom, photoUrl: fiche?.imageUrl, size: 40),
+          ApsAvatar(name: nom, photoUrl: fiche?.imageUrl, size: 40, icone: Icons.health_and_safety_outlined),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
