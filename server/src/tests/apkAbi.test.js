@@ -55,3 +55,13 @@ test("repli sur l'APK universelle, puis défaut 64 bits sans architecture", asyn
   apks.splice(0, apks.length, apk("a32", "armeabi-v7a", 2));
   assert.equal((await trouverApkActive("android", undefined)).id, "a32");
 });
+
+test("Content-Disposition : libellé accentué accepté par Node (plus de 502)", async () => {
+  const { dispositionPieceJointe } = await import("../controllers/gestionapk.controller.js");
+  const { validateHeaderValue } = await import("node:http");
+  const valeur = dispositionPieceJointe("Démo 1.0.1 (build 16) — 64 bits.apk");
+  assert.doesNotThrow(() => validateHeaderValue("Content-Disposition", valeur));
+  assert.match(valeur, /filename="Demo 1\.0\.1 \(build 16\) - 64 bits\.apk"/);
+  assert.match(valeur, /filename\*=UTF-8''D%C3%A9mo%201\.0\.1%20%28build%2016%29%20%E2%80%94%2064%20bits\.apk/);
+  assert.throws(() => validateHeaderValue("Content-Disposition", 'attachment; filename="Démo — x.apk"'));
+});

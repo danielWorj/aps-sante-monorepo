@@ -876,6 +876,24 @@ export async function supprimerApk(req, res, next) {
 }
 
 /**
+ * En-tête Content-Disposition sûr pour un nom quelconque : Node refuse tout
+ * caractère non ASCII dans un en-tête (le libellé « Démo 1.0.1 — 64 bits »
+ * faisait échouer la réponse, 502). Repli ASCII dans filename=, nom exact
+ * encodé en UTF-8 dans filename*= (RFC 6266 / 5987), lu par les navigateurs.
+ */
+export function dispositionPieceJointe(nom) {
+  const ascii = nom
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "") // accents détachés par NFD
+    .replace(/[^\x20-\x7e]/g, "-") // autres caractères non ASCII (tiret long…)
+    .replace(/["\\]/g, "")
+    .replace(/\s+/g, " ")
+    .trim() || "application.apk";
+  const encode = encodeURIComponent(nom).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
+  return `attachment; filename="${ascii}"; filename*=UTF-8''${encode}`;
+}
+
+/**
  * GET /api/apks/download/:id/:nomFichier
  * Endpoint de téléchargement : sert le fichier APK depuis le disque.
  *
@@ -889,6 +907,7 @@ export async function supprimerApk(req, res, next) {
  *   - 404 Not Found : APK ou fichier introuvable
  *   - 500 Internal Server Error : erreur disque
  */
+
 export async function telechargerApk(req, res, next) {
   try {
     const { id, nomFichier } = req.params;
@@ -945,7 +964,7 @@ export async function telechargerApk(req, res, next) {
         maxAge: 365 * 24 * 60 * 60 * 1000,
         headers: {
           "Content-Type": "application/vnd.android.package-archive",
-          "Content-Disposition": `attachment; filename="${apk.libelle.replace(/"/g, '\\"')}.apk"`,
+          "Content-Disposition": dispositionPieceJointe(`${apk.libelle}.apk`),
         },
       },
       (errEnvoi) => {
