@@ -55,6 +55,34 @@ jobs:
           chmod 600 ~/.ssh/id_deploiement
           printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
 
+      # Jeton de publication de l'APK (POST /api/apks/publication-ci) : secret
+      # APK_PUBLICATION_TOKEN de l'environnement GitHub (demo / production),
+      # recopié dans l'env du serveur (.env.demo / .env) avant la relance.
+      # Transmis par l'entrée standard : jamais en argument de commande.
+      # Secret absent : rien n'est touché (publication automatique coupée).
+      - name: Jeton de publication de l'APK
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          JETON: ${{ secrets.APK_PUBLICATION_TOKEN }}
+          CIBLE: ${{ inputs.cible }}
+          DIR_PROD: ${{ vars.VPS_APP_DIR || '/root/aps-sante-monorepo' }}
+          DIR_DEMO: ${{ vars.VPS_APP_DIR_DEMO || '/root/aps-sante-demo' }}
+        run: |
+          if [ -z "$JETON" ]; then
+            echo "::notice title=Publication APK::Secret APK_PUBLICATION_TOKEN absent pour « $CIBLE » : l'APK ne sera pas publiée automatiquement."
+            exit 0
+          fi
+          if [ "${#JETON}" -lt 32 ] || ! printf '%s' "$JETON" | grep -Eq '^[A-Za-z0-9_-]+$'; then
+            echo "::error title=Publication APK::APK_PUBLICATION_TOKEN doit compter au moins 32 caractères [A-Za-z0-9_-]."
+            exit 1
+          fi
+          if [ "$CIBLE" = demo ]; then APP_DIR="$DIR_DEMO"; FICHIER=.env.demo; else APP_DIR="$DIR_PROD"; FICHIER=.env; fi
+          # Exécuté sur le VPS : lit le jeton sur l'entrée standard et remplace
+          # la ligne JETON_PUBLICATION_APK du fichier d'env (droits conservés).
+          DISTANT="set -eu; cd '$APP_DIR'; f='$FICHIER'; j=\$(cat); touch \"\$f\"; { grep -v '^JETON_PUBLICATION_APK=' \"\$f\" || true; printf 'JETON_PUBLICATION_APK=%s\n' \"\$j\"; } > \"\$f.tmp\"; chmod --reference=\"\$f\" \"\$f.tmp\"; mv \"\$f.tmp\" \"\$f\""
+          printf '%s' "$JETON" | ssh -i ~/.ssh/id_deploiement -o StrictHostKeyChecking=yes "$VPS_USER@$VPS_HOST" "$DISTANT"
+
       - name: Mettre à jour et relancer
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}

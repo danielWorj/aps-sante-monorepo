@@ -25,6 +25,7 @@ import {
 import { gererTeleversementApk } from "../middlewares/upload_apk.middleware.js";
 import { authentifier } from "../middlewares/auth.middleware.js";
 import { autoriser } from "../middlewares/autorisation.middleware.js";
+import { authentifierPublicationCi } from "../middlewares/publicationCi.middleware.js";
 
 const router = express.Router();
 
@@ -100,6 +101,15 @@ router.post("/", authentifier, autoriser("superadmin"), gererTeleversementApk, c
  *     ]
  *   }
  */
+/**
+ * POST /api/apks/publication-ci
+ * Publication par le pipeline (GitHub Actions) : même création que
+ * POST /api/apks (multipart, champ "file"), mais authentifiée par le jeton
+ * JETON_PUBLICATION_APK au lieu d'une session superadmin. L'APK publiée
+ * devient l'APK Android active (bouton de téléchargement du site).
+ */
+router.post("/publication-ci", authentifierPublicationCi, gererTeleversementApk, creerApk);
+
 router.get("/", authentifier, autoriser("superadmin"), listerApks);
 
 /**
