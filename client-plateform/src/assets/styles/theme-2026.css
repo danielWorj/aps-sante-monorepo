@@ -589,3 +589,13 @@ section.connexion26{ padding:3rem 1rem 4rem; background:var(--surface-alt); }
 .aps-dc-tarif{ white-space:nowrap; color:var(--primary-dark, var(--primary)); font-weight:800; }
 .chip.chip-tarif{ background:var(--primary-tint); color:var(--primary-dark, var(--primary)); }
 .mini-card .mini-card-tarif{ font-weight:800; color:var(--primary-dark, var(--primary)); margin-top:-.4rem; }
+
+/* Lien discret vers l'APK 32 bits (anciens téléphones), sous les boutons de téléchargement. */
+.aps-store-32{
+  display:inline; margin-top:.55rem; padding:0; border:0; background:none;
+  font:inherit; font-size:.82rem; font-weight:600; color:var(--ink-faint);
+  text-decoration:underline; text-underline-offset:2px; cursor:pointer;
+}
+.aps-stores + .aps-store-32{ display:block; }
+.aps-store-32:hover:not(:disabled){ color:inherit; }
+.aps-store-32:disabled{ opacity:.5; cursor:default; }

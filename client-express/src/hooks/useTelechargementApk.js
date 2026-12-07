@@ -44,6 +44,10 @@ export function useTelechargementApk() {
   // terminé » (ApkPreteModal) ; l'enregistrement ne part qu'au clic sur
   // « Installer », pour que le navigateur affiche aussitôt sa barre « Ouvrir ».
   const [fichierPret, setFichierPret] = useState(null);
+  // APK des anciens téléphones 32 bits (armeabi-v7a), proposée par un lien
+  // discret : le navigateur ne dit pas de façon fiable si le téléphone est
+  // 32 ou 64 bits, et l'APK 64 bits par défaut ne s'y installe pas.
+  const [version32, setVersion32] = useState(null);
   const tailleInconnue = !taille && progression === 0 && octetsRecus > 0;
   const enCours = progression !== null;
 
@@ -59,21 +63,30 @@ export function useTelechargementApk() {
         // Erreur réseau/serveur : bouton désactivé plutôt qu'une page en erreur.
         if (!annule) setUrl(null);
       });
+    // Le serveur se replie sur l'APK universelle : on ne garde que la vraie 32 bits.
+    obtenirApkActive('armeabi-v7a')
+      .then((apk) => {
+        if (annule || apk?.abi !== 'armeabi-v7a') return;
+        setVersion32({ url: obtenirUrlTelechargementApk(apk), taille: apk.taille || null });
+      })
+      .catch(() => {});
     return () => { annule = true; };
   }, []);
 
   /** Lance le téléchargement ; renvoie false s'il a échoué (message dans `erreur`). */
-  async function lancer() {
+  async function lancer(cible) {
     if (ios) {
       setInfoIos(true);
       return true;
     }
-    if (!url || enCours) return false;
+    // `cible` vaut « 32 » pour la version 32 bits (sinon : évènement de clic).
+    const choix = cible === '32' && version32 ? version32 : { url, taille };
+    if (!choix.url || enCours) return false;
     setErreur(null);
     setOctetsRecus(0);
     setProgression(0);
     try {
-      const { blob, nomFichier } = await telechargerApkAvecProgression(url, setProgression, taille, setOctetsRecus);
+      const { blob, nomFichier } = await telechargerApkAvecProgression(choix.url, setProgression, choix.taille, setOctetsRecus);
       setFichierPret({ blob, nomFichier, taille: blob.size });
       return true;
     } catch (err) {
@@ -105,7 +118,11 @@ export function useTelechargementApk() {
     setInfoIos(true);
   }
 
+  /** Télécharge la version des anciens téléphones 32 bits. */
+  const lancer32 = () => lancer('32');
+
   return {
+    disponible32: Boolean(version32), lancer32,
     disponible: Boolean(url), enCours, progression, tailleInconnue, libelleProgression, erreur, lancer,
     fichierPret, installer, fermer, ios, infoIos, afficherInfoIos,
   };

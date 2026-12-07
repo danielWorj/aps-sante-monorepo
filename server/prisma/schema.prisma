@@ -2815,6 +2815,13 @@ model MobileApk {
   deploiement_pourcentage Int     @default(100)
   sha256                  String? @db.VarChar(64)
 
+  // Architecture d'une APK « split-per-abi » (arm64-v8a, armeabi-v7a…),
+  // lue dans ses dossiers lib/<abi>/ au téléversement ; null = APK
+  // universelle. Une APK active par architecture : l'application et le site
+  // demandent celle du téléphone (GET /apks/active?abi=).
+  abi String? @db.VarChar(20)
+
+  @@index([plateforme, status, abi])
   @@map("mobile_apk")
 }
 

@@ -22,7 +22,7 @@ import { apiFetch, API_BASE_URL } from '../lib/apiClient';
 import { NOM_MARQUE } from '../lib/marque';
 
 /**
- * GET /apks/active
+ * GET /apks/active[?abi=]
  * Route PUBLIQUE. Renvoie la dernière APK active (status=true) créée
  * par le superadmin depuis le back-office.
  *
@@ -33,9 +33,11 @@ import { NOM_MARQUE } from '../lib/marque';
  *   n'est pas une erreur à propager : le bouton peut alors se
  *   désactiver proprement plutôt que planter la page).
  */
-export async function obtenirApkActive() {
+export async function obtenirApkActive(abi) {
   try {
-    const data = await apiFetch('/apks/active');
+    // abi : architecture voulue (ex. « armeabi-v7a » pour un téléphone
+    // 32 bits) ; sans elle, le serveur sert l'APK 64 bits par défaut.
+    const data = await apiFetch(abi ? `/apks/active?abi=${encodeURIComponent(abi)}` : '/apks/active');
     return data.apk;
   } catch (err) {
     if (err.status === 404) return null;

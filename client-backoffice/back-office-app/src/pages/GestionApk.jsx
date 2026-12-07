@@ -658,6 +658,12 @@ export default function GestionApk() {
                         <td>
                           <i className={`fa-brands ${apk.plateforme === 'ios' ? 'fa-apple' : 'fa-android'} me-1`}></i>
                           {LIBELLES_PLATEFORME[apk.plateforme] ?? 'Android'}
+                          {/* APK par architecture : une active pour chacune. */}
+                          {apk.plateforme !== 'ios' && (
+                            <div className="aps-text-muted" style={{ fontSize: 11 }}>
+                              {{ 'arm64-v8a': '64 bits (arm64-v8a)', 'armeabi-v7a': '32 bits (armeabi-v7a)' }[apk.abi] ?? (apk.abi || 'universelle')}
+                            </div>
+                          )}
                         </td>
                         <td>
                           {apk.version_name || apk.version_code != null ? (

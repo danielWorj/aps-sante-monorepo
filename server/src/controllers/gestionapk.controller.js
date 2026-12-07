@@ -28,7 +28,7 @@ import prisma from "../lib/prisma.js";
 // vs 100 Mo côté middleware, ou l'inverse) qui laissait un gros
 // fichier être entièrement envoyé avant d'être rejeté a posteriori.
 import { TAILLE_MAX_APK } from "../middlewares/upload_apk.middleware.js";
-import { lireVersionApk, numeroBuild } from "../utils/apkVersion.js";
+import { abiUniqueApk, ABIS_ANDROID, lireVersionApk, numeroBuild } from "../utils/apkVersion.js";
 
 // Récupérer le répertoire racine du projet
 const __filename = fileURLToPath(import.meta.url);
@@ -124,10 +124,33 @@ function lireVersionFichierApk(file) {
           "elle ne mettrait pas à jour l'application installée. Recompilez l'application actuelle.",
       };
     }
-    return { version: { version_name: versionName, version_code: versionCode } };
+    // abi : architecture d'une APK split-per-abi (null = APK universelle).
+    return { version: { version_name: versionName, version_code: versionCode, abi: abiUniqueApk(file.buffer) } };
   } catch (err) {
     return { erreur: `APK illisible : ${err.message}` };
   }
+}
+
+/**
+ * APK active à servir. Android : celle de l'architecture demandée (?abi=,
+ * envoyée par l'application et le site), sinon l'APK universelle ; sans
+ * architecture, la 64 bits (quasi-totalité du parc), puis l'universelle,
+ * puis n'importe laquelle. Jamais une APK d'une autre architecture que
+ * celle demandée : elle ne s'installerait pas.
+ */
+export async function trouverApkActive(plateforme, abiDemandee) {
+  const parDate = { orderBy: { date_upload: "desc" } };
+  if (plateforme !== "android") {
+    return prisma.mobileApk.findFirst({ where: { status: true, plateforme }, ...parDate });
+  }
+  const abi = ABIS_ANDROID.includes(abiDemandee) ? abiDemandee : null;
+  const ordre = abi ? [abi, null] : ["arm64-v8a", null, undefined];
+  for (const a of ordre) {
+    const where = { status: true, plateforme: "android", ...(a === undefined ? {} : { abi: a }) };
+    const apk = await prisma.mobileApk.findFirst({ where, ...parDate });
+    if (apk) return apk;
+  }
+  return null;
 }
 
 /** Ajoute aux réponses l'URL de téléchargement et le numéro de build comparable. */
@@ -362,8 +385,10 @@ export async function creerApk(req, res, next) {
       // Une seule APK active par plateforme : activer celle-ci désactive les autres.
       apkCreee = await prisma.$transaction(async (tx) => {
         if (statutLu) {
+          // Une APK active par architecture (arm64-v8a, armeabi-v7a, ou
+          // universelle) : la 64 bits ne remplace pas la 32 bits.
           await tx.mobileApk.updateMany({
-            where: { status: true, plateforme: "android" },
+            where: { status: true, plateforme: "android", abi: lecture.version.abi },
             data: { status: false },
           });
         }
@@ -548,10 +573,7 @@ export async function obtenirApkActive(req, res, next) {
       return res.status(400).json({ message: "Paramètre 'plateforme' invalide (android ou ios)." });
     }
 
-    const apk = await prisma.mobileApk.findFirst({
-      where: { status: true, plateforme },
-      orderBy: { date_upload: "desc" },
-    });
+    const apk = await trouverApkActive(plateforme, req.query.abi);
 
     if (!apk) {
       return res.status(404).json({ message: "Aucune APK active pour le moment." });
@@ -768,7 +790,12 @@ export async function modifierApk(req, res, next) {
       apkModifiee = await prisma.$transaction(async (tx) => {
         if (miseAJour.status === true) {
           await tx.mobileApk.updateMany({
-            where: { status: true, plateforme: apkExistante.plateforme, id: { not: id } },
+            where: {
+              status: true,
+              plateforme: apkExistante.plateforme,
+              abi: miseAJour.abi !== undefined ? miseAJour.abi : apkExistante.abi,
+              id: { not: id },
+            },
             data: { status: false },
           });
         }
@@ -958,10 +985,7 @@ export async function redirigerVersApplication(req, res, next) {
     const site = process.env.FRONTEND_URL || "http://localhost:5173";
     if (!plateforme) return res.redirect(302, site);
 
-    const apk = await prisma.mobileApk.findFirst({
-      where: { status: true, plateforme },
-      orderBy: { date_upload: "desc" },
-    });
+    const apk = await trouverApkActive(plateforme, req.query.abi);
     if (!apk) return res.redirect(302, site);
     return res.redirect(302, plateforme === "ios" ? apk.file_url : construireUrlTelechargement(apk.id, apk.file_url));
   } catch (err) {

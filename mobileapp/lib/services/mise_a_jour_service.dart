@@ -125,10 +125,16 @@ class MiseAJourService {
   }
 
   /// Dernière version publiée, ou null si aucune APK n'est active.
+  /// Android : celle de l'architecture de l'app installée (une APK 64 bits
+  /// ne s'installe pas sur un téléphone 32 bits), voir [abiApplication].
   Future<VersionPubliee?> versionPubliee() async {
+    final abi = abiApplication();
+    final url = estIos
+        ? '${ApiRealEndpoints.apkActive}?plateforme=ios'
+        : (abi == null ? ApiRealEndpoints.apkActive : '${ApiRealEndpoints.apkActive}?abi=$abi');
     final r = await http
         .get(
-          Uri.parse(estIos ? '${ApiRealEndpoints.apkActive}?plateforme=ios' : ApiRealEndpoints.apkActive),
+          Uri.parse(url),
           headers: const {'Accept': 'application/json'},
         )
         .timeout(_timeout);
@@ -278,4 +284,20 @@ class TelechargementAnnule implements Exception {
 /// ou altéré) : elle a été supprimée.
 class EmpreinteInvalide implements Exception {
   const EmpreinteInvalide();
+}
+
+/// Architecture Android de l'application en cours d'exécution (celle de
+/// l'APK installée), d'après la plateforme de la VM Dart, ex.
+/// `… on "android_arm64"`. Null hors Android ou si elle n'est pas reconnue
+/// (le serveur sert alors son APK par défaut).
+String? abiApplication() {
+  if (!Platform.isAndroid) return null;
+  final m = RegExp(r'on "android_([a-z0-9]+)"').firstMatch(Platform.version);
+  return switch (m?.group(1)) {
+    'arm64' => 'arm64-v8a',
+    'arm' => 'armeabi-v7a',
+    'x64' => 'x86_64',
+    'ia32' => 'x86',
+    _ => null,
+  };
 }

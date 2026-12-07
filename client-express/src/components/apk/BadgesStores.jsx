@@ -4,11 +4,13 @@
 //  - Android : télécharge l'APK active (pas de fiche Google Play : le
 //    libellé ne la mentionne pas) ;
 //  - iPhone  : grisé tant que la version iPhone n'existe pas ;
-//  - le téléchargement Android affiche sa progression dans ApkPreteModal.
+//  - le téléchargement Android affiche sa progression dans ApkPreteModal ;
+//  - lien discret vers l'APK 32 bits (anciens téléphones) quand elle existe.
 // Le parent fournit `apk` (useTelechargementApk) et affiche ApkPreteModal.
 export default function BadgesStores({ apk, onAndroid, className = '' }) {
   const androidIndispo = !apk.disponible || apk.enCours;
   return (
+    <>
     <div className={`aps-stores ${className}`}>
       <button
         type="button"
@@ -35,5 +37,12 @@ export default function BadgesStores({ apk, onAndroid, className = '' }) {
         </span>
       </button>
     </div>
+    {/* Anciens téléphones 32 bits : l'APK par défaut (64 bits) ne s'y installe pas. */}
+    {apk.disponible32 && !apk.ios && (
+      <button type="button" className="aps-store-32" onClick={apk.lancer32} disabled={apk.enCours}>
+        Ancien téléphone ? Télécharger la version 32 bits
+      </button>
+    )}
+    </>
   );
 }

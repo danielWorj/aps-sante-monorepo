@@ -520,6 +520,15 @@ export default function Home() {
                 <span className="aps-t-xs">
                   <i className="fa-brands fa-android" /> Fichier APK · Android 7.0 ou plus
                   {apk.ios && <> · version iPhone bientôt disponible</>}
+                  {/* Anciens téléphones 32 bits : l'APK par défaut (64 bits) ne s'y installe pas. */}
+                  {apk.disponible32 && !apk.ios && (
+                    <>
+                      {' · '}
+                      <button type="button" className="aps-store-32" onClick={apk.lancer32} disabled={apk.enCours}>
+                        version 32 bits (ancien téléphone)
+                      </button>
+                    </>
+                  )}
                 </span>
               </div>
 

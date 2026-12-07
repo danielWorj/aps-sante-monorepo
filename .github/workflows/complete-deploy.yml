@@ -238,6 +238,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       apk_nom: ${{ steps.construire.outputs.apk_nom }}
+      apk_nom_32: ${{ steps.construire.outputs.apk_nom_32 }}
       version: ${{ steps.construire.outputs.version }}
       cle_test: ${{ steps.construire.outputs.cle_test }}
     defaults:
@@ -302,17 +303,22 @@ jobs:
           for v in FIREBASE_API_KEY FIREBASE_APP_ID FIREBASE_MESSAGING_SENDER_ID FIREBASE_PROJECT_ID NOM_MARQUE; do
             [ -n "${!v}" ] && DEFINES+=(--dart-define="$v=${!v}")
           done
-          # Numéro de build (versionCode) = numéro d'exécution du pipeline :
-          # toujours croissant, pour que l'app installée propose la mise à jour
-          # (le pubspec garde le nom de version, ex. 1.0.1).
+          # Numéro de build = numéro d'exécution du pipeline : toujours croissant,
+          # pour que l'app installée propose la mise à jour (le pubspec garde le
+          # nom de version, ex. 1.0.1). En split-per-abi, Flutter publie
+          # versionCode = architecture × 1000 + build : le serveur et l'app
+          # comparent le build seul (< 1000, voir utils/apkVersion.js).
           VERSION_NOM=$(grep -E '^version:' pubspec.yaml | awk '{print $2}' | cut -d+ -f1)
-          BUILD=$((GITHUB_RUN_NUMBER + 100))
+          BUILD=$GITHUB_RUN_NUMBER
+          if [ "$BUILD" -ge 1000 ]; then
+            echo "::error title=Numéro de build::Le numéro d'exécution ($BUILD) atteint 1000 : revoir la numérotation des builds (numeroBuild côté serveur et application)."
+            exit 1
+          fi
           # APK légère : une APK par architecture au lieu d'une APK universelle
           # (≈ 170 Mo, le SDK Jitsi y est copié pour chaque processeur) ; pas
           # de x86_64 (émulateurs) ; symboles de débogage sortis de l'APK.
-          # L'APK arm64-v8a (téléphones 64 bits, la quasi-totalité du parc)
-          # est celle publiée sur le site ; l'armeabi-v7a (anciens téléphones
-          # 32 bits) reste disponible dans les artefacts.
+          # Les deux sont publiées : le site et l'application demandent celle
+          # de l'architecture du téléphone (GET /apks/active?abi=).
           flutter build apk --release --split-per-abi             --target-platform android-arm,android-arm64             --split-debug-info=build/symboles             --build-name="$VERSION_NOM" --build-number="$BUILD" "${DEFINES[@]}"
           VERSION="$VERSION_NOM-$BUILD"
           NOM="apsa-$CIBLE-$VERSION-${GITHUB_SHA::7}${SUFFIXE_SIGNATURE:-}.apk"
@@ -320,14 +326,17 @@ jobs:
           mv build/app/outputs/flutter-apk/app-arm64-v8a-release.apk "build/$NOM"
           mv build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk "build/$NOM_32"
           ls -lh build/*.apk
-          TAILLE=$(stat -c %s "build/$NOM")
-          if [ "$TAILLE" -gt $((100 * 1024 * 1024)) ]; then
-            echo "::error title=APK trop lourde::$NOM fait $((TAILLE / 1024 / 1024)) Mo (maximum accepté par le serveur : 100 Mo)."
-            exit 1
-          fi
+          for f in "build/$NOM" "build/$NOM_32"; do
+            TAILLE=$(stat -c %s "$f")
+            if [ "$TAILLE" -gt $((100 * 1024 * 1024)) ]; then
+              echo "::error title=APK trop lourde::$(basename "$f") fait $((TAILLE / 1024 / 1024)) Mo (maximum accepté par le serveur : 100 Mo)."
+              exit 1
+            fi
+          done
           echo "APK_NOM=$NOM" >> "$GITHUB_ENV"
           {
             echo "apk_nom=$NOM"
+            echo "apk_nom_32=$NOM_32"
             echo "version=$VERSION_NOM (build $BUILD)"
             echo "cle_test=$([ -n "${SUFFIXE_SIGNATURE:-}" ] && echo true || echo false)"
           } >> "$GITHUB_OUTPUT"
@@ -365,6 +374,7 @@ jobs:
       CIBLE: ${{ github.ref == 'refs/heads/main' && 'prod' || 'demo' }}
       API_BASE_URL: ${{ github.ref == 'refs/heads/main' && 'https://api.azasante.com/api' || 'https://demoapi.azasante.com/api' }}
       APK_NOM: ${{ needs.apk.outputs.apk_nom }}
+      APK_NOM_32: ${{ needs.apk.outputs.apk_nom_32 }}
       VERSION: ${{ needs.apk.outputs.version }}
       CLE_TEST: ${{ needs.apk.outputs.cle_test }}
     steps:
@@ -385,13 +395,19 @@ jobs:
             echo "::warning title=APK non publiée::APK signée avec la clé de test : jamais publiée en production (secrets ANDROID_* à renseigner)."
             exit 0
           fi
-          LIBELLE="$([ "$CIBLE" = prod ] && echo Production || echo Démo) $VERSION"
+          ENV_NOM="$([ "$CIBLE" = prod ] && echo Production || echo Démo)"
           DESCRIPTION="Publiée par le pipeline (commit ${GITHUB_SHA::7})$([ "$CLE_TEST" = true ] && echo ', signée avec la clé de test')."
-          # --retry : le serveur vient d'être relancé (502/503 le temps du démarrage).
-          curl --fail-with-body -sS --retry 8 --retry-delay 15 --retry-connrefused             -X POST "$API_BASE_URL/apks/publication-ci"             -H "Authorization: Bearer $JETON"             -F "file=@apk/$APK_NOM;type=application/vnd.android.package-archive"             --form-string "plateforme=android"             --form-string "status=true"             --form-string "libelle=$LIBELLE"             --form-string "description=$DESCRIPTION"             -o reponse.json
-          echo "APK publiée : $LIBELLE"
-          echo "### APK publiée sur le site ($CIBLE)" >> "$GITHUB_STEP_SUMMARY"
-          echo "$LIBELLE — $APK_NOM" >> "$GITHUB_STEP_SUMMARY"
+          echo "### APK publiées sur le site ($CIBLE)" >> "$GITHUB_STEP_SUMMARY"
+          # 32 bits puis 64 bits : chacune devient l'APK active de son
+          # architecture (détectée par le serveur dans l'APK).
+          for paire in "$APK_NOM_32|32 bits" "$APK_NOM|64 bits"; do
+            FICHIER="${paire%%|*}"; ARCHI="${paire##*|}"
+            LIBELLE="$ENV_NOM $VERSION — $ARCHI"
+            # --retry : le serveur vient d'être relancé (502/503 le temps du démarrage).
+            curl --fail-with-body -sS --retry 8 --retry-delay 15 --retry-connrefused               -X POST "$API_BASE_URL/apks/publication-ci"               -H "Authorization: Bearer $JETON"               -F "file=@apk/$FICHIER;type=application/vnd.android.package-archive"               --form-string "plateforme=android"               --form-string "status=true"               --form-string "libelle=$LIBELLE"               --form-string "description=$DESCRIPTION"               -o reponse.json
+            echo "APK publiée : $LIBELLE"
+            echo "- $LIBELLE — $FICHIER" >> "$GITHUB_STEP_SUMMARY"
+          done
 
   deployer-demo:
     name: Déployer la démo

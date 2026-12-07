@@ -157,6 +157,47 @@ export function lireVersionApk(buffer) {
   return lireVersionManifeste(manifeste);
 }
 
+/** Architectures natives reconnues (dossiers lib/<abi>/ d'une APK). */
+export const ABIS_ANDROID = ["arm64-v8a", "armeabi-v7a", "x86_64", "x86"];
+
+/**
+ * Architectures embarquées par l'APK, d'après ses dossiers lib/<abi>/.
+ * Une APK « split-per-abi » n'en contient qu'une ; une APK universelle,
+ * plusieurs ; une APK sans code natif, aucune.
+ * @returns {string[]}
+ */
+export function lireAbisApk(buffer) {
+  const debutRecherche = Math.max(0, buffer.length - 0xffff - 22);
+  let fin = -1;
+  for (let i = buffer.length - 22; i >= debutRecherche; i--) {
+    if (buffer.readUInt32LE(i) === SIG_FIN_REPERTOIRE) { fin = i; break; }
+  }
+  if (fin < 0) throw new Error("Archive APK illisible (fin de répertoire introuvable).");
+  const nbEntrees = buffer.readUInt16LE(fin + 10);
+  let pos = buffer.readUInt32LE(fin + 16);
+  const abis = new Set();
+  for (let n = 0; n < nbEntrees; n++) {
+    if (buffer.readUInt32LE(pos) !== SIG_ENTREE_CENTRALE) break;
+    const longNom = buffer.readUInt16LE(pos + 28);
+    const longExtra = buffer.readUInt16LE(pos + 30);
+    const longCommentaire = buffer.readUInt16LE(pos + 32);
+    const nom = buffer.toString("utf8", pos + 46, pos + 46 + longNom);
+    const m = /^lib\/([^/]+)\//.exec(nom);
+    if (m && ABIS_ANDROID.includes(m[1])) abis.add(m[1]);
+    pos += 46 + longNom + longExtra + longCommentaire;
+  }
+  return [...abis];
+}
+
+/**
+ * Architecture « unique » d'une APK : son ABI si elle n'en embarque qu'une
+ * (APK split-per-abi), sinon null (APK universelle, installable partout).
+ */
+export function abiUniqueApk(buffer) {
+  const abis = lireAbisApk(buffer);
+  return abis.length === 1 ? abis[0] : null;
+}
+
 /**
  * Numéro de build comparable entre APK : Flutter, en « split-per-abi »,
  * publie versionCode = abi × 1000 + build (ex. 2003 pour arm64-v8a, build 3).

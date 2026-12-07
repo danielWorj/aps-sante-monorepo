@@ -615,3 +615,13 @@ section.connexion26{ padding:3rem 1rem 4rem; background:var(--surface-alt); }
 .aps-stores.is-sm .aps-store i{ font-size:1.35rem; width:1.4rem; }
 .aps-stores.is-sm .aps-store span{ font-size:.95rem; }
 .aps-stores.is-sm .aps-store small{ font-size:.6rem; }
+
+/* Lien discret vers l'APK 32 bits (anciens téléphones), sous les boutons de téléchargement. */
+.aps-store-32{
+  display:inline; margin-top:.55rem; padding:0; border:0; background:none;
+  font:inherit; font-size:.82rem; font-weight:600; color:var(--ink-faint);
+  text-decoration:underline; text-underline-offset:2px; cursor:pointer;
+}
+.aps-stores + .aps-store-32{ display:block; }
+.aps-store-32:hover:not(:disabled){ color:inherit; }
+.aps-store-32:disabled{ opacity:.5; cursor:default; }
