@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { useAlertesUrgences } from "../context/AlertesUrgencesContext";
 import { estRouteSuperadmin, estSuperadmin } from "../utils/roles";
 
 /* ==========================================================================
@@ -47,6 +48,8 @@ const APS_MENU = [
     items: [
       { key: "rendez-vous", label: "Rendez-vous", icon: "fa-solid fa-calendar-check", to: "/rendez-vous" },
       { key: "offres-rdv", label: "Demandes de RDV", icon: "fa-solid fa-hand-holding-medical", to: "/offres-rdv" },
+      // Consultations urgentes signalées par les patients (badge = nouvelles).
+      { key: "consultations-urgentes", label: "Consultations urgentes", icon: "fa-solid fa-bell-concierge", to: "/consultations-urgentes" },
       { key: "ordonnance", label: "Ordonnances", icon: "fa-solid fa-file-prescription", to: "/ordonnance" },
       { key: "urgences", label: "Urgences", icon: "fa-solid fa-truck-medical", to: "/urgences" }
     ]
@@ -234,6 +237,8 @@ function findActiveEntityKey(pathname) {
 }
 
 function NavItem({ item }) {
+  const { nouvelles } = useAlertesUrgences();
+  const badge = item.key === "consultations-urgentes" ? nouvelles : item.badge;
   return (
     <li>
       <NavLink
@@ -246,7 +251,7 @@ function NavItem({ item }) {
       >
         <i className={item.icon} />
         <span>{item.label}</span>
-        {item.badge ? <span className="aps-nav__badge">{item.badge}</span> : null}
+        {badge ? <span className="aps-nav__badge">{badge}</span> : null}
       </NavLink>
     </li>
   );

@@ -42,6 +42,8 @@ export function cibleNotification(type) {
   if (type.startsWith("rdv_")) return "rendez_vous";
   if (type.startsWith("offre_rdv_")) return "demandes";
   if (type.startsWith("avis_medecin_")) return "avis";
+  // Urgence : le RDV à payer est dans la liste des rendez-vous du patient.
+  if (type.startsWith("consultation_urgente_")) return "rendez_vous";
   return "notifications";
 }
 

@@ -83,6 +83,7 @@ import ParametreDelaiLiberation from './pages/ParametreDelaiLiberation';
 import ParametreDelaiConfirmation from './pages/ParametreDelaiConfirmation';
 import ParametreDureeTeleconsultation from './pages/ParametreDureeTeleconsultation';
 import OffresRdv from './pages/OffresRdv';
+import ConsultationsUrgentes from './pages/ConsultationsUrgentes';
 import RemboursementsCampay from './pages/RemboursementsCampay';
 
 export const router = createBrowserRouter([
@@ -151,6 +152,7 @@ export const router = createBrowserRouter([
           // RENDEZ VOUS 
           { path: '/rendez-vous', element: <RendezVous /> },
           { path: '/offres-rdv', element: <OffresRdv /> },
+          { path: '/consultations-urgentes', element: <ConsultationsUrgentes /> },
           // APK
           { path: '/apk', element: <GestionApk /> },
           // WHATSAPP : numéro expéditeur, test, journal des envois

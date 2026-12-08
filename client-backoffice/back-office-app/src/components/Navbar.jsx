@@ -99,7 +99,13 @@ export default function Navbar({ notificationCount = 10, onSearch }) {
           <i className="fa-solid fa-globe" />
         </button>
 
-        <button className="aps-icon-btn" type="button" aria-label="Notifications">
+        <button
+          className="aps-icon-btn"
+          type="button"
+          aria-label="Notifications"
+          title={notificationCount ? "Consultations urgentes à prendre en charge" : "Notifications"}
+          onClick={() => navigate("/consultations-urgentes")}
+        >
           <i className="fa-regular fa-bell" />
           {notificationCount ? (
             <span className="aps-icon-btn__badge">{notificationCount}</span>

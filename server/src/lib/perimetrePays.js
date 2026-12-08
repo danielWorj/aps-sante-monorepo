@@ -138,6 +138,7 @@ export const REGLES = {
   TarifAbonnementPresence: direct(),
   ConfigAbonnementPresence: direct(),
   OffreRdv: direct(),
+  ConsultationUrgente: direct(),
   // Forfait sans pays = forfait historique, visible de tous en lecture.
   ForfaitPublicitaire: {
     colonne: "pays_id",

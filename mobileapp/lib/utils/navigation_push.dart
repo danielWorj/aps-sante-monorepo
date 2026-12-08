@@ -45,6 +45,10 @@ const _typesPatient = {
   'offre_rdv_expiree',
   'avis_medecin_invitation',
   'avis_medecin_reponse',
+  'consultation_urgente_acceptee',
+  'consultation_urgente_proposee',
+  'consultation_urgente_refusee',
+  'consultation_urgente_payee',
 };
 
 /// Espace visé par la notification ; null = celui du compte connecté

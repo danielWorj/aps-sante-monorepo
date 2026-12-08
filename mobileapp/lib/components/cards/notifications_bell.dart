@@ -11,12 +11,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../controllers/annonce_controller.dart';
+import '../../controllers/consultation_urgente_controller.dart';
 import '../../controllers/reputation_medecin_controller.dart';
 import '../../controllers/notification_controller.dart';
 import '../../controllers/offre_rdv_controller.dart';
 import '../../controllers/rendez_vous_controller.dart';
 import '../../models/rendez_vous_models.dart';
 import '../../pages/portails/annonces/portail_annonces.dart';
+import '../../pages/public/urgence/mes_urgences_page.dart';
 import '../../utils/fonds.dart';
 import '../style/colors.dart';
 import '../style/text_styles.dart';
@@ -82,6 +84,14 @@ IconData iconeNotification(TypeNotification type) {
       return Icons.person_off_outlined;
     case TypeNotification.rdvTeleconsultationRefusee:
       return Icons.videocam_off_outlined;
+    case TypeNotification.consultationUrgenteAcceptee:
+      return Icons.medical_services_outlined;
+    case TypeNotification.consultationUrgenteProposee:
+      return Icons.swap_horiz_rounded;
+    case TypeNotification.consultationUrgenteRefusee:
+      return Icons.person_off_outlined;
+    case TypeNotification.consultationUrgentePayee:
+      return Icons.check_circle_outline;
     case TypeNotification.inconnu:
       return Icons.notifications_none_outlined;
   }
@@ -109,6 +119,8 @@ ApsTone _teinteNotification(TypeNotification type) {
     case TypeNotification.offreRdvExpiree:
     case TypeNotification.demandeRdvDirecteRefusee:
     case TypeNotification.rdvTeleconsultationRefusee:
+    case TypeNotification.consultationUrgenteAcceptee:
+    case TypeNotification.consultationUrgenteProposee:
     case TypeNotification.abonnementAssuranceEcheance:
     case TypeNotification.abonnementPresenceEcheance:
       return ApsTone.amber;
@@ -135,6 +147,13 @@ bool _estNotificationDemande(TypeNotification type) =>
     type == TypeNotification.demandeRdvDirecte ||
     type == TypeNotification.demandeRdvDirecteAcceptee ||
     type == TypeNotification.demandeRdvDirecteRefusee;
+
+/// Notifications de consultation urgente (page « Mes consultations urgentes »).
+bool estNotificationUrgence(TypeNotification type) =>
+    type == TypeNotification.consultationUrgenteAcceptee ||
+    type == TypeNotification.consultationUrgenteProposee ||
+    type == TypeNotification.consultationUrgenteRefusee ||
+    type == TypeNotification.consultationUrgentePayee;
 
 /// Texte du compteur : « 9+ » au-delà de 9 (comme sur le web).
 String libelleCompteur(int nombre) => nombre > 9 ? '9+' : '$nombre';
@@ -220,6 +239,13 @@ class NotificationsBell extends ConsumerWidget {
       builder: (feuille) => _FeuilleNotifications(
         onOuvrir: (notification) {
           Navigator.of(feuille).pop();
+          if (estNotificationUrgence(notification.type)) {
+            // ignore: unawaited_futures
+            ref.read(notificationControllerProvider.notifier).marquerLue(notification);
+            ref.invalidate(mesUrgencesProvider);
+            Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MesUrgencesPage()));
+            return;
+          }
           _marquerEtAllerAuxRendezVous(ref, notification);
         },
         onOuvrirAnnonces: () {

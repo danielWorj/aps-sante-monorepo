@@ -36,6 +36,7 @@ import CreationCentreSante from './components/centre-sante/creationCentreSante.j
 import ProfilMedecin from './pages/ProfilMedecin';
 import RendezVous from './pages/RendezVous';
 import DemandeRapide from './pages/DemandeRapide';
+import UrgencePaiement from './pages/UrgencePaiement';
 import Urgences from './pages/Urgence';
 import Login from './pages/Login';
 import ModifPassword from './pages/ModifPassword';
@@ -177,6 +178,9 @@ export const router = createBrowserRouter([
       // connexion) avec la demande, comme pour /rendez-vous/:id.
       { path: '/demande-rapide', element: <DemandeRapide /> },
       { path: '/urgences', element: <Urgences /> },
+      // Consultation urgente : lien de paiement reçu sur WhatsApp (public,
+      // la page ouvre la session d'un compte créé sans PIN).
+      { path: '/urgence/:jeton', element: <UrgencePaiement /> },
       { path: '/pricing', element: <Abonnement /> },
       { path: '/login', element: <Login /> },
       { path: '/modifier-mot-de-passe', element: <ModifPassword /> },

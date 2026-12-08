@@ -10,6 +10,7 @@ import { EVENEMENTS, decider } from "./politiqueFonds.service.js";
 import { resoudreFraisRemboursement } from "./fraisAgregateur.service.js";
 import { enregistrerCommissionsAps } from "./commissionAps.service.js";
 import { notifierRdvPaye } from "./notification.service.js";
+import { apresPaiementRdv } from "./consultationUrgente.service.js";
 
 /**
  * Cœur métier commun à `checkout.session.completed` (web) et
@@ -121,6 +122,12 @@ export async function finaliserPaiement({ transaction_id, rdv_id, payment_intent
       await notifierRdvPaye(rdv_id);
     } catch (err) {
       console.error(`[paiement] Notification médecin (rdv_paye) impossible pour le rdv ${rdv_id} :`, err.message);
+    }
+    // Consultation urgente : confirmation au patient (application + WhatsApp).
+    try {
+      await apresPaiementRdv(rdv_id);
+    } catch (err) {
+      console.error(`[paiement] Suivi de consultation urgente impossible pour le rdv ${rdv_id} :`, err.message);
     }
   }
 

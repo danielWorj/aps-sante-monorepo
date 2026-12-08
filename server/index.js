@@ -51,6 +51,7 @@ import notificationRoutes from "./src/routes/notification.routes.js";
 import abonnementAssuranceRoutes from "./src/routes/abonnementAssurance.routes.js";
 import abonnementPresenceRoutes from "./src/routes/abonnementPresence.routes.js";
 import offreRdvRoutes from "./src/routes/offreRdv.routes.js";
+import consultationUrgenteRoutes from "./src/routes/consultationUrgente.routes.js";
 import whatsappRoutes from "./src/routes/whatsapp.routes.js";
 import smsRoutes from "./src/routes/sms.routes.js";
 import emailRoutes from "./src/routes/email.routes.js";
@@ -145,6 +146,12 @@ app.use("/api/auth/connexion-application", (req, res, next) =>
   req.method === "POST" && req.path === "/" ? limiteurAuth(req, res, next) : next());
 app.use("/api/auth/register", limiteurAuth);
 app.use("/api/auth/register-express", limiteurAuth);
+// Consultation urgente : envoi (peut créer un compte) et lien WhatsApp
+// (ouverture de session sans PIN) : mêmes limites que l'inscription.
+app.use("/api/consultations-urgentes", (req, res, next) =>
+  req.method === "POST" && (req.path === "/" || /^\/lien\/[^/]+\/(session|refuser)$/.test(req.path))
+    ? limiteurAuth(req, res, next)
+    : next());
 // Validation d'un nouvel appareil (demande à l'application, preuve WhatsApp).
 app.use("/api/auth/appareil", limiteurAuth);
 app.use("/api/auth/bootstrap-superadmin", limiteurAuth);
@@ -273,6 +280,8 @@ app.use("/api", abonnementAssuranceRoutes);
 // Abonnements de présence : pharmacies, centres de santé, médecins.
 app.use("/api", abonnementPresenceRoutes);
 app.use("/api", offreRdvRoutes);
+// Consultation urgente : bouton flottant patient, traitement au back-office.
+app.use("/api", consultationUrgenteRoutes);
 // WhatsApp : numéros expéditeurs, message de test, journal des envois.
 app.use("/api", whatsappRoutes);
 // SMS (Twilio) : administration, rappel de statut, vérification de numéro par code.

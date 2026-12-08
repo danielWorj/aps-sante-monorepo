@@ -1,5 +1,6 @@
 
 import { useEffect, useMemo, useState } from 'react';
+import BoutonConsultationUrgente from '../components/urgence/BoutonConsultationUrgente';
 import { Link, useSearchParams } from 'react-router-dom';
 import ApsSelect from '../components/ui/ApsSelect';
 import SliderPublicite from '../components/publicite/SliderPublicite';
@@ -263,6 +264,8 @@ export default function Medecin() {
 
   return (
     <>
+      {/* Consultation urgente : bouton flottant (seul ajout, design de l'annuaire inchangé). */}
+      <BoutonConsultationUrgente />
       {/* ============================ EN-TÊTE + RECHERCHE ============================ */}
       <div className="annuaire26-tete">
         <div className="container-aps">

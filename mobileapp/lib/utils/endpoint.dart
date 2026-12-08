@@ -446,4 +446,13 @@ class ApiRealEndpoints {
   // Patient : visio que son médecin vient de lancer (appel entrant).
   static const String visioAppelEntrant = '${baseUrl}/visio/appel-entrant';
   static String visioRefus(String rdvId) => '${baseUrl}/visio/$rdvId/refus';
+
+  // ─── Consultation urgente ──────────────────────────────────────────
+  // Voir consultationUrgente.routes.js : médecins libres et envoi ouverts
+  // aux visiteurs (compte créé sans PIN), suivi réservé au patient.
+  static const String consultationsUrgentes = '${baseUrl}/consultations-urgentes';
+  static const String consultationsUrgentesMedecins = '${baseUrl}/consultations-urgentes/medecins';
+  static const String mesConsultationsUrgentes = '${baseUrl}/consultations-urgentes/mes-urgences';
+  static String refuserPropositionUrgence(String urgenceId) =>
+      '${baseUrl}/consultations-urgentes/$urgenceId/refuser-proposition';
 }

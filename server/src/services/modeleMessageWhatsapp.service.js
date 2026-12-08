@@ -27,6 +27,14 @@ export const VARIABLES_MODELES = {
   publicite_acceptee: ["annonceur", "titre", "emplacement", "position", "date_debut", "date_fin", "montant", "date_limite_paiement", "lien_paiement"],
   publicite_rejetee: ["annonceur", "titre", "emplacement", "motif"],
   publicite_payee: ["annonceur", "titre", "emplacement", "position", "date_debut", "date_fin", "numero_facture", "montant_initial", "frais_agregateur", "total_paye", "recapitulatif", "lien_facture"],
+  // Consultation urgente (services/consultationUrgente.service.js).
+  // PIN provisoire du compte créé avec l'urgence (masqué dans le journal).
+  urgence_pin: ["patient", "pin", "marque"],
+  urgence_recue: ["patient", "numero", "specialite", "ville", "marque"],
+  urgence_acceptee: ["patient", "numero", "medecin", "date", "tarif", "echeance", "lien", "specialite", "ville", "marque"],
+  urgence_proposee: ["patient", "numero", "medecin_choisi", "medecin", "date", "tarif", "echeance", "lien", "specialite", "ville", "marque"],
+  urgence_refusee: ["patient", "numero", "motif", "specialite", "ville", "marque"],
+  urgence_payee: ["patient", "numero", "medecin", "date", "tarif", "lien_facture", "marque"],
 };
 
 export function listerModelesMessage(client = prisma) {

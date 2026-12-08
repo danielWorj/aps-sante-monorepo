@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import BoutonConsultationUrgente from '../components/urgence/BoutonConsultationUrgente';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 
 
@@ -231,6 +232,8 @@ export default function ProfilMedecin() {
 
   return (
     <>
+      {/* Consultation urgente : bouton flottant (seul ajout, design de la fiche inchangé). */}
+      <BoutonConsultationUrgente medecin={rdvEnLigne ? medecin : null} />
       {/* ============================ FIL D'ARIANE ============================ */}
       <div className="container-aps fiche-ariane" style={{ paddingTop: '1.1rem', fontSize: '.82rem' }}>
         <Link to="/" className="text-muted-soft">Accueil</Link>

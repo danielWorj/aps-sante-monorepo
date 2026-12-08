@@ -1,0 +1,62 @@
+/* =====================================================================
+   Consultations urgentes (back-office) — maquette
+   mobile/backoffice-consultation-urgente.html. Design existant (admin.css)
+   inchangé : règles nouvelles uniquement, avec les jetons --aps-*.
+   ===================================================================== */
+
+/* Bandeau qui sonne tant qu'une urgence n'est pas prise en charge */
+.urg-alerte-zone { padding: 18px 22px 0; }
+.urg-alerte { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 12px 16px;
+  border: 1px solid #F3C4C6; border-radius: var(--aps-radius); background: var(--aps-danger-100); color: #7A1F23;
+  animation: urgFond 1.6s ease-in-out infinite; }
+@keyframes urgFond { 0%, 100% { background: var(--aps-danger-100); } 50% { background: #F9D4D5; } }
+.urg-alerte .cloche { width: 38px; height: 38px; flex: none; border-radius: 50%; background: var(--aps-danger); color: #fff;
+  display: grid; place-items: center; animation: urgCloche 1.6s ease-in-out infinite; }
+@keyframes urgCloche { 0%, 100% { transform: rotate(0); } 10% { transform: rotate(-14deg); } 20% { transform: rotate(12deg); } 30% { transform: rotate(-8deg); } 40% { transform: rotate(0); } }
+.urg-alerte .txt { flex: 1; min-width: 220px; font-size: 13px; }
+.urg-alerte .txt b { display: block; font-size: 14px; }
+@media (prefers-reduced-motion: reduce) { .urg-alerte, .urg-alerte .cloche { animation: none; } }
+@media (max-width: 768px) { .urg-alerte-zone { padding: 14px 14px 0; } }
+
+.aps-notice.is-danger { background: var(--aps-danger-100); color: var(--aps-danger); }
+
+/* Ligne « nouvelle » du tableau */
+.aps-table tr.is-nouvelle td { background: #FFF7F7; }
+.aps-table tr.is-nouvelle td:first-child { box-shadow: inset 3px 0 0 var(--aps-danger); }
+.urg-point { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--aps-danger); margin-right: 6px; vertical-align: middle; }
+
+/* Panneau de traitement (à droite) */
+.urg-voile { position: fixed; inset: 0; background: rgba(30, 37, 48, .35); z-index: 1040; }
+.urg-panneau { position: fixed; top: 0; right: 0; bottom: 0; width: min(560px, 100%); background: var(--aps-surface); z-index: 1045;
+  display: flex; flex-direction: column; border-left: 1px solid var(--aps-border); animation: urgEntree .25s ease; }
+@keyframes urgEntree { from { transform: translateX(100%); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .urg-panneau { animation: none; } }
+.urg-panneau__tete { display: flex; align-items: flex-start; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--aps-border); }
+.urg-panneau__tete h2 { font-size: 16px; margin: 0 0 4px; }
+.urg-panneau__corps { flex: 1; overflow: auto; padding: 16px 20px; }
+.urg-panneau__pied { padding: 14px 20px; border-top: 1px solid var(--aps-border); display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.urg-bloc { border: 1px solid var(--aps-border); border-radius: var(--aps-radius); margin-bottom: 14px; }
+.urg-bloc__titre { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--aps-text-500);
+  padding: 10px 14px; border-bottom: 1px solid var(--aps-border); background: var(--aps-bg); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.urg-bloc__titre .normal { text-transform: none; letter-spacing: 0; font-weight: 600; }
+.urg-bloc__corps { padding: 12px 14px; font-size: 13px; }
+.urg-ligne { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; }
+.urg-ligne > span:first-child { color: var(--aps-text-500); }
+.urg-ligne > span:last-child { color: var(--aps-text-900); font-weight: 600; text-align: right; }
+.urg-med { display: flex; gap: 12px; align-items: center; }
+.urg-av { width: 44px; height: 44px; flex: none; border-radius: var(--aps-radius); background: var(--aps-primary-100); color: var(--aps-primary-600);
+  display: grid; place-items: center; font-weight: 700; overflow: hidden; }
+.urg-av img { width: 100%; height: 100%; object-fit: cover; }
+.urg-tel { font-size: 13px; font-variant-numeric: tabular-nums; }
+.urg-choix { display: flex; gap: 10px; align-items: center; width: 100%; text-align: left; padding: 10px 12px; border: 1px solid var(--aps-border);
+  border-radius: var(--aps-radius); background: var(--aps-surface); margin-bottom: 8px; font-size: 13px; cursor: pointer; }
+.urg-choix:hover { border-color: var(--aps-border-strong); }
+.urg-choix.is-selected { border-color: var(--aps-primary); background: var(--aps-primary-100); }
+.urg-choix input { accent-color: var(--aps-primary); }
+.urg-lien { background: #E7F6EE; border: 1px solid #CDEEDD; border-radius: var(--aps-radius); padding: 10px 12px; font-size: 12.5px; line-height: 1.5; word-break: break-all; }
+.urg-journal { list-style: none; margin: 0; padding: 0; font-size: 12.5px; }
+.urg-journal li { display: flex; gap: 10px; padding: 5px 0; color: var(--aps-text-700); }
+.urg-journal li time { flex: none; width: 92px; color: var(--aps-text-400); font-variant-numeric: tabular-nums; }
+.urg-compte { font-variant-numeric: tabular-nums; font-weight: 700; }
+.urg-heure { display: flex; gap: 8px; flex-wrap: wrap; }
+.urg-heure .form-control { max-width: 170px; }

@@ -1261,6 +1261,13 @@ enum TypeNotification {
   demandeRdvDirecteRefusee('demande_rdv_directe_refusee'),
   // Patient : téléconsultation refusée faute de RDV physique effectué avec ce médecin.
   rdvTeleconsultationRefusee('rdv_teleconsultation_refusee'),
+  // Consultation urgente (patient) : médecin d'accord (à payer), autre
+  // médecin proposé, aucun médecin trouvé, paiement reçu. Ouvrent la page
+  // « Mes consultations urgentes ».
+  consultationUrgenteAcceptee('consultation_urgente_acceptee'),
+  consultationUrgenteProposee('consultation_urgente_proposee'),
+  consultationUrgenteRefusee('consultation_urgente_refusee'),
+  consultationUrgentePayee('consultation_urgente_payee'),
   inconnu('');
 
   const TypeNotification(this.valeurApi);

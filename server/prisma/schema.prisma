@@ -294,6 +294,13 @@ enum TypeNotification {
   // Téléconsultation en cours : la durée maximale (back-office, par pays) se
   // termine bientôt (MÉDECIN et PATIENT) ; l'appel sera coupé à l'échéance.
   rdv_visio_fin_proche
+  // Consultation urgente (PATIENT) : le médecin choisi a accepté (lien de
+  // paiement envoyé), un autre médecin est proposé, l'équipe n'a trouvé
+  // aucun médecin, ou le paiement est confirmé.
+  consultation_urgente_acceptee
+  consultation_urgente_proposee
+  consultation_urgente_refusee
+  consultation_urgente_payee
 }
 
 // Motif d'annulation d'un rendez-vous — liste fermée exigée par la
@@ -451,6 +458,8 @@ model Pays {
   configs_abonnement_presence ConfigAbonnementPresence[]
   // RDV aléatoire : offres publiées dans ce pays.
   offres_rdv                  OffreRdv[]
+  // Consultations urgentes demandées dans ce pays.
+  consultations_urgentes      ConsultationUrgente[]
 
   @@index([devise_id])
   @@index([langue_id])
@@ -488,6 +497,8 @@ model Ville {
   centres_laboratoire CentreLaboratoire[]
   // RDV aléatoire : offres publiées dans cette ville.
   offres_rdv          OffreRdv[]
+  // Consultations urgentes demandées dans cette ville.
+  consultations_urgentes ConsultationUrgente[]
 
   @@index([pays_id])
   @@map("ville")
@@ -634,6 +645,8 @@ model Specialite {
   medecins   Medecin[]
   // RDV aléatoire : offres visant cette spécialité.
   offres_rdv OffreRdv[]
+  // Consultations urgentes visant cette spécialité.
+  consultations_urgentes ConsultationUrgente[]
 
   @@map("specialite")
 }
@@ -746,6 +759,9 @@ model Medecin {
   reponses_offre_rdv   ReponseOffreRdv[]
   // Demandes directes reçues (médecin sans créneau libre).
   offres_rdv_ciblees   OffreRdv[]           @relation("OffreRdvCible")
+  // Consultations urgentes : médecin choisi par le patient / médecin du RDV.
+  urgences_choisi      ConsultationUrgente[] @relation("UrgenceMedecinChoisi")
+  urgences_retenu      ConsultationUrgente[] @relation("UrgenceMedecinRetenu")
   // Tableau de bord : interactions des visiteurs avec la fiche publique.
   engagements          EngagementMedecin[]
 
@@ -768,6 +784,8 @@ model Patient {
   ordonnances Ordonnance[]
   // RDV aléatoire : offres publiées par ce patient.
   offres_rdv  OffreRdv[]
+  // Consultations urgentes signalées par ce patient.
+  consultations_urgentes ConsultationUrgente[]
 
   @@map("patient")
 }
@@ -2446,6 +2464,8 @@ model RendezVous {
   // partiel de LigneTarifaire.
   // RDV aléatoire : offre dont ce RDV est issu (au plus une).
   offre_rdv OffreRdv?
+  // Consultation urgente dont ce RDV est issu (au plus une).
+  consultation_urgente ConsultationUrgente?
 
   @@index([patient_id])
   @@index([medecin_id])
@@ -4259,4 +4279,89 @@ model ConfigSourceVilles {
   date_mise_a_jour DateTime     @updatedAt
 
   @@map("config_source_villes")
+}
+
+// ─────────────────────────────────────────────────────────────────────
+// CONSULTATION URGENTE (bouton flottant « Consultation urgente »)
+//
+// Le patient (connecté, ou nom + numéro WhatsApp : compte créé sans PIN)
+// choisit spécialité, ville et moment ; il voit les 4 médecins les mieux
+// notés libres à ce moment et en choisit un (aucun s'il n'y en a pas).
+// L'urgence arrive au back-office (sonnerie) ; un admin du pays la prend en
+// charge, appelle le médecin hors application puis :
+//   - « Urgence acceptée » : RDV PHYSIQUE « cree » chez ce médecin, délai de
+//     confirmation 24 h (borné par l'heure du RDV, voir delaiConfirmation),
+//     lien de paiement envoyé par WhatsApp ;
+//   - « Médecin indisponible » : il propose un autre médecin (même RDV
+//     « cree », lien envoyé dans l'application et par WhatsApp) ;
+//   - « Refuser » : aucun médecin trouvé, le patient est prévenu.
+// Paiement, facture, expiration du lien et libération du créneau sont ceux
+// de tout RDV. Tarif = tarif indicatif du médecin, sans majoration.
+// ─────────────────────────────────────────────────────────────────────
+enum StatutConsultationUrgente {
+  nouvelle    // reçue, aucun admin ne l'a prise en charge
+  en_cours    // prise en charge par un admin (appel du médecin en cours)
+  lien_envoye // médecin choisi d'accord : RDV créé, lien de paiement envoyé
+  proposee    // autre médecin proposé : RDV créé, lien de paiement envoyé
+  payee       // RDV payé (confirmé)
+  refusee     // refusée par l'équipe (aucun médecin disponible)
+  annulee     // proposition refusée par le patient, ou RDV annulé avant paiement
+  expiree     // lien non payé dans le délai : RDV annulé, créneau libéré
+}
+
+model ConsultationUrgente {
+  urgence_id String @id @default(uuid()) @db.Uuid
+  // Numéro lisible (U-0142) pour le back-office et les échanges téléphoniques.
+  numero     Int    @unique @default(autoincrement())
+
+  patient_id    String @db.Uuid
+  pays_id       String @db.Uuid
+  specialite_id String @db.Uuid
+  ville_id      String @db.Uuid
+
+  // Moment choisi (asap | matin | aprem | soir | demain | precis) et instant
+  // retenu : créneau libre du médecin choisi, sinon début de la fenêtre.
+  moment         String   @db.VarChar(20)
+  date_souhaitee DateTime
+
+  // Médecins affichés au patient (4 au plus, figés à l'envoi) :
+  // [{ medecin_id, debut, fin, creneau_id }].
+  medecins_affiches Json    @default("[]")
+  medecin_choisi_id String? @db.Uuid
+  // Médecin du RDV créé (le choisi, ou celui proposé par l'admin).
+  medecin_retenu_id String? @db.Uuid
+  rdv_id            String? @unique @db.Uuid
+
+  statut StatutConsultationUrgente @default(nouvelle)
+
+  // Prise en charge par un admin (un seul à la fois).
+  pris_en_charge_par_id String?   @db.Uuid
+  pris_en_charge_par    String?   @db.VarChar(200)
+  pris_en_charge_le     DateTime?
+
+  motif_refus String?   @db.VarChar(500)
+  traitee_le  DateTime?
+
+  // Lien personnel de paiement (WhatsApp) : seule l'empreinte SHA-256 du
+  // jeton est stockée ; valable jusqu'à l'échéance de confirmation du RDV.
+  jeton_hash      String?   @unique @db.VarChar(64)
+  jeton_expire_le DateTime?
+
+  // Journal des actions : [{ le, par, action, detail }].
+  journal Json @default("[]")
+
+  date_creation DateTime @default(now())
+  date_maj      DateTime @updatedAt
+
+  patient        Patient     @relation(fields: [patient_id], references: [patient_id])
+  pays           Pays        @relation(fields: [pays_id], references: [pays_id])
+  specialite     Specialite  @relation(fields: [specialite_id], references: [specialite_id])
+  ville          Ville       @relation(fields: [ville_id], references: [ville_id])
+  medecin_choisi Medecin?    @relation("UrgenceMedecinChoisi", fields: [medecin_choisi_id], references: [medecin_id])
+  medecin_retenu Medecin?    @relation("UrgenceMedecinRetenu", fields: [medecin_retenu_id], references: [medecin_id])
+  rendez_vous    RendezVous? @relation(fields: [rdv_id], references: [rdv_id])
+
+  @@index([pays_id, statut, date_creation])
+  @@index([patient_id, statut])
+  @@map("consultation_urgente")
 }

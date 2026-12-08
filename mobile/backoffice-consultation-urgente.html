@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Back-office — Consultations urgentes</title>
+<!-- Mêmes feuilles que client-backoffice (main.jsx) : Bootstrap, Font Awesome, admin.css -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.3.1/css/all.min.css">
+<link rel="stylesheet" href="../client-backoffice/back-office-app/src/assets/style/admin.css">
+<style>
+/* =====================================================================
+   Maquette : écran back-office « Consultations urgentes ».
+   Design du back-office existant (admin.css) inchangé : seules les règles
+   ci-dessous sont nouvelles, toutes avec les jetons --aps-*.
+   ===================================================================== */
+
+/* Bandeau qui sonne tant qu'une urgence n'est pas prise en charge */
+.urg-alerte{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:12px 16px;margin-bottom:18px;
+  border:1px solid #F3C4C6;border-radius:var(--aps-radius);background:var(--aps-danger-100);color:#7A1F23;animation:urgFond 1.6s ease-in-out infinite}
+@keyframes urgFond{0%,100%{background:var(--aps-danger-100)}50%{background:#F9D4D5}}
+.urg-alerte .cloche{width:38px;height:38px;flex:none;border-radius:50%;background:var(--aps-danger);color:#fff;display:grid;place-items:center;animation:urgCloche 1.6s ease-in-out infinite}
+@keyframes urgCloche{0%,100%{transform:rotate(0)}10%{transform:rotate(-14deg)}20%{transform:rotate(12deg)}30%{transform:rotate(-8deg)}40%{transform:rotate(0)}}
+.urg-alerte .txt{flex:1;min-width:220px;font-size:13px}
+.urg-alerte .txt b{display:block;font-size:14px}
+@media (prefers-reduced-motion:reduce){.urg-alerte,.urg-alerte .cloche{animation:none}}
+
+/* Ligne « nouvelle » du tableau */
+.aps-table tr.is-nouvelle td{background:#FFF7F7}
+.aps-table tr.is-nouvelle td:first-child{box-shadow:inset 3px 0 0 var(--aps-danger)}
+.urg-point{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--aps-danger);margin-right:6px;vertical-align:middle}
+
+/* Panneau de traitement (à droite) */
+.urg-voile{position:fixed;inset:0;background:rgba(30,37,48,.35);z-index:1040;display:none}
+.urg-voile.is-open{display:block}
+.urg-panneau{position:fixed;top:0;right:0;bottom:0;width:min(560px,100%);background:var(--aps-surface);z-index:1045;display:flex;flex-direction:column;
+  border-left:1px solid var(--aps-border);transform:translateX(100%);transition:transform .25s ease}
+.urg-panneau.is-open{transform:none}
+.urg-panneau__tete{display:flex;align-items:flex-start;gap:12px;padding:16px 20px;border-bottom:1px solid var(--aps-border)}
+.urg-panneau__tete h2{font-size:16px;margin:0 0 4px}
+.urg-panneau__corps{flex:1;overflow:auto;padding:16px 20px}
+.urg-panneau__pied{padding:14px 20px;border-top:1px solid var(--aps-border);display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.urg-bloc{border:1px solid var(--aps-border);border-radius:var(--aps-radius);margin-bottom:14px}
+.urg-bloc__titre{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--aps-text-500);padding:10px 14px;border-bottom:1px solid var(--aps-border);background:var(--aps-bg);display:flex;justify-content:space-between;align-items:center}
+.urg-bloc__corps{padding:12px 14px;font-size:13px}
+.urg-ligne{display:flex;justify-content:space-between;gap:12px;padding:4px 0}
+.urg-ligne span:first-child{color:var(--aps-text-500)}
+.urg-ligne span:last-child{color:var(--aps-text-900);font-weight:600;text-align:right}
+.urg-med{display:flex;gap:12px;align-items:center}
+.urg-av{width:44px;height:44px;flex:none;border-radius:var(--aps-radius);background:var(--aps-primary-100);color:var(--aps-primary-600);display:grid;place-items:center;font-weight:700;overflow:hidden}
+.urg-av img{width:100%;height:100%;object-fit:cover}
+.urg-tel{font-size:13px;font-variant-numeric:tabular-nums}
+.urg-choix{display:flex;gap:10px;align-items:center;width:100%;text-align:left;padding:10px 12px;border:1px solid var(--aps-border);border-radius:var(--aps-radius);background:var(--aps-surface);margin-bottom:8px;font-size:13px}
+.urg-choix:hover{border-color:var(--aps-border-strong)}
+.urg-choix.is-selected{border-color:var(--aps-primary);background:var(--aps-primary-100)}
+.urg-choix input{accent-color:var(--aps-primary)}
+.urg-wa{background:#E7F6EE;border:1px solid #CDEEDD;border-radius:var(--aps-radius);padding:10px 12px;font-size:12.5px;line-height:1.5;white-space:pre-line}
+.urg-journal{list-style:none;margin:0;padding:0;font-size:12.5px}
+.urg-journal li{display:flex;gap:10px;padding:5px 0;color:var(--aps-text-700)}
+.urg-journal li time{flex:none;width:42px;color:var(--aps-text-400);font-variant-numeric:tabular-nums}
+.urg-compte{font-variant-numeric:tabular-nums;font-weight:700}
+.urg-toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,10px);background:var(--aps-text-900);color:#fff;padding:10px 16px;border-radius:var(--aps-radius);font-size:13px;z-index:2000;opacity:0;transition:.25s;pointer-events:none}
+.urg-toast.is-on{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+
+<div class="aps-app" id="apsApp">
+
+  <!-- ============================ SIDEBAR (existante) ============================ -->
+  <aside class="aps-sidebar" id="apsSidebar">
+    <div class="aps-sidebar__brand">
+      <div class="aps-sidebar__brand-mark"><i class="fa-solid fa-heart-pulse"></i></div>
+      <div class="aps-sidebar__brand-text">APS<small>Back-office admin</small></div>
+    </div>
+    <nav class="aps-sidebar__scroll">
+      <div class="aps-nav-group"><ul class="aps-nav__list">
+        <li><a href="#" class="aps-nav__link"><i class="fa-solid fa-gauge-high"></i><span>Tableau de bord</span></a></li>
+      </ul></div>
+      <div class="aps-nav-group">
+        <div class="aps-nav-label">Activité</div>
+        <ul class="aps-nav__list">
+          <li><a href="#" class="aps-nav__link"><i class="fa-solid fa-calendar-check"></i><span>Rendez-vous</span></a></li>
+          <li><a href="#" class="aps-nav__link"><i class="fa-solid fa-hand-holding-medical"></i><span>Demandes de RDV</span></a></li>
+          <!-- Seul ajout au menu -->
+          <li><a href="#" class="aps-nav__link is-active"><i class="fa-solid fa-bell-concierge"></i><span>Consultations urgentes</span><span class="aps-nav__badge" id="badgeMenu">1</span></a></li>
+          <li><a href="#" class="aps-nav__link"><i class="fa-solid fa-file-prescription"></i><span>Ordonnances</span></a></li>
+          <li><a href="#" class="aps-nav__link"><i class="fa-solid fa-truck-medical"></i><span>Urgences</span></a></li>
+        </ul>
+      </div>
+      <div class="aps-nav-group">
+        <div class="aps-nav-label">Annuaire de santé</div>
+        <ul class="aps-nav__list">
+          <li><a href="#" class="aps-nav__link"><i class="fa-solid fa-user-doctor"></i><span>Médecins</span></a></li>
+          <li><a href="#" class="aps-nav__link"><i class="fa-solid fa-hospital"></i><span>Structures &amp; hôpitaux</span></a></li>
+          <li><a href="#" class="aps-nav__link"><i class="fa-solid fa-mortar-pestle"></i><span>Pharmacies</span></a></li>
+          <li><a href="#" class="aps-nav__link"><i class="fa-solid fa-flask-vial"></i><span>Laboratoires</span></a></li>
+        </ul>
+      </div>
+      <div class="aps-nav-group">
+        <div class="aps-nav-label">Utilisateurs &amp; support</div>
+        <ul class="aps-nav__list">
+          <li><a href="#" class="aps-nav__link"><i class="fa-solid fa-users"></i><span>Utilisateurs</span></a></li>
+          <li><a href="#" class="aps-nav__link"><i class="fa-solid fa-envelope-open-text"></i><span>Messages de contact</span></a></li>
+        </ul>
+      </div>
+      <div class="aps-nav-group">
+        <div class="aps-nav-label">Finance</div>
+        <ul class="aps-nav__list">
+          <li><a href="#" class="aps-nav__link"><i class="fa-solid fa-money-bill-transfer"></i><span>Retraits médecins</span></a></li>
+          <li><a href="#" class="aps-nav__link"><i class="fa-solid fa-credit-card"></i><span>Moyens de paiement</span></a></li>
+        </ul>
+      </div>
+    </nav>
+    <div class="aps-sidebar__foot">
+      <div class="aps-sidebar__foot-avatar">AN</div>
+      <div class="aps-sidebar__foot-text"><div class="name">Aïcha Nana</div><div class="role">Administrateur · Cameroun</div></div>
+    </div>
+  </aside>
+
+  <div class="aps-main">
+    <!-- ============================ TOPBAR (existante) ============================ -->
+    <header class="aps-topbar">
+      <button class="aps-topbar__burger" type="button" aria-label="Ouvrir le menu"><i class="fa-solid fa-bars"></i></button>
+      <button class="aps-topbar__toggle" type="button" aria-label="Réduire le menu"><i class="fa-solid fa-bars-staggered"></i></button>
+      <div class="aps-topbar__search"><i class="fa-solid fa-magnifying-glass"></i><input type="search" placeholder="Rechercher un professionnel, une structure..."></div>
+      <div class="aps-topbar__spacer"></div>
+      <div class="aps-topbar__actions">
+        <button class="aps-icon-btn" type="button" aria-label="Langue"><i class="fa-solid fa-globe"></i></button>
+        <button class="aps-icon-btn" type="button" aria-label="Notifications"><i class="fa-regular fa-bell"></i><span class="aps-icon-btn__badge" id="badgeCloche">1</span></button>
+        <div class="aps-topbar__divider"></div>
+        <div class="aps-topbar__user">
+          <div class="aps-topbar__user-avatar">AN</div>
+          <div class="aps-topbar__user-meta"><div class="name">Aïcha Nana</div><div class="role">Administrateur · Cameroun</div></div>
+          <i class="fa-solid fa-chevron-down aps-text-muted" style="font-size:11px"></i>
+        </div>
+      </div>
+    </header>
+
+    <!-- ============================ CONTENU ============================ -->
+    <main class="aps-content">
+      <div id="alerte"></div>
+
+      <div class="aps-page-header">
+        <div>
+          <div class="aps-breadcrumb">Back-office <span class="sep">/</span> Activité <span class="sep">/</span> Consultations urgentes</div>
+          <h1>Consultations urgentes</h1>
+        </div>
+        <div class="d-flex gap-2">
+          <button class="btn btn-light" id="btnSon"><i class="fa-solid fa-volume-high me-2"></i>Son activé</button>
+          <button class="btn btn-light" id="btnNouvelle" title="Démo : simule l'arrivée d'une urgence"><i class="fa-solid fa-plus me-2"></i>Nouvelle urgence (démo)</button>
+          <button class="btn btn-light"><i class="fa-solid fa-rotate me-2"></i>Actualiser</button>
+        </div>
+      </div>
+
+      <div class="row g-3 mb-4" id="kpis"></div>
+
+      <div class="aps-card">
+        <div class="aps-toolbar p-3 d-flex gap-2 flex-wrap">
+          <select class="form-select" style="max-width:240px" id="filtre">
+            <option value="">Tous les statuts</option>
+            <option value="a_traiter">À traiter</option>
+            <option value="attente">En attente de paiement</option>
+            <option value="payee">Payées</option>
+            <option value="close">Refusées ou expirées</option>
+          </select>
+          <select class="form-select" style="max-width:240px"><option>Cameroun</option></select>
+        </div>
+        <div class="aps-table-wrap">
+          <table class="table aps-table">
+            <thead><tr>
+              <th>Reçue le</th><th>Patient</th><th>Demande</th><th>Médecin</th><th>Statut</th><th class="text-end">Actions</th>
+            </tr></thead>
+            <tbody id="lignes"></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- ============================ PANNEAU DE TRAITEMENT ============================ -->
+<div class="urg-voile" id="voile"></div>
+<aside class="urg-panneau" id="panneau" aria-labelledby="panneauTitre" role="dialog" aria-modal="true"></aside>
+<div class="urg-toast" id="toast"></div>
+
+<script>
+/* ---------- données de démonstration (fictives) ---------- */
+const MEDECINS = [
+  {id:1, nom:'Dr Paul Mbarga',   note:'4,9 (212)', tarif:'15 000 FCFA', libre:'10:30', tel:'+237 6 99 41 20 17', quartier:'Akwa',         photo:'https://randomuser.me/api/portraits/men/32.jpg'},
+  {id:2, nom:'Dr Estelle Ngono', note:'4,8 (167)', tarif:'12 000 FCFA', libre:'11:00', tel:'+237 6 95 08 33 62', quartier:'Bonapriso',    photo:'https://randomuser.me/api/portraits/women/44.jpg'},
+  {id:3, nom:'Dr Hervé Fotso',   note:'4,7 (98)',  tarif:'10 000 FCFA', libre:'11:30', tel:'+237 6 70 55 18 09', quartier:'Bonamoussadi', photo:'https://randomuser.me/api/portraits/men/75.jpg'},
+  {id:4, nom:'Dr Aline Tchoua',  note:'Nouveau',   tarif:'10 000 FCFA', libre:'10:45', tel:'+237 6 51 27 74 90', quartier:'Makepe',       photo:null},
+];
+const STATUTS = {
+  nouvelle:   {l:'Nouvelle', b:'is-danger', i:'fa-bell'},
+  en_cours:   {l:'En cours', b:'is-info', i:'fa-phone'},
+  lien:       {l:'Lien envoyé', b:'is-warning', i:'fa-link'},
+  proposee:   {l:'Autre médecin proposé', b:'is-warning', i:'fa-right-left'},
+  payee:      {l:'Payée · RDV confirmé', b:'is-success', i:'fa-circle-check'},
+  refusee:    {l:'Refusée', b:'is-neutral', i:'fa-xmark'},
+  expiree:    {l:'Lien expiré', b:'is-neutral', i:'fa-hourglass-end'},
+};
+const GROUPES = {a_traiter:['nouvelle','en_cours'], attente:['lien','proposee'], payee:['payee'], close:['refusee','expiree']};
+
+let URG = [
+  {id:'U-0142', recue:'10:12', patient:'Marie Atangana', tel:'+237 6 77 12 34 56', nouveau_compte:true, spec:'Médecine générale', ville:'Douala', moment:"Aujourd'hui, dès que possible", med:1, statut:'nouvelle', admin:null, journal:[['10:12','Demande reçue · compte patient créé, CGU acceptées']]},
+  {id:'U-0141', recue:'09:47', patient:'Jean Nkoulou', tel:'+237 6 90 44 18 21', nouveau_compte:false, spec:'Pédiatrie', ville:'Douala', moment:'Demain matin', med:2, statut:'lien', admin:'Aïcha Nana', expire:'demain 09:58', journal:[['09:47','Demande reçue'],['09:52','Prise en charge par Aïcha Nana'],['09:58','Urgence acceptée par Dr Estelle Ngono · WhatsApp + lien de paiement envoyés']]},
+  {id:'U-0140', recue:'09:05', patient:'Awa Bello', tel:'+237 6 55 31 02 77', nouveau_compte:true, spec:'Gynécologie', ville:'Douala', moment:"Aujourd'hui soir", med:3, statut:'payee', admin:'Aïcha Nana', journal:[['09:05','Demande reçue'],['09:09','Urgence acceptée par Dr Hervé Fotso'],['09:31','Paiement reçu (Orange Money) · RDV confirmé, facture envoyée']]},
+  {id:'U-0139', recue:'08:40', patient:'Paul Essomba', tel:'+237 6 74 10 92 33', nouveau_compte:false, spec:'Médecine générale', ville:'Douala', moment:"Aujourd'hui après-midi", med:1, statut:'proposee', admin:'Brice Owona', propose:2, expire:'demain 08:51', journal:[['08:40','Demande reçue'],['08:49','Dr Paul Mbarga indisponible'],['08:51','Dr Estelle Ngono proposé · notification + WhatsApp envoyés']]},
+  {id:'U-0138', recue:'hier 18:20', patient:'Clarisse Mvondo', tel:'+237 6 98 63 45 10', nouveau_compte:true, spec:'Dermatologie', ville:'Douala', moment:'Demain', med:null, statut:'refusee', admin:'Brice Owona', journal:[['18:20','Demande reçue sans médecin choisi'],['18:41','Refusée : aucun médecin disponible · WhatsApp envoyé']]},
+];
+const S = {ouverte:null, son:true, choix:null, etape:null, filtre:''};
+
+const $ = s => document.querySelector(s);
+const med = id => MEDECINS.find(m => m.id === id);
+const avatar = m => `<span class="urg-av">${m.photo ? `<img src="${m.photo}" alt="">` : '<i class="fa-solid fa-user"></i>'}</span>`;
+const badge = st => `<span class="aps-badge ${STATUTS[st].b}"><i class="fa-solid ${STATUTS[st].i} me-1"></i>${STATUTS[st].l}</span>`;
+function toast(t){ const e = $('#toast'); e.textContent = t; e.classList.add('is-on'); clearTimeout(e._h); e._h = setTimeout(() => e.classList.remove('is-on'), 2600); }
+
+/* ---------- sonnerie (Web Audio : deux notes douces, toutes les 4 s) ---------- */
+let audio = null, minuterie = null;
+function sonner(){
+  if (!S.son) return;
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    [0, .22].forEach((t, k) => {
+      const o = audio.createOscillator(), g = audio.createGain();
+      o.frequency.value = k ? 660 : 880; o.type = 'sine';
+      g.gain.setValueAtTime(0.0001, audio.currentTime + t);
+      g.gain.exponentialRampToValueAtTime(0.15, audio.currentTime + t + .02);
+      g.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + t + .2);
+      o.connect(g).connect(audio.destination); o.start(audio.currentTime + t); o.stop(audio.currentTime + t + .22);
+    });
+  } catch (e) {}
+}
+function majSonnerie(){
+  const nouvelles = URG.filter(u => u.statut === 'nouvelle').length;
+  clearInterval(minuterie);
+  if (nouvelles && S.son) minuterie = setInterval(sonner, 4000);
+}
+
+/* ---------- rendu ---------- */
+function rendre(){
+  const nouvelles = URG.filter(u => u.statut === 'nouvelle');
+  $('#badgeMenu').textContent = nouvelles.length || '';
+  $('#badgeMenu').style.display = nouvelles.length ? '' : 'none';
+  $('#badgeCloche').textContent = nouvelles.length;
+  $('#badgeCloche').style.display = nouvelles.length ? '' : 'none';
+
+  const n = nouvelles[0];
+  $('#alerte').innerHTML = n ? `
+    <div class="urg-alerte" role="alert">
+      <span class="cloche"><i class="fa-solid fa-bell"></i></span>
+      <div class="txt"><b>${nouvelles.length > 1 ? nouvelles.length + ' nouvelles consultations urgentes' : 'Nouvelle consultation urgente'}</b>
+        ${n.patient} · ${n.spec} · ${n.ville} · ${n.moment} · reçue à ${n.recue}. La sonnerie continue tant qu'elle n'est pas prise en charge.</div>
+      <button class="btn btn-danger" data-prendre="${n.id}"><i class="fa-solid fa-hand me-2"></i>Je la prends en charge</button>
+    </div>` : '';
+
+  const nb = g => URG.filter(u => GROUPES[g].includes(u.statut)).length;
+  $('#kpis').innerHTML = [
+    ['À traiter', 'fa-bell', nb('a_traiter')], ['En attente de paiement', 'fa-hourglass-half', nb('attente')],
+    ['Payées aujourd\'hui', 'fa-circle-check', nb('payee')], ['Refusées ou expirées', 'fa-xmark', nb('close')]
+  ].map(([l, i, v]) => `<div class="col-6 col-md-3"><div class="aps-kpi"><div class="aps-kpi__label"><i class="fa-solid ${i} me-1"></i>${l}</div><div class="aps-kpi__value">${v}</div></div></div>`).join('');
+
+  const liste = URG.filter(u => !S.filtre || GROUPES[S.filtre].includes(u.statut));
+  $('#lignes').innerHTML = liste.length ? liste.map(u => {
+    const m = u.med && med(u.med), p = u.propose && med(u.propose);
+    return `<tr class="${u.statut === 'nouvelle' ? 'is-nouvelle' : ''}">
+      <td>${u.statut === 'nouvelle' ? '<span class="urg-point"></span>' : ''}${u.recue}<div class="aps-text-muted small">${u.id}</div></td>
+      <td><span class="cell-title">${u.patient}</span><div class="aps-text-muted small">${u.tel}${u.nouveau_compte ? ' · nouveau compte' : ''}</div></td>
+      <td><span class="cell-title">${u.spec}</span><div class="aps-text-muted small">${u.ville} · ${u.moment}</div></td>
+      <td>${m ? `<span class="cell-title">${m.nom}</span><div class="aps-text-muted small">${m.tarif}</div>` : '<span class="aps-text-muted">À trouver</span>'}
+        ${p ? `<div class="small mt-1"><i class="fa-solid fa-right-left me-1"></i>Proposé : ${p.nom}</div>` : ''}</td>
+      <td>${badge(u.statut)}${u.admin ? `<div class="small aps-text-muted mt-1">${u.admin}</div>` : ''}${u.expire && ['lien','proposee'].includes(u.statut) ? `<div class="small aps-text-muted">Expire ${u.expire}</div>` : ''}</td>
+      <td class="text-end"><div class="aps-row-actions">
+        <button class="btn btn-sm ${u.statut === 'nouvelle' || u.statut === 'en_cours' ? 'btn-primary' : 'btn-light'}" data-ouvrir="${u.id}">
+          ${u.statut === 'nouvelle' || u.statut === 'en_cours' ? '<i class="fa-solid fa-phone me-1"></i>Traiter' : '<i class="fa-solid fa-eye me-1"></i>Voir'}</button>
+      </div></td></tr>`;
+  }).join('') : `<tr><td colspan="6"><div class="aps-empty-mini"><i class="fa-solid fa-bell-concierge d-block mb-2" style="font-size:22px"></i>Aucune consultation urgente pour ces filtres.</div></td></tr>`;
+
+  rendrePanneau();
+  majSonnerie();
+}
+
+function rendrePanneau(){
+  const u = URG.find(x => x.id === S.ouverte);
+  $('#voile').classList.toggle('is-open', !!u);
+  $('#panneau').classList.toggle('is-open', !!u);
+  if (!u) return;
+  const m = u.med && med(u.med), p = u.propose && med(u.propose);
+  const actif = u.statut === 'en_cours';
+  const autres = MEDECINS.filter(x => x.id !== u.med);
+  const aAppeler = p || m;
+
+  let actions = '';
+  if (actif && S.etape === 'autre'){
+    actions = `
+      <div class="urg-bloc"><div class="urg-bloc__titre">Proposer l'un des ${u.med ? '3 autres médecins affichés au patient' : 'médecins disponibles'}</div>
+        <div class="urg-bloc__corps">
+          ${autres.map(x => `<label class="urg-choix ${S.choix === x.id ? 'is-selected' : ''}">
+            <input type="radio" name="autre" data-choix="${x.id}" ${S.choix === x.id ? 'checked' : ''}>
+            ${avatar(x)}<span style="flex:1"><b>${x.nom}</b><div class="aps-text-muted small">${x.note} · ${x.tarif} · libre ${x.libre} · ${x.quartier}</div><div class="urg-tel small">${x.tel}</div></span>
+            <a href="tel:${x.tel}" class="btn btn-sm btn-light" title="Appeler"><i class="fa-solid fa-phone"></i></a></label>`).join('')}
+          <div class="aps-notice is-info mt-2"><i class="fa-solid fa-circle-info"></i><span>Appelez d'abord le médecin pour vérifier qu'il est disponible. Le patient reçoit la proposition dans l'application et sur WhatsApp, avec le lien de paiement (24 h).</span></div>
+        </div></div>`;
+  } else if (actif && S.etape === 'refus'){
+    actions = `
+      <div class="urg-bloc"><div class="urg-bloc__titre">Refuser l'urgence</div>
+        <div class="urg-bloc__corps">
+          <label class="form-label small fw-semibold" for="motif">Motif envoyé au patient (WhatsApp)</label>
+          <select id="motif" class="form-select mb-2"><option>Aucun médecin disponible à ce moment</option><option>Demande hors du champ d'une consultation</option><option>Patient injoignable</option></select>
+          <div class="aps-notice is-warning"><i class="fa-solid fa-triangle-exclamation"></i><span>Le patient est prévenu et invité à choisir un autre moment. Aucun paiement n'a été fait.</span></div>
+        </div></div>`;
+  }
+
+  const pied = actif ? (
+    S.etape === 'autre' ? `<button class="btn btn-light me-auto" data-etape="">Retour</button><button class="btn btn-primary" data-proposer ${S.choix ? '' : 'disabled'}><i class="fa-solid fa-paper-plane me-2"></i>Proposer ce médecin</button>`
+    : S.etape === 'refus' ? `<button class="btn btn-light me-auto" data-etape="">Retour</button><button class="btn btn-danger" data-refuser><i class="fa-solid fa-xmark me-2"></i>Refuser et prévenir le patient</button>`
+    : `<button class="btn btn-outline-danger me-auto" data-etape="refus"><i class="fa-solid fa-xmark me-1"></i>Refuser</button>
+       ${u.med ? `<button class="btn btn-light" data-etape="autre"><i class="fa-solid fa-right-left me-2"></i>Médecin indisponible</button>
+       <button class="btn btn-success" data-accepter><i class="fa-solid fa-check me-2"></i>Urgence acceptée</button>`
+       : `<button class="btn btn-primary" data-etape="autre"><i class="fa-solid fa-user-doctor me-2"></i>Choisir un médecin</button>`}`
+  ) : u.statut === 'nouvelle' ? `<button class="btn btn-danger" data-prendre="${u.id}"><i class="fa-solid fa-hand me-2"></i>Je la prends en charge</button>`
+    : ['lien','proposee'].includes(u.statut) ? `<button class="btn btn-light me-auto" data-toast="Lien de paiement renvoyé sur WhatsApp"><i class="fa-brands fa-whatsapp me-2"></i>Renvoyer le lien</button><button class="btn btn-light" data-fermer>Fermer</button>`
+    : `<button class="btn btn-light" data-fermer>Fermer</button>`;
+
+  const msg = u.statut === 'proposee'
+    ? `AZA SANTE : ${m.nom} n'est pas disponible. Nous vous proposons ${p.nom}, ${u.moment.toLowerCase()} à ${p.libre}. Montant : ${p.tarif}.\nPayez ici pour confirmer : azasante.com/u/7KQ2 (valable 24 h).`
+    : u.statut === 'lien' ? `AZA SANTE : bonne nouvelle, ${m.nom} accepte votre consultation, ${u.moment.toLowerCase()} à ${m.libre}. Montant : ${m.tarif}.\nPayez ici pour confirmer : azasante.com/u/7KQ2 (valable 24 h).` : '';
+
+  $('#panneau').innerHTML = `
+    <div class="urg-panneau__tete">
+      <div style="flex:1"><h2 id="panneauTitre">${u.patient}</h2><div class="d-flex gap-2 align-items-center flex-wrap">${badge(u.statut)}<span class="aps-text-muted small">${u.id} · reçue à ${u.recue}${u.admin ? ' · ' + u.admin : ''}</span></div></div>
+      <button class="btn btn-sm btn-light" data-fermer aria-label="Fermer"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="urg-panneau__corps">
+      ${u.statut === 'nouvelle' ? `<div class="aps-notice is-danger mb-3"><i class="fa-solid fa-bell"></i><span>Personne ne traite encore cette urgence. En la prenant en charge, vous la réservez : les autres administrateurs la voient « En cours » avec votre nom.</span></div>` : ''}
+      ${['lien','proposee'].includes(u.statut) ? `<div class="aps-notice is-warning mb-3"><i class="fa-solid fa-hourglass-half"></i><span>En attente du paiement du patient. Lien valable jusqu'à <b class="urg-compte">${u.expire}</b> ; passé ce délai, l'urgence passe en « Lien expiré » et le créneau est libéré.</span></div>` : ''}
+
+      <div class="urg-bloc"><div class="urg-bloc__titre">Patient</div><div class="urg-bloc__corps">
+        <div class="urg-ligne"><span>Nom</span><span>${u.patient}</span></div>
+        <div class="urg-ligne"><span>Téléphone (WhatsApp)</span><span class="urg-tel">${u.tel}</span></div>
+        <div class="urg-ligne"><span>Compte</span><span>${u.nouveau_compte ? 'Créé avec la demande (CGU acceptées)' : 'Patient déjà inscrit'}</span></div>
+        <div class="d-flex gap-2 mt-2"><a href="tel:${u.tel}" class="btn btn-sm btn-light"><i class="fa-solid fa-phone me-1"></i>Appeler</a><a href="#" class="btn btn-sm btn-light" data-toast="Ouverture de la conversation WhatsApp"><i class="fa-brands fa-whatsapp me-1"></i>WhatsApp</a></div>
+      </div></div>
+
+      <div class="urg-bloc"><div class="urg-bloc__titre">Demande</div><div class="urg-bloc__corps">
+        <div class="urg-ligne"><span>Spécialité</span><span>${u.spec}</span></div>
+        <div class="urg-ligne"><span>Ville</span><span>${u.ville}, Cameroun</span></div>
+        <div class="urg-ligne"><span>Moment souhaité</span><span>${u.moment}</span></div>
+        <div class="urg-ligne"><span>Type</span><span>Consultation au cabinet</span></div>
+      </div></div>
+
+      <div class="urg-bloc"><div class="urg-bloc__titre">${p ? 'Médecin proposé' : 'Médecin choisi par le patient'} ${aAppeler ? `<span class="text-none" style="text-transform:none;letter-spacing:0">${aAppeler.tarif} · tarif du profil</span>` : ''}</div><div class="urg-bloc__corps">
+        ${aAppeler ? `<div class="urg-med">${avatar(aAppeler)}<div style="flex:1"><b>${aAppeler.nom}</b><div class="aps-text-muted small">★ ${aAppeler.note} · libre à ${aAppeler.libre} · ${aAppeler.quartier}</div><div class="urg-tel">${aAppeler.tel}</div></div>
+          <a href="tel:${aAppeler.tel}" class="btn btn-sm ${actif && !S.etape ? 'btn-primary' : 'btn-light'}"><i class="fa-solid fa-phone me-1"></i>Appeler</a></div>
+          ${p ? `<div class="small aps-text-muted mt-2">Choix initial du patient : ${m.nom} (indisponible)</div>` : ''}`
+          : `<div class="aps-text-muted">Le patient n'a pas choisi de médecin (aucun n'était libre). Choisissez-en un après l'avoir appelé.</div>`}
+      </div></div>
+
+      ${actions}
+
+      ${msg ? `<div class="urg-bloc"><div class="urg-bloc__titre">Message WhatsApp envoyé au patient</div><div class="urg-bloc__corps"><div class="urg-wa">${msg}</div></div></div>` : ''}
+
+      <div class="urg-bloc"><div class="urg-bloc__titre">Journal</div><div class="urg-bloc__corps">
+        <ul class="urg-journal">${u.journal.map(([t, x]) => `<li><time>${t}</time><span>${x}</span></li>`).join('')}</ul>
+      </div></div>
+    </div>
+    <div class="urg-panneau__pied">${pied}</div>`;
+}
+
+/* ---------- actions ---------- */
+const heure = () => new Date().toTimeString().slice(0, 5);
+function prendre(id){
+  const u = URG.find(x => x.id === id);
+  u.statut = 'en_cours'; u.admin = 'Aïcha Nana'; u.journal.push([heure(), 'Prise en charge par Aïcha Nana']);
+  S.ouverte = id; S.etape = null; S.choix = null; rendre();
+}
+document.addEventListener('click', e => {
+  const t = e.target;
+  const pr = t.closest('[data-prendre]'); if (pr){ prendre(pr.dataset.prendre); return; }
+  const o = t.closest('[data-ouvrir]'); if (o){ S.ouverte = o.dataset.ouvrir; S.etape = null; S.choix = null; rendrePanneau(); return; }
+  if (t.closest('[data-fermer]') || t.id === 'voile'){ S.ouverte = null; rendrePanneau(); return; }
+  const et = t.closest('[data-etape]'); if (et){ S.etape = et.dataset.etape || null; rendrePanneau(); return; }
+  const ch = t.closest('[data-choix]'); if (ch){ S.choix = +ch.dataset.choix; rendrePanneau(); return; }
+  const to = t.closest('[data-toast]'); if (to){ e.preventDefault(); toast(to.dataset.toast); return; }
+  const u = URG.find(x => x.id === S.ouverte);
+  if (t.closest('[data-accepter]')){
+    u.statut = 'lien'; u.expire = 'demain ' + heure();
+    u.journal.push([heure(), `Urgence acceptée par ${med(u.med).nom} · WhatsApp + lien de paiement envoyés`]);
+    toast('WhatsApp envoyé au patient avec le lien de paiement (24 h)'); rendre(); return;
+  }
+  if (t.closest('[data-proposer]')){
+    const x = med(S.choix);
+    if (u.med){ u.journal.push([heure(), `${med(u.med).nom} indisponible`]); u.statut = 'proposee'; u.propose = S.choix; }
+    else { u.med = S.choix; u.statut = 'lien'; }
+    u.expire = 'demain ' + heure();
+    u.journal.push([heure(), `${x.nom} proposé · notification dans l'application + WhatsApp envoyés`]);
+    S.etape = null; toast('Proposition envoyée au patient (application + WhatsApp)'); rendre(); return;
+  }
+  if (t.closest('[data-refuser]')){
+    u.statut = 'refusee'; u.journal.push([heure(), 'Refusée : ' + $('#motif').value + ' · WhatsApp envoyé']);
+    S.etape = null; toast('Le patient est prévenu sur WhatsApp'); rendre(); return;
+  }
+  if (t.closest('a[href^="tel:"]')){ e.preventDefault(); toast('Appel : ' + t.closest('a').getAttribute('href').slice(4)); }
+});
+$('#filtre').onchange = e => { S.filtre = e.target.value; rendre(); };
+$('#btnSon').onclick = () => {
+  S.son = !S.son;
+  $('#btnSon').innerHTML = S.son ? '<i class="fa-solid fa-volume-high me-2"></i>Son activé' : '<i class="fa-solid fa-volume-xmark me-2"></i>Son coupé';
+  if (S.son) sonner(); majSonnerie();
+};
+let compteur = 143;
+$('#btnNouvelle').onclick = () => {
+  URG.unshift({id:'U-0' + (compteur++), recue:heure(), patient:'Serge Ndongo', tel:'+237 6 81 22 90 14', nouveau_compte:true, spec:'Médecine générale', ville:'Douala', moment:"Aujourd'hui, dès que possible", med:null, statut:'nouvelle', admin:null, journal:[[heure(), 'Demande reçue sans médecin choisi (aucun libre) · compte patient créé']]});
+  sonner(); rendre();
+};
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.ouverte){ S.ouverte = null; rendrePanneau(); } });
+
+// Lien direct : #ouvrir=U-0142  ou  #prendre=U-0142
+const P = new URLSearchParams(location.hash.slice(1));
+if (P.get('prendre')) prendre(P.get('prendre')); else { if (P.get('ouvrir')) S.ouverte = P.get('ouvrir'); rendre(); }
+</script>
+</body>
+</html>

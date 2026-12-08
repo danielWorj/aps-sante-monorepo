@@ -28,6 +28,7 @@ import '../../components/reputation/avis_publics.dart';
 import '../../components/reputation/reputation_ui.dart' show decimalFr;
 import '../../repositories/reputation_medecin_repository.dart';
 import '../../utils/marque.dart';
+import 'urgence/bouton_consultation_urgente.dart';
 import '../../components/ui/aps_skeleton.dart';
 
 /// Engagements des visiteurs sur la fiche (statistiques du médecin) :
@@ -460,6 +461,12 @@ class _MedecinPageState extends State<MedecinPage> {
                 },
               ),
             ),
+          ),
+          // Consultation urgente : au-dessus de la barre de navigation.
+          Positioned(
+            right: 18,
+            bottom: basBarre + 8,
+            child: const BoutonConsultationUrgente(),
           ),
           Positioned(
             left: 16,
@@ -1091,6 +1098,10 @@ class _MedecinDetailPageState extends State<_MedecinDetailPage> {
     return Scaffold(
       backgroundColor: AppColors.bg,
       extendBodyBehindAppBar: true,
+      // Consultation urgente avec ce médecin (s'il prend les RDV en ligne).
+      floatingActionButton: medecin == null
+          ? null
+          : BoutonConsultationUrgente(medecin: medecin.priseRdvEnLigne ? medecin : null),
       bottomNavigationBar: medecin == null
           ? null
           : ApsCtaBar(
