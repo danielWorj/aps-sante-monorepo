@@ -8,6 +8,16 @@
 
 import test, { mock } from "node:test";
 import assert from "node:assert/strict";
+import crypto from "node:crypto";
+
+// medecin.controller.js charge les modules JWT et Stripe, qui exigent leurs
+// variables d'environnement : valeurs de test (la CI n'a pas de .env).
+process.env.STRIPE_SECRET_KEY ??= "sk_test_simule";
+const { privateKey, publicKey } = crypto.generateKeyPairSync("ec", { namedCurve: "P-256" });
+process.env.JWT_ACCESS_PRIVATE_KEY = privateKey.export({ type: "pkcs8", format: "pem" });
+process.env.JWT_ACCESS_PUBLIC_KEY = publicKey.export({ type: "spki", format: "pem" });
+delete process.env.JWT_ACCESS_PRIVATE_KEY_PATH;
+delete process.env.JWT_ACCESS_PUBLIC_KEY_PATH;
 
 const PAYS = "11111111-1111-1111-1111-111111111111";
 const PEDIATRIE = "22222222-2222-2222-2222-222222222222";
