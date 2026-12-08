@@ -1,28 +1,30 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import ApsSelect from '../components/ui/ApsSelect';
 import heroImg from '../assets/img/med7.jpg';
-import parcoursImg from '../assets/img/structure2.jpg';
-import pharmaImg from '../assets/img/pharma1.jpg';
-import structureImg from '../assets/img/structure1.jpg';
-import assuranceImg from '../assets/img/structure3.jpg';
-import laboratoireImg from '../assets/img/structure4.jpg';
-import medecinParDefaut from '../assets/img/med1.jpg';
 import mobileApp from '../assets/img/mobileapp.png';
 import { useTelechargementApk } from '../hooks/useTelechargementApk';
 import ApkPreteModal from '../components/apk/ApkPreteModal';
+import BadgesStores from '../components/apk/BadgesStores';
 import { listerMedecins, listerSpecialites } from '../services/medecinService';
+import { listerServicesAssurance } from '../services/assuranceService';
+import { listerAvisRecents } from '../services/reputationMedecinService';
+import { listerVilles } from '../services/geoService';
+import { Etoiles } from '../components/avis/Etoiles';
 import '../assets/styles/home-2026.css';
 import { usePays } from '../context/PaysContext';
 import ChoixPays from '../components/geoloc/ChoixPays';
-import { aUnTarif, libelleTarif } from '../utils/tarif';
 import { NOM_MARQUE } from '../lib/marque';
 
-// Accueil public — refonte UI web 2026 (mobile/new-web-ui.html, écran 01) :
-// bloc d'accroche sur fond vert très clair avec barre de recherche, services,
-// médecins en cartes photo, parcours, annuaires, application, bandeau pro.
+// Accueil public (application simplifiée) : accroche avec recherche,
+// services, médecins, assurances, application, avis, bandeau pro.
+// Aucune mention d'argent ni de paiement sur cette page.
 
 const NB_MEDECINS_ACCUEIL = 4;
+const NB_ASSURANCES_ACCUEIL = 4;
+const NB_AVIS_ACCUEIL = 4;
+
+const LIBELLE_ACTEUR = { compagnie: 'Compagnie d’assurance', courtier: 'Courtier' };
 
 const SERVICES = [
   {
@@ -63,26 +65,11 @@ const SERVICES = [
   },
 ];
 
-const ETAPES = [
-  {
-    titre: 'Choisissez un créneau',
-    texte: 'Filtrez par spécialité, ville et type de consultation. Chaque fiche affiche ses disponibilités.',
-  },
-  {
-    titre: 'Payez par Mobile Money',
-    texte: 'MTN MoMo ou Orange Money. Les fonds restent sous séquestre jusqu’à la consultation.',
-  },
-  {
-    titre: 'Consultez, puis donnez votre avis',
-    texte: 'Remettez votre code de consultation au médecin. Votre avis est ensuite marqué « vérifié ».',
-  },
-];
-
 const GARANTIES = [
-  { icone: 'fa-user-check', titre: 'Vérifiés à l’Ordre', texte: 'Chaque médecin est contrôlé' },
-  { icone: 'fa-lock', titre: 'Paiement sous séquestre', texte: 'Versé après la consultation' },
-  { icone: 'fa-mobile-screen', titre: 'Mobile Money', texte: 'MTN MoMo · Orange Money' },
-  { icone: 'fa-earth-africa', titre: 'Plusieurs pays', texte: 'Numéros d’urgence locaux' },
+  { to: '/medecin', icone: 'fa-user-check', titre: 'Vérifiés à l’Ordre', texte: 'Chaque médecin est contrôlé' },
+  { to: '/medecin', icone: 'fa-video', titre: 'Téléconsultation', texte: 'Consultez en vidéo depuis chez vous' },
+  { to: '/creer-patient', icone: 'fa-bell', titre: 'Rappels', texte: 'Avant chaque rendez-vous' },
+  { to: '/urgences', icone: 'fa-earth-africa', titre: 'Plusieurs pays', texte: 'Numéros d’urgence locaux' },
 ];
 
 function nomMedecin(m) {
@@ -98,7 +85,9 @@ function CarteMedecin({ m }) {
   const lieu = [m.specialite?.nom, m.ville_exercice?.nom].filter(Boolean).join(' · ');
   return (
     <Link to={`/profil/${m.medecin_id}`} className="aps-dc">
-      <img src={m.photo_url || medecinParDefaut} alt="" loading="lazy" />
+      {m.photo_url
+        ? <img src={m.photo_url} alt="" loading="lazy" />
+        : <div className="aps-dc-ph is-profil" aria-hidden="true"><i className="fa-solid fa-user" /></div>}
       <div className="aps-dc-top">
         {m.teleconsultation_activee ? (
           <span className="aps-pill is-white"><i className="fa-solid fa-video" style={{ color: 'var(--info)' }} /> Vidéo</span>
@@ -121,14 +110,59 @@ function CarteMedecin({ m }) {
           ) : (
             <span className="aps-t-xs">Nouveau</span>
           )}
-          {aUnTarif(m.tarif_indicatif) && (
-            <span className="aps-dc-tarif">{libelleTarif(m.tarif_indicatif)}</span>
-          )}
           <span className="aps-dc-go"><i className="fa-solid fa-arrow-right" /></span>
         </div>
       </div>
     </Link>
   );
+}
+
+/* Carte assurance : photo/logo, type, nom et ville. */
+function CarteAssurance({ a }) {
+  const lieu = [a.ville?.nom, a.pays?.nom].filter(Boolean).join(', ');
+  return (
+    <Link to={`/assurances/${a.service_assurance_id}`} className="aps-dc is-wide">
+      {a.image_url
+        ? <img src={a.image_url} alt="" loading="lazy" />
+        : <div className="aps-dc-ph" aria-hidden="true"><i className="fa-solid fa-building-shield" /></div>}
+      <div className="aps-dc-top">
+        <span className="aps-pill is-white">{LIBELLE_ACTEUR[a.type_acteur] || 'Assurance'}</span>
+      </div>
+      <div className="aps-dc-info">
+        <div className="d-flex align-items-center gap-2">
+          <div className="flex-grow-1" style={{ minWidth: 0 }}>
+            <div className="aps-dc-nm text-truncate">{a.nom}</div>
+            <div className="aps-dc-sp text-truncate">{lieu || 'Santé et prévoyance'}</div>
+          </div>
+          <span className="aps-dc-go"><i className="fa-solid fa-arrow-right" /></span>
+        </div>
+      </div>
+    </Link>
+  );
+}
+
+/* Avis court : note, commentaire, auteur, médecin consulté. Toute la carte
+   mène à la fiche du médecin. */
+function AvisCourt({ a }) {
+  const m = a.medecin;
+  const contenu = (
+    <>
+      <Etoiles valeur={a.note} taille="sm" />
+      <p className="home26-avis-txt">« {a.commentaire} »</p>
+      <div className="home26-avis-pied">
+        <b>{a.auteur}</b>
+        {a.patient_verifie && <span className="aps-t-xs"> · patient vérifié</span>}
+        {m && (
+          <span className="home26-avis-med">
+            Dr {m.utilisateur?.prenom} {m.utilisateur?.nom}{m.specialite?.nom ? ` · ${m.specialite.nom}` : ''}
+          </span>
+        )}
+      </div>
+    </>
+  );
+  return m
+    ? <Link to={`/profil/${m.medecin_id}`} className="home26-avis">{contenu}</Link>
+    : <article className="home26-avis">{contenu}</article>;
 }
 
 export default function Home() {
@@ -149,18 +183,45 @@ export default function Home() {
   const [recherche, setRecherche] = useState('');
   const [medecins, setMedecins] = useState([]);
   // Pays de l'utilisateur (détecté ou choisi) et ses villes.
-  const { paysId, villes } = usePays();
+  const { paysId, villes: villesPays } = usePays();
   const [villeId, setVilleId] = useState('');
 
   useEffect(() => { setVilleId(''); }, [paysId]);
 
+  // Spécialités avec leur nombre de médecins dans le pays, la plus fournie
+  // d'abord (tri fait par le serveur).
   useEffect(() => {
     let annule = false;
-    listerSpecialites()
+    listerSpecialites(undefined, { avecNombreMedecins: true, paysId })
       .then((s) => { if (!annule) setSpecialites(s || []); })
       .catch(() => {});
     return () => { annule = true; };
-  }, []);
+  }, [paysId]);
+
+  // Villes du pays avec leur nombre de médecins (de la spécialité choisie,
+  // s'il y en a une), la plus fournie d'abord. Repli : villes sans compteur.
+  // Réponse rangée avec sa clé (pays + spécialité) : une réponse d'une
+  // autre combinaison n'est jamais affichée.
+  const cleVilles = paysId ? `${paysId}|${specialiteId}` : null;
+  const [reponseVilles, setReponseVilles] = useState({ cle: null, villes: null });
+  useEffect(() => {
+    if (!cleVilles) return undefined;
+    let annule = false;
+    listerVilles(paysId, { avecNombreMedecins: true, specialiteId: specialiteId || undefined })
+      .then((d) => { if (!annule) setReponseVilles({ cle: cleVilles, villes: d.villes || [] }); })
+      .catch(() => { if (!annule) setReponseVilles({ cle: cleVilles, villes: null }); });
+    return () => { annule = true; };
+  }, [cleVilles, paysId, specialiteId]);
+  const villesComptees = reponseVilles.cle === cleVilles ? reponseVilles.villes : null;
+  const villes = villesComptees ?? villesPays;
+  const totalVilles = useMemo(
+    () => (villesComptees || []).reduce((n, v) => n + (Number(v.nombre_medecins) || 0), 0),
+    [villesComptees],
+  );
+  const totalSpecialites = useMemo(
+    () => specialites.reduce((n, s) => n + (Number(s.nombre_medecins) || 0), 0),
+    [specialites],
+  );
 
   // Aperçu de l'annuaire : médecins du pays de l'utilisateur (tous les pays
   // s'il n'y en a encore aucun), mieux notés d'abord (note, puis nombre
@@ -183,6 +244,31 @@ export default function Home() {
     return () => { annule = true; };
   }, [paysId]);
 
+  // Assurances du pays (toutes si aucune), et derniers avis publiés.
+  const [assurances, setAssurances] = useState([]);
+  const [avis, setAvis] = useState([]);
+  useEffect(() => {
+    let annule = false;
+    (async () => {
+      try {
+        const filtres = { statut_verification: 'publie' };
+        let liste = (await listerServicesAssurance(paysId ? { ...filtres, pays_id: paysId } : filtres)).services_assurance || [];
+        if (paysId && !liste.length) liste = (await listerServicesAssurance(filtres)).services_assurance || [];
+        if (!annule) setAssurances(liste.slice(0, NB_ASSURANCES_ACCUEIL));
+      } catch {
+        // Aperçu facultatif.
+      }
+    })();
+    return () => { annule = true; };
+  }, [paysId]);
+  useEffect(() => {
+    let annule = false;
+    listerAvisRecents({ par_page: NB_AVIS_ACCUEIL })
+      .then((d) => { if (!annule) setAvis(d.avis || []); })
+      .catch(() => {});
+    return () => { annule = true; };
+  }, []);
+
   function rechercher(e, idSpecialite = specialiteId) {
     e?.preventDefault();
     const params = new URLSearchParams();
@@ -204,13 +290,11 @@ export default function Home() {
         <div className="container-aps">
           <div className="home26-hero">
             <div className="home26-hero-txt">
-              <span className="aps-pill home26-badge"><span className="d" /> Médecins vérifiés à l&apos;Ordre</span>
               <h1 className="aps-h1">
-                Des soins de qualité,<br />réservés en <span className="home26-accent">quelques clics</span>.
+                Trouvez un médecin<br />et prenez rendez-vous.
               </h1>
               <p className="aps-t-s home26-lead">
-                Trouvez un médecin disponible, une pharmacie de garde ou un hôpital proche.
-                Payez par Mobile Money, l&apos;argent n&apos;est versé qu&apos;après la consultation.
+                Médecins vérifiés à l&apos;Ordre, pharmacies, hôpitaux et laboratoires près de chez vous.
               </p>
 
               <form className="aps-sbar home26-sbar" onSubmit={rechercher}>
@@ -219,9 +303,9 @@ export default function Home() {
                   <div>
                     <label htmlFor="h-specialite">Spécialité</label>
                     <ApsSelect variante="nu" id="h-specialite" value={specialiteId} onChange={(e) => setSpecialiteId(e.target.value)}>
-                      <option value="">Toutes les spécialités</option>
+                      <option value="" data-nb={totalSpecialites}>Toutes les spécialités</option>
                       {specialites.map((s) => (
-                        <option key={s.specialite_id} value={s.specialite_id}>{s.nom}</option>
+                        <option key={s.specialite_id} value={s.specialite_id} data-nb={s.nombre_medecins}>{s.nom}</option>
                       ))}
                     </ApsSelect>
                   </div>
@@ -232,9 +316,9 @@ export default function Home() {
                     <div>
                       <label htmlFor="h-ville">Ville</label>
                       <ApsSelect variante="nu" id="h-ville" value={villeId} onChange={(e) => setVilleId(e.target.value)}>
-                        <option value="">Toutes les villes</option>
+                        <option value="" data-nb={villesComptees ? totalVilles : undefined}>Toutes les villes</option>
                         {villes.map((v) => (
-                          <option key={v.ville_id} value={v.ville_id}>{v.nom}</option>
+                          <option key={v.ville_id} value={v.ville_id} data-nb={v.nombre_medecins}>{v.nom}</option>
                         ))}
                       </ApsSelect>
                     </div>
@@ -285,51 +369,20 @@ export default function Home() {
 
             <div className="home26-hero-visuel" aria-hidden="true">
               <div className="home26-hero-photo" style={{ backgroundImage: `url(${heroImg})` }} />
-              <div className="aps-card has-shadow aps-float home26-flot home26-flot-1">
-                <div className="d-flex justify-content-between align-items-center">
-                  <span className="aps-pill"><i className="fa-solid fa-check" /> RDV confirmé</span>
-                  <span className="aps-t-xs">Demain</span>
-                </div>
-                <div className="d-flex align-items-center gap-2 mt-3">
-                  <span className="aps-ic is-sm"><i className="fa-solid fa-user-doctor" /></span>
-                  <div>
-                    <div className="home26-flot-t">Code de consultation reçu</div>
-                    <div className="aps-t-xs">À remettre au médecin</div>
-                  </div>
-                </div>
-              </div>
-              <div className="aps-card has-shadow aps-float home26-flot home26-flot-2" style={{ animationDelay: '-2s' }}>
-                <div className="d-flex align-items-center gap-2">
-                  <span className="aps-ic is-sm"><i className="fa-solid fa-lock" /></span>
-                  <div>
-                    <div className="home26-flot-t">Paiement protégé</div>
-                    <div className="aps-t-xs">MTN MoMo · Orange Money</div>
-                  </div>
-                </div>
-              </div>
-              <div className="aps-card has-shadow aps-float home26-flot home26-flot-3" style={{ animationDelay: '-4s' }}>
-                <div className="d-flex align-items-center gap-2">
-                  <span className="aps-ic is-sm"><i className="fa-solid fa-prescription-bottle-medical" /></span>
-                  <div className="flex-grow-1">
-                    <div className="home26-flot-t">Pharmacie de garde</div>
-                    <div className="aps-t-xs">Ouverte près de vous</div>
-                  </div>
-                  <span className="aps-pill"><span className="d" /> 24/7</span>
-                </div>
-              </div>
             </div>
           </div>
 
           {/* Garanties */}
           <div className="home26-garanties">
             {GARANTIES.map((g) => (
-              <div key={g.titre} className="home26-garantie">
+              <Link key={g.titre} to={g.to} className="home26-garantie">
                 <span className="aps-ic"><i className={`fa-solid ${g.icone}`} /></span>
-                <div>
+                <div className="flex-grow-1">
                   <b>{g.titre}</b>
                   <div className="aps-t-xs">{g.texte}</div>
                 </div>
-              </div>
+                <i className="fa-solid fa-arrow-right home26-garantie-go" aria-hidden="true" />
+              </Link>
             ))}
           </div>
         </div>
@@ -340,14 +393,13 @@ export default function Home() {
         <div className="container-aps">
           <div className="aps-sec-head">
             <div>
-              <span className="aps-over">Nos services</span>
               <h2 className="aps-h2 mt-2">Tout votre parcours de soins,<br />au même endroit.</h2>
             </div>
             <p className="aps-t-s">De la recherche d&apos;un médecin à la mise en relation avec votre assurance, sans paperasse.</p>
           </div>
           <div className="aps-grid-3">
             {SERVICES.map((s) => (
-              <Link key={s.titre} to={s.to} className={`aps-card ${s.vert ? 'is-green' : ''}`}>
+              <Link key={s.titre} to={s.to} className={`aps-card home26-service ${s.vert ? 'is-green' : ''}`}>
                 <span className={`aps-ic ${s.vert ? 'is-white' : s.ton}`}><i className={`fa-solid ${s.icone}`} /></span>
                 <h3 className="aps-h4 mt-3">{s.titre}</h3>
                 <p className="aps-t-s home26-service-txt">{s.texte}</p>
@@ -361,194 +413,66 @@ export default function Home() {
       </section>
 
       {/* ============================ MÉDECINS ============================ */}
-      {medecins.length > 0 && (
-        <section className="home26-sec">
-          <div className="container-aps">
-            <div className="aps-sec-head">
-              <div>
-                <span className="aps-over">Professionnels vérifiés</span>
-                <h2 className="aps-h2 mt-2">Rencontrez nos médecins</h2>
-              </div>
-              <Link to="/medecin" className="aps-lnk">Tout l&apos;annuaire <i className="fa-solid fa-arrow-right" /></Link>
-            </div>
-            <div className="aps-grid-4">
-              {medecins.map((m) => <CarteMedecin key={m.medecin_id} m={m} />)}
-            </div>
-            <div className="d-flex justify-content-center mt-4">
-              <Link to="/medecin" className="btn btn-outline-primary">
-                Voir tous les médecins <i className="fa-solid fa-arrow-right" />
-              </Link>
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* ============================ PARCOURS ============================ */}
-      <section className="home26-sec">
-        <div className="container-aps home26-parcours">
-          <div className="home26-parcours-photo" style={{ backgroundImage: `url(${parcoursImg})` }}>
-            <div className="aps-card has-shadow home26-sequestre">
-              <div className="aps-t-xs">Somme sous séquestre</div>
-              <b className="home26-sequestre-montant">Protégée</b>
-              <div className="d-flex align-items-center gap-2 mt-2 aps-t-xs" style={{ color: 'var(--ink-soft)' }}>
-                <i className="fa-solid fa-lock" style={{ color: 'var(--primary)' }} />
-                Versée au médecin après la consultation
-              </div>
-            </div>
-          </div>
-          <div>
-            <span className="aps-over">Comment ça marche</span>
-            <h2 className="aps-h2 mt-2">Trois étapes, aucune surprise.</h2>
-            <ol className="home26-etapes">
-              {ETAPES.map((e, i) => (
-                <li key={e.titre}>
-                  <span className={`home26-etape-num ${i === 0 ? 'is-on' : ''}`}>{String(i + 1).padStart(2, '0')}</span>
-                  <div>
-                    <h3 className="aps-h4">{e.titre}</h3>
-                    <p className="aps-t-s mb-0 mt-1">{e.texte}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </div>
-      </section>
-
-      {/* ============================ ANNUAIRES ============================ */}
       <section className="home26-sec">
         <div className="container-aps">
           <div className="aps-sec-head">
             <div>
-              <span className="aps-over">Près de chez vous</span>
-              <h2 className="aps-h2 mt-2">Pharmacies, hôpitaux, laboratoires, assureurs</h2>
+              <h2 className="aps-h2">Des médecins vérifiés, près de chez vous</h2>
+              <p className="aps-t-s mt-2 mb-0" style={{ maxWidth: 620 }}>
+                Généralistes et spécialistes inscrits à l&apos;Ordre, au cabinet ou en vidéo.
+                Chaque fiche présente le parcours du médecin, ses jours de consultation et les avis
+                de ses patients : vous choisissez en connaissance de cause.
+              </p>
             </div>
-            <Link to="/pharmacie" className="aps-lnk">Pharmacies de garde <i className="fa-solid fa-arrow-right" /></Link>
+            <Link to="/medecin" className="aps-lnk">Tous les médecins <i className="fa-solid fa-arrow-right" /></Link>
           </div>
-          <div className="aps-grid-4">
-            <Link to="/pharmacie" className="aps-dc is-wide">
-              <img src={pharmaImg} alt="" loading="lazy" />
-              <div className="aps-dc-top"><span className="aps-pill is-white"><span className="d" /> Gardes en direct</span></div>
-              <div className="aps-dc-info">
-                <div className="d-flex align-items-center gap-2">
-                  <div className="flex-grow-1">
-                    <div className="aps-dc-nm">Pharmacies</div>
-                    <div className="aps-dc-sp">De garde ou horaires classiques</div>
-                  </div>
-                  <span className="aps-dc-go"><i className="fa-solid fa-arrow-right" /></span>
-                </div>
-              </div>
-            </Link>
-            <Link to="/structure-sante" className="aps-dc is-wide">
-              <img src={structureImg} alt="" loading="lazy" />
-              <div className="aps-dc-top"><span className="aps-pill is-white"><span className="d" /> Fiches vérifiées</span></div>
-              <div className="aps-dc-info">
-                <div className="d-flex align-items-center gap-2">
-                  <div className="flex-grow-1">
-                    <div className="aps-dc-nm">Structures de santé</div>
-                    <div className="aps-dc-sp">Hôpitaux, cliniques, laboratoires</div>
-                  </div>
-                  <span className="aps-dc-go"><i className="fa-solid fa-arrow-right" /></span>
-                </div>
-              </div>
-            </Link>
-            <Link to="/laboratoires" className="aps-dc is-wide">
-              <img src={laboratoireImg} alt="" loading="lazy" />
-              <div className="aps-dc-top"><span className="aps-pill is-white"><span className="d" /> Examens &amp; tarifs</span></div>
-              <div className="aps-dc-info">
-                <div className="d-flex align-items-center gap-2">
-                  <div className="flex-grow-1">
-                    <div className="aps-dc-nm">Laboratoires</div>
-                    <div className="aps-dc-sp">Analyses et centres de prélèvement</div>
-                  </div>
-                  <span className="aps-dc-go"><i className="fa-solid fa-arrow-right" /></span>
-                </div>
-              </div>
-            </Link>
-            <Link to="/assurance" className="aps-dc is-wide">
-              <img src={assuranceImg} alt="" loading="lazy" />
-              <div className="aps-dc-top"><span className="aps-pill is-white"><span className="d" /> Mise en relation</span></div>
-              <div className="aps-dc-info">
-                <div className="d-flex align-items-center gap-2">
-                  <div className="flex-grow-1">
-                    <div className="aps-dc-nm">Assurances santé</div>
-                    <div className="aps-dc-sp">Compagnies et courtiers</div>
-                  </div>
-                  <span className="aps-dc-go"><i className="fa-solid fa-arrow-right" /></span>
-                </div>
-              </div>
+          {medecins.length > 0 && (
+            <div className="aps-grid-4">
+              {medecins.map((m) => <CarteMedecin key={m.medecin_id} m={m} />)}
+            </div>
+          )}
+          <div className="d-flex justify-content-center mt-4">
+            <Link to="/medecin" className="btn btn-primary">
+              Voir tous les médecins <i className="fa-solid fa-arrow-right" />
             </Link>
           </div>
+        </div>
+      </section>
+
+      {/* ============================ ASSURANCES ============================ */}
+      <section className="home26-sec">
+        <div className="container-aps">
+          <div className="aps-sec-head">
+            <div>
+              <h2 className="aps-h2">Assurances santé</h2>
+              <p className="aps-t-s mt-2 mb-0" style={{ maxWidth: 560 }}>
+                Compagnies et courtiers partenaires : comparez leurs formules et laissez vos
+                coordonnées, un conseiller vous rappelle.
+              </p>
+            </div>
+            <Link to="/assurance" className="aps-lnk">Toutes les assurances <i className="fa-solid fa-arrow-right" /></Link>
+          </div>
+          {assurances.length > 0 ? (
+            <div className="aps-grid-4">
+              {assurances.map((x) => <CarteAssurance key={x.service_assurance_id} a={x} />)}
+            </div>
+          ) : (
+            <Link to="/assurance" className="btn btn-outline-primary">Découvrir les assurances</Link>
+          )}
         </div>
       </section>
 
       {/* ============================ APPLICATION MOBILE ============================ */}
       <section className="home26-sec" id="application">
         <div className="container-aps">
-          <div className="home26-app">
-            <div>
-              <span className="aps-over">Application mobile</span>
-              <h2 className="aps-h2 mt-2">{NOM_MARQUE} dans votre poche, où que vous soyez</h2>
-              <p className="aps-t-s mt-3" style={{ maxWidth: 480 }}>
-                Trouvez un professionnel, prenez rendez-vous et accédez aux numéros d&apos;urgence
-                directement depuis votre téléphone.
+          <div className="home26-dl">
+            <div className="home26-dl-txt">
+              <h2 className="home26-dl-titre">Téléchargez l&apos;application</h2>
+              <p className="home26-dl-lead">
+                Prenez rendez-vous, consultez en vidéo et retrouvez vos documents :
+                tout depuis votre mobile, où que vous soyez.
               </p>
-              <ul className="home26-app-liste">
-                <li><i className="fa-solid fa-check" /> Recherche et rendez-vous en quelques secondes</li>
-                <li><i className="fa-solid fa-check" /> Rappels avant chaque consultation</li>
-                <li><i className="fa-solid fa-check" /> Numéros d&apos;urgence et pharmacies de garde</li>
-                <li><i className="fa-solid fa-check" /> Installation directe, sans passer par un store</li>
-              </ul>
-
-              <div className="d-flex gap-3 flex-wrap align-items-center">
-                <button
-                  type="button"
-                  className="btn btn-dark btn-lg-aps"
-                  onClick={apk.lancer}
-                  disabled={(!apk.disponible && !apk.ios) || apk.enCours}
-                  title={apk.disponible || apk.ios ? undefined : 'Application momentanément indisponible au téléchargement'}
-                >
-                  {apk.enCours ? (
-                    <>
-                      <i className="fa-solid fa-spinner fa-spin" /> Téléchargement… {apk.libelleProgression}
-                    </>
-                  ) : (
-                    <>
-                      <i className="fa-solid fa-download" /> Télécharger l&apos;application
-                    </>
-                  )}
-                </button>
-                <span className="aps-t-xs">
-                  <i className="fa-brands fa-android" /> Fichier APK · Android 7.0 ou plus
-                  {apk.ios && <> · version iPhone bientôt disponible</>}
-                  {/* Anciens téléphones 32 bits : l'APK par défaut (64 bits) ne s'y installe pas. */}
-                  {apk.disponible32 && !apk.ios && (
-                    <>
-                      {' · '}
-                      <button type="button" className="aps-store-32" onClick={apk.lancer32} disabled={apk.enCours}>
-                        version 32 bits (ancien téléphone)
-                      </button>
-                    </>
-                  )}
-                </span>
-              </div>
-
-              {apk.enCours && (
-                <div
-                  className="progress mt-3"
-                  role="progressbar"
-                  aria-label="Progression du téléchargement de l'application"
-                  aria-valuenow={apk.progression}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  style={{ maxWidth: 320 }}
-                >
-                  <div
-                    className={`progress-bar${apk.progression < 100 ? ' progress-bar-striped progress-bar-animated' : ''}`}
-                    style={{ width: apk.tailleInconnue ? '100%' : `${apk.progression}%` }}
-                  ></div>
-                </div>
-              )}
-
+              <BadgesStores apk={apk} />
               {apk.erreur && (
                 <div className="alert alert-danger mt-3 mb-0" style={{ maxWidth: 420 }} role="alert">
                   <i className="fa-solid fa-circle-exclamation me-2" />
@@ -557,35 +481,43 @@ export default function Home() {
               )}
               <ApkPreteModal apk={apk} />
             </div>
-
-            <div className="home26-app-visuel">
-              <div className="app-phone">
-                <div className="app-phone-notch" />
-                <div className="app-phone-screen">
-                  <img src={mobileApp} alt={`Aperçu de l'application ${NOM_MARQUE}`} />
-                </div>
-              </div>
-              <div className="app-badge-float app-badge-security">
-                <i className="fa-solid fa-shield-halved" /> Fichier vérifié
-              </div>
-              <div className="app-badge-float app-badge-rating">
-                <i className="fa-solid fa-star" /> Simple &amp; rapide
+            <div className="home26-dl-visuel" aria-hidden="true">
+              <div className="home26-dl-disque" />
+              <div className="home26-dl-tel">
+                <img src={mobileApp} alt="" />
               </div>
             </div>
           </div>
         </div>
       </section>
 
+      {/* ============================ AVIS ============================ */}
+      {avis.length > 0 && (
+        <section className="home26-sec">
+          <div className="container-aps">
+            <div className="aps-sec-head">
+              <div>
+                <h2 className="aps-h2">Ce que disent nos patients</h2>
+                <p className="aps-t-s mt-2 mb-0">Des avis laissés après une consultation, relus avant publication.</p>
+              </div>
+              <Link to="/avis" className="aps-lnk">Tous les avis <i className="fa-solid fa-arrow-right" /></Link>
+            </div>
+            <div className="aps-grid-4">
+              {avis.map((x) => <AvisCourt key={x.avis_id} a={x} />)}
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* ============================ BANDEAU PROFESSIONNELS ============================ */}
       <section className="home26-sec home26-sec-last" id="rejoindre">
         <div className="container-aps">
           <div className="home26-pro">
             <div>
-              <span className="aps-over" style={{ color: 'var(--primary-tint-strong)' }}>Professionnels de santé</span>
               <h2 className="aps-h2 mt-2" style={{ color: '#fff' }}>Rejoignez {NOM_MARQUE} et remplissez votre agenda.</h2>
               <p className="home26-pro-txt">
                 Médecins, pharmacies, cliniques et assureurs : un profil vérifié, un agenda en ligne
-                et des paiements sécurisés.
+                et de nouveaux patients chaque semaine.
               </p>
             </div>
             <div className="home26-pro-liens">

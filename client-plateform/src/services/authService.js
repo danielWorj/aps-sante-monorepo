@@ -354,6 +354,7 @@ export async function deconnecter() {
 export default {
   ROLES_ADMINISTRABLES,
   inscrirePatient,
+  inscrirePatientExpress,
   creerCompteAdministre,
   connecter,
   changerMotDePasseInitial,

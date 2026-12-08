@@ -11,6 +11,7 @@
 // existants du type (e) => setX(e.target.value) fonctionnent tels quels.
 // Un <select> caché reste rendu pour les formulaires (FormData, required).
 import { Children, Fragment, isValidElement, useEffect, useId, useMemo, useRef, useState } from 'react';
+import PastilleMedecins from './PastilleMedecins';
 import './ApsSelect.css';
 
 const SEUIL_RECHERCHE = 8;
@@ -26,9 +27,15 @@ function lireOptions(children) {
         return;
       }
       if (enfant.type === 'option') {
-        const { value, children: libelle, disabled } = enfant.props;
+        const { value, children: libelle, disabled, 'data-nb': nb } = enfant.props;
         const texte = Children.toArray(libelle).join('');
-        options.push({ value: value != null ? String(value) : texte, label: texte, disabled: Boolean(disabled) });
+        options.push({
+          value: value != null ? String(value) : texte,
+          label: texte,
+          disabled: Boolean(disabled),
+          // data-nb : nombre de médecins affiché en pastille dans la liste (facultatif).
+          nb: nb != null && nb !== '' ? Number(nb) : null,
+        });
       }
     });
   };
@@ -212,6 +219,7 @@ export default function ApsSelect({
                   onClick={() => selectionner(o)}
                 >
                   <span>{o.label}</span>
+                  {o.nb != null && <PastilleMedecins nombre={o.nb} compact className="aps-select-nb" />}
                   {estChoisie && <i className="fa-solid fa-check" aria-hidden="true" />}
                 </li>
               );

@@ -3,7 +3,7 @@
    Référence : mobile/new-web-ui.html
    - vert santé #16996C en aplats, aucun dégradé
    - fonds très clairs (#F6F8F7, #F3FAF6, #E7F6EE)
-   - cartes rayon 14, champs et boutons rayon 10, bordures fines
+   - cartes rayon 8, champs et boutons rayon 6, bordures fines, pas d'effets
    Chargé en dernier (main.jsx) : aligne Bootstrap et les composants
    génériques sur les jetons de style.css, puis fournit les primitives
    « aps-* » des écrans refondus (cartes annuaire photo, pastilles…).
@@ -40,10 +40,10 @@
 
   --bs-border-color:var(--line);
   --bs-border-color-translucent:rgba(15,28,23,.08);
-  --bs-border-radius:10px;
-  --bs-border-radius-sm:8px;
-  --bs-border-radius-lg:14px;
-  --bs-border-radius-xl:20px;
+  --bs-border-radius:6px;
+  --bs-border-radius-sm:4px;
+  --bs-border-radius-lg:8px;
+  --bs-border-radius-xl:12px;
   --bs-box-shadow:var(--shadow-md);
   --bs-box-shadow-sm:var(--shadow-sm);
   --bs-focus-ring-color:rgba(22,153,108,.18);
@@ -67,7 +67,7 @@ strong, b{ font-weight:700; }
   box-shadow:none;
 }
 .btn:focus-visible{ box-shadow:0 0 0 4px rgba(22,153,108,.18); outline:none; }
-.btn-sm, .btn-sm-aps{ min-height:36px; padding:.4rem .95rem; font-size:.9rem; border-radius:9px; }
+.btn-sm, .btn-sm-aps{ min-height:36px; padding:.4rem .95rem; font-size:.9rem; border-radius:var(--radius-sm); }
 .btn-lg, .btn-lg-aps{ min-height:52px; padding:.8rem 1.8rem; font-size:1.05rem; border-radius:var(--radius-sm); }
 .btn-link{ min-height:auto; padding:0; color:var(--primary-hover); font-weight:700; text-decoration:none; }
 .btn-link:hover{ color:var(--primary-dark); }
@@ -128,7 +128,7 @@ textarea.form-control{ min-height:96px; line-height:1.55; }
 .form-control.is-invalid, .form-select.is-invalid{ border-color:var(--urgence); }
 .form-label, .form-label-aps{ font-size:.89rem; font-weight:700; color:var(--ink-soft); margin-bottom:.4rem; }
 .form-check-input{ width:1.15em; height:1.15em; border:1.5px solid var(--line-strong); }
-.form-check-input[type=checkbox]{ border-radius:5px; }
+.form-check-input[type=checkbox]{ border-radius:3px; }
 .form-check-input:checked{ background-color:var(--primary); border-color:var(--primary); }
 .form-check-input:focus{ border-color:var(--primary); box-shadow:0 0 0 4px rgba(22,153,108,.12); }
 .form-switch .form-check-input{ width:2.4em; height:1.4em; border-radius:99px; }
@@ -167,7 +167,7 @@ textarea.form-control{ min-height:96px; line-height:1.55; }
 .alert-warning{ background:var(--orange-tint); border-color:#F4E0BA; color:var(--orange-dark); }
 .alert-info{ background:var(--info-tint); border-color:#C9DDF9; color:#1F5FB8; }
 
-.badge{ border-radius:var(--radius-pill); font-weight:700; padding:.38em .75em; letter-spacing:0; }
+.badge{ border-radius:4px; font-weight:700; padding:.38em .75em; letter-spacing:0; }
 .badge.bg-success, .badge.bg-primary{ background:var(--primary-tint) !important; color:var(--primary-dark) !important; }
 .badge.bg-danger{ background:var(--urgence-tint) !important; color:#B42B30 !important; }
 .badge.bg-warning{ background:var(--orange-tint) !important; color:var(--orange-dark) !important; }
@@ -221,14 +221,14 @@ textarea.form-control{ min-height:96px; line-height:1.55; }
 }
 .nav-tabs .nav-link:hover{ color:var(--ink); }
 .nav-tabs .nav-link.active{ color:var(--ink); background:transparent; border-bottom-color:var(--primary); }
-.nav-pills .nav-link{ border-radius:9px; font-weight:700; color:var(--ink-soft); }
+.nav-pills .nav-link{ border-radius:var(--radius-sm); font-weight:700; color:var(--ink-soft); }
 .nav-pills .nav-link.active{ background:var(--primary); color:#fff; }
 
 /* Pagination : carrés 36 px */
 .pagination{ gap:6px; }
 .page-link{
   min-width:36px; height:36px; display:grid; place-items:center; padding:0 .6rem;
-  border:1px solid var(--line) !important; border-radius:10px !important;
+  border:1px solid var(--line) !important; border-radius:var(--radius-sm) !important;
   color:var(--ink); font-weight:700; background:var(--surface);
 }
 .page-link:hover{ background:var(--surface-sunk); color:var(--primary-dark); }
@@ -269,7 +269,7 @@ hr{ border-color:var(--line); opacity:1; }
 /* Pastilles */
 .aps-pill{
   display:inline-flex; align-items:center; gap:.35rem;
-  padding:.28rem .72rem; border-radius:99px;
+  padding:.28rem .72rem; border-radius:var(--radius-sm);
   font-size:.82rem; font-weight:700; white-space:nowrap; line-height:1.3;
   background:var(--primary-tint); color:var(--primary-dark);
 }
@@ -286,7 +286,7 @@ hr{ border-color:var(--line); opacity:1; }
 /* Puces de filtre */
 .aps-chip{
   display:inline-flex; align-items:center; gap:.4rem;
-  height:36px; padding:0 1rem; border-radius:99px;
+  height:36px; padding:0 1rem; border-radius:var(--radius-sm);
   background:var(--surface); border:1px solid var(--line);
   font-size:.93rem; font-weight:600; color:var(--ink-soft); white-space:nowrap;
   cursor:pointer; transition:border-color .15s ease, background .15s ease, color .15s ease;
@@ -298,11 +298,11 @@ hr{ border-color:var(--line); opacity:1; }
 
 /* Pastille icône carrée */
 .aps-ic{
-  width:42px; height:42px; border-radius:10px; flex:none;
+  width:42px; height:42px; border-radius:var(--radius-sm); flex:none;
   display:grid; place-items:center;
   background:var(--primary-tint); color:var(--primary-hover); font-size:1.05rem;
 }
-.aps-ic.is-sm{ width:34px; height:34px; border-radius:9px; font-size:.9rem; }
+.aps-ic.is-sm{ width:34px; height:34px; border-radius:var(--radius-sm); font-size:.9rem; }
 .aps-ic.is-coral{ background:var(--corail-tint); color:var(--corail-dark); }
 .aps-ic.is-violet{ background:var(--violet-tint); color:var(--violet-dark); }
 .aps-ic.is-sky{ background:var(--info-tint); color:var(--info); }
@@ -317,7 +317,7 @@ hr{ border-color:var(--line); opacity:1; }
 .aps-card.is-green p, .aps-card.is-green h3{ color:#fff; }
 .aps-card.is-green p{ opacity:.86; }
 a.aps-card{ display:block; color:inherit; transition:border-color .15s ease, box-shadow .2s ease, transform .2s ease; }
-a.aps-card:hover{ border-color:var(--line-strong); box-shadow:var(--shadow-sm); transform:translateY(-2px); color:inherit; }
+a.aps-card:hover{ border-color:var(--line-strong); color:inherit; }
 a.aps-card.is-green:hover{ border-color:var(--primary-hover); }
 
 /* ----- Carte annuaire : image pleine, bloc texte posé dessus ----- */
@@ -328,7 +328,7 @@ a.aps-card.is-green:hover{ border-color:var(--primary-hover); }
   color:var(--ink);
   transition:transform .2s ease, box-shadow .2s ease;
 }
-.aps-dc:hover{ transform:translateY(-3px); box-shadow:var(--shadow-md); color:var(--ink); }
+.aps-dc:hover{ box-shadow:var(--shadow-sm); color:var(--ink); }
 .aps-dc.is-wide{ aspect-ratio:4/3; }
 .aps-dc.is-tall{ aspect-ratio:3/4; }
 .aps-dc > img, .aps-dc > .aps-dc-ph{
@@ -339,6 +339,12 @@ a.aps-card.is-green:hover{ border-color:var(--primary-hover); }
   display:grid; place-items:center; padding-bottom:30%;
   background:var(--primary-tint); color:var(--primary-soft); font-size:3.2rem;
 }
+/* Médecin sans photo : icône de profil dans la partie haute, visible au-dessus
+   du bloc d'informations (qui couvre le bas de la carte). */
+.aps-dc > .aps-dc-ph.is-profil{
+  place-items:start center; padding:18% 0 0; font-size:4.6rem; color:var(--primary-soft);
+}
+.aps-dc.is-tall > .aps-dc-ph.is-profil{ padding-top:22%; }
 .aps-dc-top{
   position:absolute; top:12px; left:12px; right:12px;
   display:flex; justify-content:space-between; align-items:center; gap:.5rem; z-index:1;
@@ -427,7 +433,7 @@ a.aps-card.is-green:hover{ border-color:var(--primary-hover); }
 .aps-note.is-amber > i{ color:var(--orange-dark); }
 
 /* Animation de flottement (cartes du hero) */
-.aps-float{ animation:apsFloat 6s ease-in-out infinite; }
+.aps-float{ animation:none; }
 @keyframes apsFloat{ 50%{ transform:translateY(-6px); } }
 @media (prefers-reduced-motion:reduce){ .aps-float{ animation:none; } }
 
@@ -590,6 +596,26 @@ section.connexion26{ padding:3rem 1rem 4rem; background:var(--surface-alt); }
 .chip.chip-tarif{ background:var(--primary-tint); color:var(--primary-dark, var(--primary)); }
 .mini-card .mini-card-tarif{ font-weight:800; color:var(--primary-dark, var(--primary)); margin-top:-.4rem; }
 
+/* ---------------- Badges boutiques (components/apk/BadgesStores) ---------------- */
+.aps-stores{ display:flex; flex-wrap:wrap; gap:.9rem; }
+.aps-store{
+  display:inline-flex; align-items:center; gap:.6rem;
+  min-width:178px; padding:.5rem 1.1rem .5rem .9rem;
+  background:#000; color:#fff; border:1px solid #444; border-radius:var(--radius-sm);
+  text-align:left; line-height:1.1; cursor:pointer;
+}
+.aps-store:hover:not(:disabled){ background:#1b1b1b; }
+.aps-store:disabled{ opacity:.55; cursor:not-allowed; }
+.aps-store.is-bientot{ opacity:.4; filter:grayscale(1); }
+.aps-store i{ font-size:1.75rem; width:1.8rem; text-align:center; }
+.aps-store span{ display:flex; flex-direction:column; font-size:1.2rem; font-weight:600; letter-spacing:-.01em; }
+.aps-store small{ font-size:.68rem; font-weight:500; letter-spacing:.01em; }
+.aps-stores.is-sm{ gap:.6rem; }
+.aps-stores.is-sm .aps-store{ min-width:0; padding:.35rem .8rem .35rem .6rem; }
+.aps-stores.is-sm .aps-store i{ font-size:1.35rem; width:1.4rem; }
+.aps-stores.is-sm .aps-store span{ font-size:.95rem; }
+.aps-stores.is-sm .aps-store small{ font-size:.6rem; }
+
 /* Lien discret vers l'APK 32 bits (anciens téléphones), sous les boutons de téléchargement. */
 .aps-store-32{
   display:inline; margin-top:.55rem; padding:0; border:0; background:none;
@@ -599,3 +625,17 @@ section.connexion26{ padding:3rem 1rem 4rem; background:var(--surface-alt); }
 .aps-stores + .aps-store-32{ display:block; }
 .aps-store-32:hover:not(:disabled){ color:inherit; }
 .aps-store-32:disabled{ opacity:.5; cursor:default; }
+
+/* ----- Pastille « nombre de médecins » (villes, spécialités) -----
+   Verte, grise à 0 (même rendu dans l'app mobile). */
+.aps-nb-med{
+  display:inline-flex; align-items:center; gap:6px; flex:none;
+  padding:4px 10px 4px 8px; border-radius:999px;
+  background:#E7F6EE; color:#0F6B4C;
+  font-size:12.5px; font-weight:700; line-height:1.2; white-space:nowrap;
+}
+.aps-nb-med i{ font-size:11px; opacity:.8; }
+.aps-nb-med small{ font-size:11.5px; font-weight:500; color:#13845D; }
+.aps-nb-med.is-zero{ background:#F5F7F6; color:#8A9992; }
+.aps-nb-med.is-zero small{ color:#8A9992; }
+.aps-nb-med.is-compact{ padding:2px 8px; font-size:11.5px; }

@@ -3,11 +3,15 @@
 // Cloche de notifications in-app (politique de fonds v2, point E). Interrogation
 // toutes les 60 s, en pause quand l'onglet est masqué. Un clic marque la
 // notification lue puis mène à la page des rendez-vous.
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+// Design (validé le 08/12/2026) : tuile d'icône colorée selon le type, non lues
+// sur fond vert clair, heure relative, groupes Aujourd'hui / Hier / Plus tôt,
+// date et lieu du RDV en étiquettes, bouton d'action, onglets Toutes / Non lues.
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   listerNotifications, marquerNotificationLue, marquerToutesLues,
 } from '../../../services/fondsService';
+import './notifications-bell.css';
 
 const INTERVALLE_MS = 60000;
 const ICONES = {
@@ -55,9 +59,100 @@ const ICONES = {
   avis_medecin_publie: 'fa-star-half-stroke',
   avis_medecin_reponse: 'fa-reply',
 };
-// Date du créneau (ISO dans `donnees`), affichée dans le fuseau du navigateur.
-const dateRdv = (iso) => new Date(iso).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
-const heure = (iso) => new Date(iso).toLocaleString('fr-FR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+// Teinte de la tuile d'icône selon le type.
+const TEINTES_CORAIL = new Set([
+  'rdv_a_reprogrammer', 'rdv_confirmation_expiree', 'offre_rdv_expiree', 'offre_rdv_candidature_non_retenue',
+  'demande_rdv_directe_refusee', 'rdv_teleconsultation_refusee', 'rdv_visio_fin_proche',
+]);
+function teinte(n) {
+  if (TEINTES_CORAIL.has(n.type)) return 'corail';
+  if (n.type.startsWith('rdv_visio') || n.donnees?.type_rdv === 'teleconsultation') return 'violet';
+  if (n.type.startsWith('avis_') || n.type.startsWith('abonnement_')) return 'ambre';
+  if (n.type === 'message_fiche_recu' || n.type === 'mise_en_relation_recue') return 'bleu';
+  return 'vert';
+}
+
+// Bouton d'action, seulement sur une notification non lue qui attend un geste.
+// Il mène à la même page qu'un clic sur la notification.
+function libelleAction(n) {
+  switch (n.type) {
+    case 'rdv_paye': return n.donnees?.type_rdv === 'physique' ? 'Accepter et indiquer le lieu' : null;
+    case 'rdv_visio_demarree': return 'Rejoindre la visio';
+    case 'rdv_reprogrammation_proposee': return 'Répondre';
+    case 'demande_rdv_directe': return 'Accepter ou refuser';
+    case 'demande_rdv_directe_acceptee': return 'Payer pour confirmer';
+    case 'offre_rdv_reponse': return 'Voir les médecins';
+    case 'avis_medecin_invitation': return 'Donner mon avis';
+    default: return null;
+  }
+}
+
+const debutJour = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+const JOUR_MS = 86400000;
+const hhmm = (d) => d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+const majuscule = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+
+/** « Aujourd'hui » | « Hier » | « Plus tôt » */
+function groupeDe(iso, maintenant) {
+  const ecart = Math.round((debutJour(maintenant) - debutJour(new Date(iso))) / JOUR_MS);
+  if (ecart <= 0) return "Aujourd'hui";
+  if (ecart === 1) return 'Hier';
+  return 'Plus tôt';
+}
+
+/** « à l'instant », « il y a 5 min », « il y a 2 h », « 08:00 », « Hier, 18:42 », « 3 déc. » */
+function quand(iso, maintenant) {
+  const d = new Date(iso);
+  const minutes = Math.floor((maintenant - d) / 60000);
+  const groupe = groupeDe(iso, maintenant);
+  if (groupe === "Aujourd'hui") {
+    if (minutes < 1) return "à l'instant";
+    if (minutes < 60) return `il y a ${minutes} min`;
+    if (minutes < 6 * 60) return `il y a ${Math.floor(minutes / 60)} h`;
+    return hhmm(d);
+  }
+  if (groupe === 'Hier') return `Hier, ${hhmm(d)}`;
+  return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+}
+
+/** Date d'un RDV en étiquette : « Aujourd'hui · 16:00 », « Demain · 08:00 », « Mer. 9 déc. · 08:00 ». */
+function dateEtiquette(iso, maintenant) {
+  const d = new Date(iso);
+  const ecart = Math.round((debutJour(d) - debutJour(maintenant)) / JOUR_MS);
+  let jour;
+  if (ecart === 0) jour = "Aujourd'hui";
+  else if (ecart === 1) jour = 'Demain';
+  else jour = majuscule(d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }));
+  return `${jour} · ${hhmm(d)}`;
+}
+
+function Etiquettes({ n, maintenant }) {
+  const d = n.donnees || {};
+  const video = d.type_rdv === 'teleconsultation';
+  const items = [];
+  if (d.date_creneau) {
+    items.push({ cle: 'date', icone: 'fa-regular fa-calendar', texte: dateEtiquette(d.date_creneau, maintenant), ton: video ? 'violet' : 'vert' });
+  } else if (d.date_souhaitee) {
+    items.push({ cle: 'date', icone: 'fa-regular fa-calendar', texte: `Demandé pour ${dateEtiquette(d.date_souhaitee, maintenant).toLowerCase()}`, ton: video ? 'violet' : 'vert' });
+  }
+  if (typeof d.lieu_rdv === 'string' && d.lieu_rdv.trim()) {
+    items.push({ cle: 'lieu', icone: 'fa-solid fa-location-dot', texte: d.lieu_rdv.trim() });
+  } else if (video && items.length) {
+    items.push({ cle: 'video', icone: 'fa-solid fa-video', texte: 'Vidéo' });
+  }
+  if (!items.length) return null;
+  return (
+    <span className="notif26-etiquettes">
+      {items.map((e) => (
+        <span key={e.cle} className={`notif26-etiquette ${e.ton ? `is-${e.ton}` : ''}`} title={e.texte}>
+          <i className={e.icone} aria-hidden="true" /><span>{e.texte}</span>
+        </span>
+      ))}
+    </span>
+  );
+}
+
+const GROUPES = ["Aujourd'hui", 'Hier', 'Plus tôt'];
 
 /** @param {{ cheminRdv: string }} props  page cible au clic (portail médecin ou patient) */
 export default function NotificationsBell({ cheminRdv }) {
@@ -66,6 +161,9 @@ export default function NotificationsBell({ cheminRdv }) {
   const [ouvert, setOuvert] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [nonLues, setNonLues] = useState(0);
+  const [onglet, setOnglet] = useState('toutes');
+  // Heure de référence pour les libellés relatifs, figée à l'ouverture du panneau.
+  const [maintenant, setMaintenant] = useState(() => new Date());
 
   const charger = useCallback(async () => {
     try {
@@ -84,9 +182,19 @@ export default function NotificationsBell({ cheminRdv }) {
   useEffect(() => {
     if (!ouvert) return undefined;
     const dehors = (e) => { if (racine.current && !racine.current.contains(e.target)) setOuvert(false); };
+    const echap = (e) => { if (e.key === 'Escape') setOuvert(false); };
     document.addEventListener('mousedown', dehors);
-    return () => document.removeEventListener('mousedown', dehors);
+    document.addEventListener('keydown', echap);
+    return () => {
+      document.removeEventListener('mousedown', dehors);
+      document.removeEventListener('keydown', echap);
+    };
   }, [ouvert]);
+
+  const basculer = () => {
+    if (!ouvert) setMaintenant(new Date());
+    setOuvert((v) => !v);
+  };
 
   const ouvrirNotification = async (n) => {
     setOuvert(false);
@@ -104,48 +212,89 @@ export default function NotificationsBell({ cheminRdv }) {
     try { await marquerToutesLues(); await charger(); } catch { /* ignoré */ }
   };
 
+  const groupes = useMemo(() => {
+    const visibles = onglet === 'non_lues' ? notifications.filter((n) => !n.lue_le) : notifications;
+    const parGroupe = new Map(GROUPES.map((g) => [g, []]));
+    for (const n of visibles) parGroupe.get(groupeDe(n.date_creation, maintenant)).push(n);
+    return GROUPES.map((g) => [g, parGroupe.get(g)]).filter(([, liste]) => liste.length);
+  }, [notifications, onglet, maintenant]);
+
   return (
     <div className="position-relative" ref={racine}>
-      <button type="button" className="btn btn-ghost btn-sm-aps btn-icon position-relative" aria-label={`Notifications${nonLues ? ` (${nonLues} non lues)` : ''}`}
-        aria-expanded={ouvert} onClick={() => setOuvert((v) => !v)}>
+      <button type="button" className={`btn btn-ghost btn-sm-aps btn-icon position-relative notif26-cloche ${ouvert ? 'is-open' : ''}`}
+        aria-label={`Notifications${nonLues ? ` (${nonLues} non lues)` : ''}`}
+        aria-expanded={ouvert} onClick={basculer}>
         <i className="fa-solid fa-bell"></i>
-        {nonLues > 0 && (
-          <span className="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">{nonLues > 9 ? '9+' : nonLues}</span>
-        )}
+        {nonLues > 0 && <span className="notif26-badge">{nonLues > 9 ? '9+' : nonLues}</span>}
       </button>
 
       {ouvert && (
-        <div className="position-absolute end-0 mt-2 bg-white border rounded shadow" style={{ width: 340, maxWidth: '90vw', zIndex: 1050 }}>
-          <div className="d-flex justify-content-between align-items-center px-3 py-2 border-bottom">
-            <strong>Notifications</strong>
-            {nonLues > 0 && <button type="button" className="btn btn-link btn-sm p-0" onClick={toutLire}>Tout marquer comme lu</button>}
+        <div className="notif26-panneau" role="dialog" aria-label="Notifications">
+          <div className="notif26-tete">
+            <h2>Notifications</h2>
+            {nonLues > 0 && <span className="notif26-compte">{nonLues} non lue{nonLues > 1 ? 's' : ''}</span>}
+            {nonLues > 0 && (
+              <button type="button" className="notif26-tout" onClick={toutLire}>
+                <i className="fa-solid fa-check-double" aria-hidden="true" />
+                <span className="notif26-tout-long">Tout marquer comme lu</span><span className="notif26-tout-court">Tout lire</span>
+              </button>
+            )}
           </div>
-          <ul className="list-unstyled mb-0" style={{ maxHeight: 360, overflowY: 'auto' }}>
-            {notifications.length === 0 && <li className="px-3 py-3 text-muted small">Aucune notification.</li>}
-            {notifications.map((n) => (
-              <li key={n.notification_id}>
-                <button type="button" onClick={() => ouvrirNotification(n)}
-                  className={`w-100 text-start border-0 bg-transparent px-3 py-2 d-flex gap-2 ${n.lue_le ? '' : 'fw-semibold'}`}>
-                  <i className={`fa-solid ${ICONES[n.type] || 'fa-bell'} mt-1`}></i>
-                  <span>
-                    <span className="d-block">{n.titre}</span>
-                    <span className="d-block small text-muted fw-normal">{n.message}</span>
-                    {n.donnees?.date_creneau && (
-                      <span className="d-block small fw-normal">
-                        <i className="fa-regular fa-calendar me-1"></i>Rendez-vous le {dateRdv(n.donnees.date_creneau)}
+
+          {notifications.length > 0 && (
+            <div className="notif26-onglets" role="tablist">
+              <button type="button" role="tab" aria-selected={onglet === 'toutes'} className={`notif26-onglet ${onglet === 'toutes' ? 'is-act' : ''}`} onClick={() => setOnglet('toutes')}>Toutes</button>
+              <button type="button" role="tab" aria-selected={onglet === 'non_lues'} className={`notif26-onglet ${onglet === 'non_lues' ? 'is-act' : ''}`} onClick={() => setOnglet('non_lues')}>
+                Non lues{nonLues > 0 ? ` (${nonLues})` : ''}
+              </button>
+            </div>
+          )}
+
+          <div className="notif26-liste">
+            {notifications.length === 0 ? (
+              <div className="notif26-vide">
+                <span className="notif26-ic is-vert"><i className="fa-regular fa-bell" /></span>
+                <b>Vous êtes à jour</b>
+                <p>Vos rappels de rendez-vous et messages apparaîtront ici.</p>
+              </div>
+            ) : groupes.length === 0 ? (
+              <div className="notif26-vide is-court"><p>Aucune notification non lue.</p></div>
+            ) : groupes.map(([groupe, liste]) => (
+              <div key={groupe}>
+                <div className="notif26-groupe">{groupe}</div>
+                {liste.map((n) => {
+                  const nonLue = !n.lue_le;
+                  const action = nonLue ? libelleAction(n) : null;
+                  return (
+                    <button type="button" key={n.notification_id} onClick={() => ouvrirNotification(n)}
+                      className={`notif26-item ${nonLue ? 'is-nonlue' : ''}`}>
+                      <span className={`notif26-ic is-${teinte(n)}`}>
+                        <i className={`fa-solid ${ICONES[n.type] || 'fa-bell'}`} aria-hidden="true" />
                       </span>
-                    )}
-                    {n.donnees?.date_souhaitee && (
-                      <span className="d-block small fw-normal">
-                        <i className="fa-regular fa-calendar me-1"></i>Demande pour le {dateRdv(n.donnees.date_souhaitee)}
+                      <span className="notif26-corps">
+                        <span className="notif26-l1">
+                          <span className="notif26-titre">{n.titre}</span>
+                          <span className="notif26-quand">{quand(n.date_creation, maintenant)}</span>
+                          {nonLue && <span className="notif26-point" aria-label="non lue" />}
+                        </span>
+                        {n.message && <span className="notif26-msg">{n.message}</span>}
+                        <Etiquettes n={n} maintenant={maintenant} />
+                        {action && <span className="notif26-action">{action} <i className="fa-solid fa-arrow-right" aria-hidden="true" /></span>}
                       </span>
-                    )}
-                    <span className="d-block small text-muted fw-normal">{heure(n.date_creation)}</span>
-                  </span>
-                </button>
-              </li>
+                    </button>
+                  );
+                })}
+              </div>
             ))}
-          </ul>
+          </div>
+
+          {cheminRdv && (
+            <div className="notif26-pied">
+              <button type="button" onClick={() => { setOuvert(false); navigate(cheminRdv); }}>
+                Voir les rendez-vous <i className="fa-solid fa-arrow-right" aria-hidden="true" />
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>

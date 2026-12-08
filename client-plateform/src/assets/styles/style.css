@@ -81,10 +81,11 @@
   --violet-dark:#4A3DC4;
   --violet-tint:#EEECFE;
 
-  --radius-sm:10px;
-  --radius-md:10px;
-  --radius-lg:14px;
-  --radius-xl:20px;
+  /* Angles sobres (application simplifiée) : 6 / 8 / 12. */
+  --radius-sm:6px;
+  --radius-md:6px;
+  --radius-lg:8px;
+  --radius-xl:12px;
   --radius-pill:999px;
 
   --shadow-sm:0 1px 2px rgba(15,28,23,.04), 0 8px 24px -14px rgba(15,28,23,.16);

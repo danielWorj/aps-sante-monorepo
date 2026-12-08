@@ -77,10 +77,12 @@ export function verifierAcceptationPossible(rdv, medecin_id) {
  * `donnees` (ISO) pour que chaque client l'affiche dans le fuseau de
  * l'utilisateur.
  */
-function messagePatient(lieu, modification) {
+// Message court : le lieu est dans `donnees.lieu_rdv` (étiquette de la
+// cloche ; ajouté au texte du push par push.service.js).
+function messagePatient(modification) {
   return modification
-    ? `Le médecin a changé le lieu de votre rendez-vous. Nouveau lieu : ${lieu}.`
-    : `Le médecin a accepté votre rendez-vous. Lieu : ${lieu}.`;
+    ? "Le médecin a changé le lieu de votre rendez-vous."
+    : "Le médecin a accepté votre rendez-vous.";
 }
 
 /**
@@ -138,7 +140,7 @@ export async function accepterRendezVous({ rdv_id, medecin_id, lieu: brut }, { m
         type: "rdv_accepte",
         rdv_id,
         titre: modification ? "Lieu du rendez-vous modifié" : "Rendez-vous accepté",
-        message: messagePatient(lieu, modification),
+        message: messagePatient(modification),
         // Le lieu est figé ici : il peut changer ensuite dans le RDV.
         donnees: { date_creneau: rdv.date_creneau.toISOString(), lieu_rdv: lieu, modification },
         cle: `rdv_accepte:${rdv_id}:${maintenant.toISOString()}:${destinataire}`,

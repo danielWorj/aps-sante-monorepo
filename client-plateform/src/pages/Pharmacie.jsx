@@ -15,6 +15,7 @@ import { useGeolocation } from "../hooks/useGeolocation";
 // Rayons proposés pour le filtre "Autour de moi" (voir
 // server/src/lib/geo.js : rayon par défaut 10 km si non précisé).
 const RAYONS_KM = [5, 10, 25, 50];
+const RESULTATS_PAR_PAGE = 4;
 
 // Page "Pharmacies" — annuaire des pharmacies, alimenté par l'API
 // (module pharmacie) : liste publique + repérage des pharmacies de
@@ -229,6 +230,22 @@ export default function Pharmacie() {
       : pharmacies;
   }, [pharmacies, gardeOnly, gardePharmacieIds]);
 
+  // Pagination côté client : RESULTATS_PAR_PAGE fiches par page, retour à
+  // la première page dès que la liste change (filtres, garde, proximité).
+  // (la page est mémorisée avec la liste qu'elle concerne : une nouvelle
+  // liste repart d'elle-même à la page 1, sans effet de bord).
+  const [pagination, setPagination] = useState({ liste: listeAffichee, page: 1 });
+  const page = pagination.liste === listeAffichee ? pagination.page : 1;
+  const totalPages = Math.max(1, Math.ceil(listeAffichee.length / RESULTATS_PAR_PAGE));
+  const pharmaciesPage = useMemo(
+    () => listeAffichee.slice((page - 1) * RESULTATS_PAR_PAGE, page * RESULTATS_PAR_PAGE),
+    [listeAffichee, page]
+  );
+  const allerPage = (n) => {
+    setPagination({ liste: listeAffichee, page: n });
+    document.querySelector(".annuaire26-cartes")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
   function soumettreFiltres(e) {
     e.preventDefault();
     setRecherche(rechercheSaisie.trim());
@@ -415,17 +432,47 @@ export default function Pharmacie() {
             )}
 
             {!chargement && !erreurChargement && listeAffichee.length > 0 && (
-              <div className="annuaire26-cartes is-larges">
-                {listeAffichee.map((p) => (
-                  <PharmacyCard
-                    key={p.pharmacie_id}
-                    pharmacy={p}
-                    enGarde={gardePharmacieIds.has(p.pharmacie_id)}
-                    positionActuelle={positionActuelle}
-                    demanderPosition={demanderPosition}
-                  />
-                ))}
-              </div>
+              <>
+                <div className="annuaire26-cartes is-larges">
+                  {pharmaciesPage.map((p) => (
+                    <PharmacyCard
+                      key={p.pharmacie_id}
+                      pharmacy={p}
+                      enGarde={gardePharmacieIds.has(p.pharmacie_id)}
+                      positionActuelle={positionActuelle}
+                      demanderPosition={demanderPosition}
+                    />
+                  ))}
+                </div>
+                {totalPages > 1 && (
+                  <div className="annuaire26-pagination">
+                    <span className="aps-t-xs">
+                      Affichage de {(page - 1) * RESULTATS_PAR_PAGE + 1} à {Math.min(page * RESULTATS_PAR_PAGE, listeAffichee.length)} sur {listeAffichee.length}
+                    </span>
+                    <nav aria-label="Pagination des résultats">
+                      <ul className="pagination mb-0">
+                        <li className={`page-item ${page === 1 ? "disabled" : ""}`}>
+                          <button type="button" className="page-link" aria-label="Page précédente"
+                            onClick={() => allerPage(Math.max(1, page - 1))}>
+                            <i className="fa-solid fa-chevron-left" />
+                          </button>
+                        </li>
+                        {Array.from({ length: totalPages }, (_, i) => i + 1).map((n) => (
+                          <li className={`page-item ${page === n ? "active" : ""}`} key={n}>
+                            <button type="button" className="page-link" onClick={() => allerPage(n)}>{n}</button>
+                          </li>
+                        ))}
+                        <li className={`page-item ${page === totalPages ? "disabled" : ""}`}>
+                          <button type="button" className="page-link" aria-label="Page suivante"
+                            onClick={() => allerPage(Math.min(totalPages, page + 1))}>
+                            <i className="fa-solid fa-chevron-right" />
+                          </button>
+                        </li>
+                      </ul>
+                    </nav>
+                  </div>
+                )}
+              </>
             )}
           </div>
           <aside className="annuaire26-pubs" aria-label="Publicités">

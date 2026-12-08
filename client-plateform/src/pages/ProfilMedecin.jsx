@@ -1,16 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 
-import med1 from '../assets/img/med1.jpg';
 
 import {
   listerMedecins,
   obtenirMedecin,
-  listerCreneauxLibres,
   listerDisponibilitesMedecin,
   JOURS_SEMAINE_AGENDA,
 } from '../services/medecinService';
-import { dateHeureCabinet, grouperParJour, heureCabinet, jourCourtCabinet, plageRecherche } from '../utils/creneaux';
 import GoogleMapView from '../components/maps/GoogleMapView';
 import AvisPublicsMedecin from '../components/avis/AvisPublicsMedecin';
 import { Etoiles } from '../components/avis/Etoiles';
@@ -19,7 +16,7 @@ import { useToast } from '../components/feedback';
 import { aUnTarif, libelleTarif, montantTarif } from '../utils/tarif';
 import BadgeOrdre from '../components/medecin/BadgeOrdre';
 import FicheHero from '../components/ui/FicheHero';
-import { imagesUniques, initiales } from '../components/ui/ficheHeroOutils';
+import { imagesUniques } from '../components/ui/ficheHeroOutils';
 // La prise de rendez-vous (créneau, motif, inscription patient,
 // POST /rendez-vous...) ne se fait plus dans une modale sur cette
 // page : elle vit désormais entièrement dans src/pages/RendezVous.jsx,
@@ -30,19 +27,17 @@ import { imagesUniques, initiales } from '../components/ui/ficheHeroOutils';
 
 // Photo par défaut si le médecin n'a pas encore de photo_url (nullable
 // en base — voir schema.prisma), cohérent avec Medecin.jsx.
-const PHOTO_PAR_DEFAUT = med1;
 
 const TABS = [
   { id: 'presentation', label: 'Présentation' },
   { id: 'horaires', label: 'Horaires & localisation' },
   { id: 'avis', label: 'Avis' },
-  { id: 'tarifs', label: 'Tarifs & assurances' },
+  // Application simplifiée : plus d'onglet « Tarifs » (le prix est en haut de fiche).
 ];
 
-// Colonne latérale : les prochains créneaux LIBRES de l'agenda du médecin
-// (GET /medecins/:id/agenda?libres=true). Un clic ouvre la page de prise de
-// rendez-vous avec ce créneau présélectionné (?creneau=<id>).
-const NB_PROCHAINS_CRENEAUX = 6;
+// Application simplifiée : le jour et l'heure se choisissent UNIQUEMENT sur la
+// page de prise de rendez-vous (calendrier : mois, jour, heure). La fiche n'a
+// plus de colonne « Prendre rendez-vous » avec des créneaux à toucher.
 
 // Bas de fiche : autres médecins publiés de la même spécialité.
 const NB_MEDECINS_SIMILAIRES = 4;
@@ -97,22 +92,16 @@ export default function ProfilMedecin() {
   const [chargement, setChargement] = useState(true);
   const [erreurChargement, setErreurChargement] = useState(null);
 
-  // Agenda public : prochains créneaux libres + horaires de la semaine.
-  const [creneauxLibres, setCreneauxLibres] = useState([]);
+  // Horaires de la semaine (onglet « Horaires & localisation »).
   const [disponibilites, setDisponibilites] = useState([]);
   const [chargementAgenda, setChargementAgenda] = useState(true);
 
   useEffect(() => {
     let annule = false;
-    const { date_debut, date_fin } = plageRecherche(21);
-    Promise.all([
-      listerCreneauxLibres(id, date_debut, date_fin).catch(() => []),
-      listerDisponibilitesMedecin(id).catch(() => []),
-    ])
-      .then(([libres, gabarit]) => {
-        if (annule) return;
-        setCreneauxLibres(libres || []);
-        setDisponibilites(gabarit || []);
+    listerDisponibilitesMedecin(id)
+      .catch(() => [])
+      .then((gabarit) => {
+        if (!annule) setDisponibilites(gabarit || []);
       })
       .finally(() => {
         if (!annule) setChargementAgenda(false);
@@ -122,10 +111,6 @@ export default function ProfilMedecin() {
     };
   }, [id]);
 
-  const prochainsCreneaux = useMemo(
-    () => [...grouperParJour(creneauxLibres).values()].flat().slice(0, NB_PROCHAINS_CRENEAUX),
-    [creneauxLibres]
-  );
   const plagesHebdo = useMemo(() => plagesParJour(disponibilites), [disponibilites]);
 
   useEffect(() => {
@@ -258,7 +243,7 @@ export default function ProfilMedecin() {
       {/* ============================ HAUT DE FICHE ============================ */}
       <FicheHero
         images={imagesUniques(medecin.photo_url)}
-        repliTexte={initiales(nomComplet)}
+        repliIcone="fa-user"
         retour={{ to: '/medecin', libelle: 'Médecins' }}
         onPartager={partager}
         badges={
@@ -284,7 +269,7 @@ export default function ProfilMedecin() {
           <>
             {rdvEnLigne && (
               <button type="button" className="btn btn-primary btn-lg-aps" onClick={() => allerVersRendezVous('physique')}>
-                <i className="fa-solid fa-calendar-check" /> Prendre RDV
+                <i className="fa-solid fa-calendar-check" /> Prendre rendez-vous
               </button>
             )}
             {rdvEnLigne && medecin.teleconsultation_activee && (
@@ -307,7 +292,7 @@ export default function ProfilMedecin() {
           <div className="row g-4">
 
             {/* Colonne principale */}
-            <div className="col-lg-8">
+            <div className="col-12">
               <div className="aps-tabs">
                 {TABS.map((t) => (
                   <button
@@ -326,16 +311,6 @@ export default function ProfilMedecin() {
                 {/* Présentation */}
                 {tab === 'presentation' && (
                   <div className="tab-panel active">
-                    <div className="info-card">
-                      <h3><i className="fa-solid fa-user" /> À propos</h3>
-                      <p style={{ fontSize: '.92rem' }}>
-                        {nomComplet} exerce en tant que {medecin.specialite?.nom || 'professionnel de santé'}
-                        {localisation ? ` à ${localisation}` : ''}.
-                        {medecin.teleconsultation_activee
-                          ? ' Consultations disponibles au cabinet ou en téléconsultation.'
-                          : ' Consultations disponibles au cabinet.'}
-                      </p>
-                    </div>
                     <div className="info-card">
                       <h3><i className="fa-solid fa-id-card" /> Informations professionnelles</h3>
                       <ul style={{ fontSize: '.9rem', color: 'var(--ink-soft)', paddingLeft: '1.1rem', margin: 0 }}>
@@ -418,76 +393,9 @@ export default function ProfilMedecin() {
                   </div>
                 )}
 
-                {/* Tarifs */}
-                {tab === 'tarifs' && (
-                  <div className="tab-panel active">
-                    <div className="info-card">
-                      <h3><i className="fa-solid fa-money-bill-wave" /> Tarifs</h3>
-                      {aUnTarif(medecin.tarif_indicatif) ? (
-                        <table className="hours-table">
-                          <tbody>
-                            <tr>
-                              <td>Consultation (tarif indicatif)</td>
-                              <td>{montantTarif(medecin.tarif_indicatif)}</td>
-                            </tr>
-                          </tbody>
-                        </table>
-                      ) : (
-                        <p style={{ fontSize: '.9rem' }}>Tarif non renseigné.</p>
-                      )}
-                    </div>
-                  </div>
-                )}
               </div>
             </div>
 
-            {/* Colonne latérale */}
-            <div className="col-lg-4">
-              <div className="info-card">
-                <h3><i className="fa-solid fa-calendar-days" /> Prendre rendez-vous</h3>
-                {!rdvEnLigne ? (
-                  <p style={{ fontSize: '.85rem', color: 'var(--ink-soft)' }}>
-                    Ce médecin ne propose pas la prise de rendez-vous en ligne pour le moment.
-                  </p>
-                ) : chargementAgenda ? (
-                  <p style={{ fontSize: '.85rem', color: 'var(--ink-soft)' }}>Chargement des disponibilités…</p>
-                ) : prochainsCreneaux.length === 0 ? (
-                  <p style={{ fontSize: '.85rem', color: 'var(--ink-soft)' }}>
-                    Aucun créneau disponible dans les prochains jours.
-                  </p>
-                ) : (
-                  <>
-                    <p style={{ fontSize: '.85rem', color: 'var(--ink-soft)' }}>Prochains créneaux disponibles :</p>
-                    <div className="slot-mini-grid">
-                      {prochainsCreneaux.map((c) => (
-                        <button
-                          type="button"
-                          className="slot-mini"
-                          key={c.creneau_id}
-                          title={dateHeureCabinet(c)}
-                          onClick={() => allerVersRendezVous('physique', c.creneau_id)}
-                          style={{ cursor: 'pointer', border: 0 }}
-                        >
-                          {jourCourtCabinet(c)}
-                          {' · '}
-                          {heureCabinet(c)}
-                        </button>
-                      ))}
-                    </div>
-                  </>
-                )}
-                {rdvEnLigne && (
-                  <button type="button" className="btn btn-primary btn-block-aps mt-3" onClick={() => allerVersRendezVous('physique')}>
-                    Prendre rendez-vous
-                  </button>
-                )}
-              </div>
-
-              <div className="info-card">
-                <h3><i className="fa-solid fa-lock" /> Paiement sécurisé</h3>
-                <p style={{ fontSize: '.85rem' }}>Vos honoraires sont conservés sous séquestre et libérés uniquement après la consultation.</p>
-              </div>
-            </div>
           </div>
 
           {/* Professionnels similaires : même spécialité */}
@@ -506,7 +414,7 @@ export default function ProfilMedecin() {
                   return (
                     <div className="col-6 col-md-3" key={doc.medecin_id}>
                       <div className="mini-card">
-                        <div className="avatar-ph"><img src={doc.photo_url || PHOTO_PAR_DEFAUT} alt={nom} /></div>
+                        <div className="avatar-ph">{doc.photo_url ? <img src={doc.photo_url} alt={nom} /> : <i className="fa-solid fa-user" />}</div>
                         <h4>{nom}</h4>
                         <p>{lieu || doc.specialite?.nom || ''}</p>
                         {aUnTarif(doc.tarif_indicatif) && <p className="mini-card-tarif">{libelleTarif(doc.tarif_indicatif)}</p>}

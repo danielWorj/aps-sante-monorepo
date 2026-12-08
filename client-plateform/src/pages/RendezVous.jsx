@@ -53,7 +53,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 
-import med1 from '../assets/img/med1.jpg';
 import { useAuth } from '../context/AuthContext';
 import {
   obtenirMedecin,
@@ -62,7 +61,6 @@ import {
   teleconsultationPossible,
   MESSAGE_TELECONSULTATION_APRES_PHYSIQUE,
   TYPES_RENDEZ_VOUS,
-  MOTIF_RENDEZ_VOUS_LONGUEUR_MAX,
 } from '../services/medecinService';
 import { DELAI_REPONSE_DIRECTE_HEURES, publierDemandeDirecte } from '../services/offreRdvService';
 import {
@@ -73,16 +71,9 @@ import {
   jourCabinet,
   plageRecherche,
 } from '../utils/creneaux';
-import { inscrirePatient } from '../services/authService';
+import InscriptionPatientExpress from '../components/patient/InscriptionPatientExpress';
 import PaiementMobileMoney from '../components/paiement/PaiementMobileMoney';
 import ChoixMoyenPaiement from '../components/paiement/ChoixMoyenPaiement';
-// Seul `listerPays` est utilisé ici : inscrirePatient() (authService.js)
-// n'attend que { nom, prenom, email, telephone?, mot_de_passe, pays_id,
-// date_naissance } — pas de ville_id. `listerVilles` (aussi exposé par
-// geoService.js) n'a donc pas sa place dans ce formulaire tant que le
-// backend n'exige pas de ville à l'inscription patient.
-import { listerPays } from '../services/geoService';
-import CaseAcceptationLegale from '../components/legal/CaseAcceptationLegale';
 
 function StepperNav({ steps, current }) {
   return (
@@ -287,7 +278,7 @@ export default function RendezVous() {
   const [parametres] = useSearchParams();
   const creneauDemande = parametres.get('creneau');
   const typeDemande = parametres.get('type');
-  const { user, status: authStatus, isAuthenticated, connecter } = useAuth();
+  const { user, status: authStatus, isAuthenticated } = useAuth();
 
   const totalSteps = 3;
   const [step, setStep] = useState(1);
@@ -297,28 +288,17 @@ export default function RendezVous() {
   const [typeRdvChoisi, setTypeRdv] = useState(typeDemande === 'teleconsultation' ? 'teleconsultation' : 'physique');
   const [date, setDate] = useState('');
   const [creneauId, setCreneauId] = useState('');
-  const [motif, setMotif] = useState('');
+  // Motif : plus demandé (le patient l'explique au médecin) ; jamais envoyé.
+  const motif = '';
 
   // Créneaux libres de l'agenda du médecin (GET .../agenda?libres=true)
   const [creneauxLibres, setCreneauxLibres] = useState([]);
   const [chargementCreneaux, setChargementCreneaux] = useState(true);
   const [erreurCreneaux, setErreurCreneaux] = useState(null);
 
-  // Étape 2 (uniquement si personne n'est connectée) — infos patient à
-  // inscrire avant de pouvoir poser la demande de rendez-vous. Non
-  // utilisé si isAuthenticated est déjà vrai (dans ce cas on affiche
-  // simplement le récap du compte connecté, voir plus bas).
-  const [inscNom, setInscNom] = useState('');
-  const [inscPrenom, setInscPrenom] = useState('');
-  const [inscEmail, setInscEmail] = useState('');
-  const [inscTelephone, setInscTelephone] = useState('');
-  const [inscMotDePasse, setInscMotDePasse] = useState('');
-  const [inscDateNaissance, setInscDateNaissance] = useState('');
-  const [inscPaysId, setInscPaysId] = useState('');
-  const [inscAccepteCgu, setInscAccepteCgu] = useState(false);
-  const [listePays, setListePays] = useState([]);
-  const [chargementPays, setChargementPays] = useState(false);
-  const [erreurPays, setErreurPays] = useState(null);
+  // Étape 2 : si personne n'est connecté, création du compte patient
+  // réduite à l'essentiel (InscriptionPatientExpress : prénom, nom, numéro,
+  // code PIN), puis la réservation part aussitôt.
 
   // Fiche médecin (GET /medecins/:id)
   const [medecin, setMedecin] = useState(null);
@@ -353,36 +333,6 @@ export default function RendezVous() {
   // tout le monde. Ce n'est qu'au moment de la confirmation
   // (confirmerRendezVous) que l'état de connexion est vérifié — voir
   // plus bas.
-
-  // Référentiel Pays, nécessaire uniquement pour le formulaire
-  // d'inscription patient affiché à l'étape 2 quand personne n'est
-  // connectée. Chargé une seule fois qu'on sait que l'utilisateur est
-  // (encore) non authentifié, pour ne pas faire cet appel inutilement
-  // si une session est en cours de restauration ou déjà active.
-  useEffect(() => {
-    if (authStatus !== 'unauthenticated') return undefined;
-    let annule = false;
-
-    async function chargerPays() {
-      setChargementPays(true);
-      setErreurPays(null);
-      try {
-        // listerPays() renvoie { pays: [{ pays_id, nom, code_iso2 }] }
-        // (voir JSDoc de geoService.js) — PAS directement le tableau.
-        const data = await listerPays();
-        if (!annule) setListePays(data?.pays || []);
-      } catch (err) {
-        if (!annule) setErreurPays(err);
-      } finally {
-        if (!annule) setChargementPays(false);
-      }
-    }
-
-    chargerPays();
-    return () => {
-      annule = true;
-    };
-  }, [authStatus]);
 
   useEffect(() => {
     let annule = false;
@@ -524,29 +474,9 @@ export default function RendezVous() {
   //     acquis : l'erreur est affichée et l'utilisateur reste à
   //     l'étape 2.
   const confirmerRendezVous = async () => {
-    if (!validerPage(2)) return;
-
     setErreurEnvoi(null);
     setEnvoiEnCours(true);
     try {
-      if (!isAuthenticated) {
-        await inscrirePatient({
-          nom: inscNom.trim(),
-          prenom: inscPrenom.trim(),
-          email: inscEmail.trim(),
-          telephone: inscTelephone.trim() || undefined,
-          mot_de_passe: inscMotDePasse,
-          pays_id: inscPaysId,
-          date_naissance: inscDateNaissance,
-          accepte_cgu: inscAccepteCgu,
-        });
-        // Ouvre la session tout juste créée : à partir d'ici,
-        // isAuthenticated devient vrai et patient_id sera correctement
-        // déduit du token par le serveur pour le POST /rendez-vous
-        // ci-dessous.
-        await connecter(inscEmail.trim(), inscMotDePasse);
-      }
-
       if (modeDemandeDirecte) {
         const resultat = await publierDemandeDirecte({
           medecin_id: medecinId,
@@ -673,7 +603,7 @@ export default function RendezVous() {
             <>
               <div className="d-flex align-items-center gap-3 mb-4">
                 <div className="avatar-ph" style={{ width: 56, height: 56, fontSize: '1.3rem' }}>
-                  <img src={medecin?.photo_url || med1} alt={nomComplet} />
+                  {medecin?.photo_url ? <img src={medecin.photo_url} alt={nomComplet} /> : <i className="fa-solid fa-user" />}
                 </div>
                 <div>
                   <h1 style={{ fontSize: '1.35rem' }}>Prendre rendez-vous avec {nomComplet}</h1>
@@ -803,22 +733,6 @@ export default function RendezVous() {
                         </div>
                       )}
 
-                      <div className="info-card">
-                        <h3><i className="fa-solid fa-note-sticky" /> Motif (facultatif)</h3>
-                        <textarea
-                          className="form-control"
-                          id="rdv-motif"
-                          rows="3"
-                          maxLength={MOTIF_RENDEZ_VOUS_LONGUEUR_MAX}
-                          placeholder="Décrivez brièvement votre besoin"
-                          value={motif}
-                          onChange={(e) => setMotif(e.target.value)}
-                        />
-                        <div className="text-faint" style={{ fontSize: '.75rem', textAlign: 'right' }}>
-                          {motif.length}/{MOTIF_RENDEZ_VOUS_LONGUEUR_MAX}
-                        </div>
-                      </div>
-
                       <div className="form-nav-actions">
                         <span />
                         <button type="button" className="btn btn-primary" onClick={goNext}>
@@ -860,109 +774,10 @@ export default function RendezVous() {
                           </div>
                         </div>
                       ) : (
-                        <div className="info-card">
-                          <h3><i className="fa-solid fa-user-plus" /> Créez votre compte patient</h3>
-                          <p className="text-faint" style={{ fontSize: '.82rem' }}>
-                            Vous n&apos;êtes pas connecté(e) : renseignez vos informations pour créer votre
-                            compte patient, il sera utilisé pour cette demande de rendez-vous et les suivantes.
-                          </p>
-                          <div className="row">
-                            <div className="col-md-6 mb-3">
-                              <label className="form-label-aps" htmlFor="insc-prenom">Prénom</label>
-                              <input
-                                type="text"
-                                className="form-control"
-                                id="insc-prenom"
-                                required
-                                value={inscPrenom}
-                                onChange={(e) => setInscPrenom(e.target.value)}
-                              />
-                            </div>
-                            <div className="col-md-6 mb-3">
-                              <label className="form-label-aps" htmlFor="insc-nom">Nom</label>
-                              <input
-                                type="text"
-                                className="form-control"
-                                id="insc-nom"
-                                required
-                                value={inscNom}
-                                onChange={(e) => setInscNom(e.target.value)}
-                              />
-                            </div>
-                            <div className="col-md-6 mb-3">
-                              <label className="form-label-aps" htmlFor="insc-email">E-mail</label>
-                              <input
-                                type="email"
-                                className="form-control"
-                                id="insc-email"
-                                required
-                                value={inscEmail}
-                                onChange={(e) => setInscEmail(e.target.value)}
-                              />
-                            </div>
-                            <div className="col-md-6 mb-3">
-                              <label className="form-label-aps" htmlFor="insc-telephone">Téléphone (facultatif)</label>
-                              <input
-                                type="tel"
-                                className="form-control"
-                                id="insc-telephone"
-                                value={inscTelephone}
-                                onChange={(e) => setInscTelephone(e.target.value)}
-                              />
-                            </div>
-                            <div className="col-md-6 mb-3">
-                              <label className="form-label-aps" htmlFor="insc-mot-de-passe">Mot de passe</label>
-                              <input
-                                type="password"
-                                className="form-control"
-                                id="insc-mot-de-passe"
-                                required
-                                minLength={8}
-                                value={inscMotDePasse}
-                                onChange={(e) => setInscMotDePasse(e.target.value)}
-                              />
-                            </div>
-                            <div className="col-md-6 mb-3">
-                              <label className="form-label-aps" htmlFor="insc-date-naissance">Date de naissance</label>
-                              <input
-                                type="date"
-                                className="form-control"
-                                id="insc-date-naissance"
-                                required
-                                max={dateDuJourISO()}
-                                value={inscDateNaissance}
-                                onChange={(e) => setInscDateNaissance(e.target.value)}
-                              />
-                            </div>
-                            <div className="col-md-6 mb-3">
-                              <label className="form-label-aps" htmlFor="insc-pays">Pays</label>
-                              <select
-                                className="form-control"
-                                id="insc-pays"
-                                required
-                                disabled={chargementPays || Boolean(erreurPays)}
-                                value={inscPaysId}
-                                onChange={(e) => setInscPaysId(e.target.value)}
-                              >
-                                <option value="" disabled>
-                                  {chargementPays ? 'Chargement…' : 'Sélectionner un pays'}
-                                </option>
-                                {listePays.map((p) => (
-                                  <option key={p.pays_id} value={p.pays_id}>{p.nom}</option>
-                                ))}
-                              </select>
-                              {erreurPays && (
-                                <div className="text-danger" style={{ fontSize: '.75rem' }}>
-                                  Impossible de charger la liste des pays. Rechargez la page.
-                                </div>
-                              )}
-                            </div>
-                          </div>
-                          <CaseAcceptationLegale id="insc-cgu" className="form-check mb-3" checked={inscAccepteCgu} onChange={setInscAccepteCgu} />
-                          <p className="text-faint mb-0" style={{ fontSize: '.78rem' }}>
-                            Déjà un compte ? <Link to="/login">Connectez-vous</Link> puis revenez sur cette page.
-                          </p>
-                        </div>
+                        <InscriptionPatientExpress
+                          libelleBouton={modeDemandeDirecte ? 'Créer mon compte et envoyer la demande' : 'Créer mon compte et réserver'}
+                          onCompteCree={() => confirmerRendezVous()}
+                        />
                       )}
 
                       {erreurEnvoi && (
@@ -978,7 +793,7 @@ export default function RendezVous() {
                         <button type="button" className="btn btn-ghost" onClick={goPrev} disabled={envoiEnCours}>
                           <i className="fa-solid fa-arrow-left" /> Retour
                         </button>
-                        <button
+                        {isAuthenticated && <button
                           type="button"
                           className="btn btn-primary"
                           onClick={confirmerRendezVous}
@@ -988,7 +803,7 @@ export default function RendezVous() {
                             ? 'Envoi…'
                             : modeDemandeDirecte ? 'Envoyer la demande au médecin' : 'Confirmer le rendez-vous'}{' '}
                           <i className="fa-solid fa-check" />
-                        </button>
+                        </button>}
                       </div>
                     </div>
 

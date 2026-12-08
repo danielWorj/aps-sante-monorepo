@@ -410,6 +410,7 @@ class _LigneNotification extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(notification.message, style: AppTextStyles.small.copyWith(fontSize: 12)),
                   ],
+                  _EtiquettesNotification(notification),
                   if (notification.dateCreation != null) ...[
                     const SizedBox(height: 4),
                     Text(dateCourte(notification.dateCreation), style: AppTextStyles.xs),
@@ -430,6 +431,82 @@ class _LigneNotification extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+
+/// Date et lieu du RDV en étiquettes (même rendu que la cloche du site) :
+/// le message ne les répète plus (serveur, 08/12/2026).
+class _EtiquettesNotification extends StatelessWidget {
+  const _EtiquettesNotification(this.notification);
+  final NotificationApp notification;
+
+  static const _jours = ['Lun.', 'Mar.', 'Mer.', 'Jeu.', 'Ven.', 'Sam.', 'Dim.'];
+  static const _mois = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+
+  static String _date(DateTime d) {
+    final local = d.toLocal();
+    final now = DateTime.now();
+    final ecart = DateTime(local.year, local.month, local.day).difference(DateTime(now.year, now.month, now.day)).inDays;
+    final jour = ecart == 0
+        ? "Aujourd'hui"
+        : ecart == 1
+            ? 'Demain'
+            : '${_jours[local.weekday - 1]} ${local.day} ${_mois[local.month - 1]}';
+    final h = '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
+    return '$jour · $h';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final d = notification.donnees ?? const <String, dynamic>{};
+    final video = d['type_rdv'] == 'teleconsultation';
+    final creneau = DateTime.tryParse('${d['date_creneau'] ?? ''}');
+    final souhaitee = DateTime.tryParse('${d['date_souhaitee'] ?? ''}');
+    final lieu = d['lieu_rdv'] is String ? (d['lieu_rdv'] as String).trim() : '';
+    final items = <Widget>[
+      if (creneau != null)
+        _Etiquette(Icons.calendar_today_outlined, _date(creneau), ton: video ? _TonEtiquette.violet : _TonEtiquette.vert)
+      else if (souhaitee != null)
+        _Etiquette(Icons.calendar_today_outlined, 'Demandé pour ${_date(souhaitee).toLowerCase()}',
+            ton: video ? _TonEtiquette.violet : _TonEtiquette.vert),
+      if (lieu.isNotEmpty) _Etiquette(Icons.place_outlined, lieu),
+    ];
+    if (items.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Wrap(spacing: 6, runSpacing: 6, children: items),
+    );
+  }
+}
+
+enum _TonEtiquette { neutre, vert, violet }
+
+class _Etiquette extends StatelessWidget {
+  const _Etiquette(this.icone, this.texte, {this.ton = _TonEtiquette.neutre});
+  final IconData icone;
+  final String texte;
+  final _TonEtiquette ton;
+
+  @override
+  Widget build(BuildContext context) {
+    final (fond, bord, texteCouleur, iconeCouleur) = switch (ton) {
+      _TonEtiquette.vert => (AppColors.b1, AppColors.b2, AppColors.b8, AppColors.b7),
+      _TonEtiquette.violet => (const Color(0xFFEDEBFE), const Color(0xFFD6D1FB), const Color(0xFF4B3FC4), const Color(0xFF6B5CF0)),
+      _TonEtiquette.neutre => (AppColors.surface, AppColors.line, AppColors.ink, AppColors.ink3),
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(color: fond, border: Border.all(color: bord), borderRadius: BorderRadius.circular(8)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(icone, size: 12, color: iconeCouleur),
+        const SizedBox(width: 5),
+        Flexible(
+          child: Text(texte, maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.xs.copyWith(fontSize: 11.5, fontWeight: FontWeight.w600, color: texteCouleur)),
+        ),
+      ]),
     );
   }
 }

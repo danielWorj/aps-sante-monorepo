@@ -118,6 +118,9 @@ function construireFormData(donnees, fichiers) {
  *   `geolocalisation: { latitude, longitude } | null` et, en recherche de proximité,
  *   `distance_km` (arrondi à 1 décimale).
  */
+// Application simplifiée : filtres.prochain_creneau = 'true' ajoute à chaque
+// fiche son prochain créneau libre (`prochain_creneau`) et trie la liste par
+// disponibilité (le plus tôt d'abord).
 export async function listerMedecins(filtres = {}) {
   const data = await apiFetch(`/medecins${construireQueryString(filtres)}`);
   return data.medecins;

@@ -55,10 +55,8 @@ export function palierDu(rdv, maintenant = new Date()) {
   return atteint.palier;
 }
 
-function formaterQuand(date, fuseau) {
-  const jour = date.toLocaleDateString("fr-FR", { timeZone: fuseau, weekday: "long", day: "numeric", month: "long" });
-  const heure = date.toLocaleTimeString("fr-FR", { timeZone: fuseau, hour: "2-digit", minute: "2-digit" });
-  return { jour, heure };
+function formaterHeure(date, fuseau) {
+  return date.toLocaleTimeString("fr-FR", { timeZone: fuseau, hour: "2-digit", minute: "2-digit" });
 }
 
 const TITRES = {
@@ -69,11 +67,14 @@ const TITRES = {
 };
 
 /**
- * Textes d'un rappel pour un destinataire.
+ * Textes d'un rappel pour un destinataire. Message court : le jour est dit
+ * en relatif (demain, aujourd'hui…) et le lieu n'y figure plus. La date
+ * complète et le lieu sont dans `donnees` (date_creneau, lieu_rdv), affichés
+ * en étiquettes par la cloche ; le push ajoute le lieu (push.service.js).
  * @param {"j3"|"j1"|"h3"|"h0"} palier
  * @param {"patient"|"medecin"} role
  */
-export function texteRappel(palier, role, { typeRdv, interlocuteur, jour, heure, lieu }) {
+export function texteRappel(palier, role, { typeRdv, interlocuteur, heure }) {
   const video = typeRdv === "teleconsultation";
   const quoi = video ? "téléconsultation" : "consultation";
   const avec = role === "patient" ? `avec ${interlocuteur}` : `avec votre patient ${interlocuteur}`;
@@ -81,11 +82,11 @@ export function texteRappel(palier, role, { typeRdv, interlocuteur, jour, heure,
   let message;
   if (palier === "h0") {
     message = video
-      ? `Votre ${quoi} ${avec} commence maintenant (${heure}). Ouvrez vos rendez-vous pour rejoindre la visio.`
-      : `Votre ${quoi} ${avec} commence maintenant (${heure})${lieu ? ` — ${lieu}` : ""}.`;
+      ? `Votre ${quoi} ${avec} commence maintenant. Ouvrez vos rendez-vous pour rejoindre la visio.`
+      : `Votre ${quoi} ${avec} commence maintenant.`;
   } else {
-    const quand = palier === "h3" ? `aujourd'hui à ${heure}` : `${jour} à ${heure}`;
-    message = `Votre ${quoi} ${avec} est prévue ${quand}${!video && lieu ? ` — ${lieu}` : ""}.`;
+    const quand = { j3: "dans 3 jours", j1: "demain", h3: "aujourd'hui" }[palier];
+    message = `Votre ${quoi} ${avec} est prévue ${quand} à ${heure}.`;
     if (video && palier === "h3") message += " Vérifiez votre connexion, votre caméra et votre micro.";
   }
   return { titre: TITRES[palier], message };
@@ -127,10 +128,11 @@ export async function envoyerRappelsRdv({ maintenant = new Date() } = {}) {
     if (!palier) continue;
 
     const fuseau = fuseauOuDefaut(rdv.medecin.pays_exercice?.fuseau_horaire);
-    const { jour, heure } = formaterQuand(rdv.date_creneau, fuseau);
+    const heure = formaterHeure(rdv.date_creneau, fuseau);
     const p = rdv.patient.utilisateur;
     const m = rdv.medecin.utilisateur;
-    const commun = { typeRdv: rdv.type_rdv, jour, heure, lieu: rdv.lieu_rdv };
+    const commun = { typeRdv: rdv.type_rdv, heure };
+    const lieu = rdv.type_rdv === "teleconsultation" ? null : rdv.lieu_rdv || null;
     const destinataires = [
       { role: "patient", utilisateur_id: p.utilisateur_id, interlocuteur: `Dr ${m.prenom} ${m.nom}`.trim() },
       { role: "medecin", utilisateur_id: m.utilisateur_id, interlocuteur: `${p.prenom} ${p.nom}`.trim() },
@@ -145,7 +147,10 @@ export async function envoyerRappelsRdv({ maintenant = new Date() } = {}) {
           type: "rdv_rappel",
           rdv_id: rdv.rdv_id,
           ...texteRappel(palier, d.role, { ...commun, interlocuteur: d.interlocuteur }),
-          donnees: { palier, date_creneau: cycle, type_rdv: rdv.type_rdv, role: d.role },
+          donnees: {
+            palier, date_creneau: cycle, type_rdv: rdv.type_rdv, role: d.role,
+            ...(lieu ? { lieu_rdv: lieu } : {}),
+          },
           cle: `rdv_rappel:${rdv.rdv_id}:${palier}:${cycle}:${d.utilisateur_id}`,
         }))
       );

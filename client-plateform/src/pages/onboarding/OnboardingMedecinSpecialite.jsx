@@ -4,6 +4,7 @@ import { listerSpecialites } from '../../services/medecinService';
 import OnboardingProgress from './OnboardingProgess';
 import OnboardingSkip from './OnboardingSkip';
 import OnboardingLogo from './OnboardingLogo';
+import PastilleMedecins from '../../components/ui/PastilleMedecins';
 
 /**
  * Écran 1.1.2 — Choix de la spécialité (étape 2/2 du sous-parcours
@@ -41,7 +42,8 @@ export default function OnboardingMedecinSpecialite() {
     let annule = false;
     setChargement(true);
     setErreur(null);
-    // Nombre de médecins activés par spécialité dans le pays choisi (0 compris).
+    // Nombre de médecins activés par spécialité dans le pays choisi (0 compris),
+    // la plus fournie d'abord (tri fait par le serveur).
     listerSpecialites(undefined, { avecNombreMedecins: true, paysId })
       .then((donnees) => {
         if (!annule) setSpecialites(donnees || []);
@@ -123,7 +125,7 @@ export default function OnboardingMedecinSpecialite() {
         {!chargement && !erreur && specialites.length > 0 && (
           <button type="button" className="onboarding-toutes-specialites" onClick={voirToutesSpecialites}>
             <span>Toutes les spécialités</span>
-            <span className="onboarding-nb-medecins">({totalMedecins})</span>
+            <PastilleMedecins nombre={totalMedecins} compact />
             <i className="fa-solid fa-chevron-right" />
           </button>
         )}
@@ -141,7 +143,7 @@ export default function OnboardingMedecinSpecialite() {
                 <span className="opt-card">
                   <i className="fa-solid fa-stethoscope" />
                   {s.nom}
-                  <span className="onboarding-nb-medecins">({Number(s.nombre_medecins) || 0})</span>
+                  <PastilleMedecins nombre={s.nombre_medecins} compact />
                 </span>
               </button>
             ))}

@@ -108,3 +108,23 @@ export function dateHeureLisible(instant) {
   const jour = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).format(d);
   return `${jour} à ${heureLocale(d)}`;
 }
+
+/**
+ * « aujourd'hui à 14:30 », « demain à 09:00 », « jeu. 12 déc. à 10:00 » —
+ * prochain créneau libre d'un médecin (GET /medecins?prochain_creneau=true),
+ * à l'heure du cabinet.
+ */
+export function prochainCreneauLisible(creneau, maintenant = new Date()) {
+  if (!creneau) return '';
+  const jour = jourCabinet(creneau);
+  const demain = new Date(maintenant);
+  demain.setDate(demain.getDate() + 1);
+  let libelle;
+  if (jour === dateLocaleISO(maintenant)) libelle = 'aujourd’hui';
+  else if (jour === dateLocaleISO(demain)) libelle = 'demain';
+  else {
+    const d = new Date(`${jour}T00:00:00Z`);
+    libelle = d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+  }
+  return `${libelle} à ${heureCabinet(creneau)}`;
+}

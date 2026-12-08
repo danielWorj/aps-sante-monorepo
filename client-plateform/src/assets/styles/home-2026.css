@@ -11,7 +11,7 @@
   border:1px solid var(--primary-tint-strong);
   border-radius:var(--radius-xl);
   padding:3.6rem 3.6rem 0;
-  display:grid; grid-template-columns:1.05fr 1fr; gap:2.8rem;
+  display:grid; grid-template-columns:1fr 1.1fr; gap:2.8rem;
   /* pas d'overflow:hidden : la liste déroulante de la recherche doit pouvoir déborder */
 }
 .home26-hero-txt{ padding-bottom:3.6rem; position:relative; z-index:2; }
@@ -20,7 +20,16 @@
 .home26-hero h1{ margin-top:1.4rem; }
 .home26-accent{ color:var(--primary); }
 .home26-lead{ font-size:1.12rem; max-width:470px; margin:1.1rem 0 0; }
-.home26-sbar{ margin-top:2.2rem; margin-right:-6.5rem; position:relative; z-index:3; }
+.home26-sbar{ margin-top:2.2rem; position:relative; z-index:3; }
+/* PC (2 colonnes) : la barre déborde de la colonne texte et passe
+   par-dessus l'image, presque jusqu'à son bord droit, pour que les 3
+   champs et le bouton soient lisibles en entier. Largeur = colonne texte
+   (W) + écart (2.8rem) + colonne image (1.1 W) − marge de 2.5rem. */
+@media (min-width:992px){
+  .home26-sbar{ width:calc(210% + .3rem); max-width:1060px; padding:10px; box-shadow:0 14px 36px rgba(13,27,22,.12); }
+  .home26-sbar .aps-sbar-f{ padding:.5rem 1.3rem; }
+  .home26-sbar .aps-sbar-f:has(> div > input){ flex:1.25; }
+}
 .home26-pays{ margin-top:1rem; }
 .home26-populaires{ display:flex; align-items:center; flex-wrap:wrap; gap:.5rem; margin-top:1.1rem; }
 .home26-urgence{ margin-top:2rem; }
@@ -30,12 +39,22 @@
 }
 .home26-urgence-lnk:hover{ color:var(--urgence-dark); }
 
-.home26-hero-visuel{ position:relative; min-height:500px; }
+/* Cadre plus large que haut : l'image est moins zoomée (patient + appel). */
+.home26-hero-visuel{ position:relative; height:430px; align-self:center; margin-bottom:3.6rem; }
 .home26-hero-photo{
   position:absolute; left:30px; right:0; top:0; bottom:0;
-  border-radius:16px 16px 19px 0;
-  background:#CFE3D8 center/cover no-repeat;
+  border-radius:var(--radius-lg);
+  /* Cadrage à droite : le patient (de dos) et le médecin à l'écran. */
+  background:#CFE3D8 88% center/cover no-repeat;
+  overflow:hidden;
 }
+/* Voile vert très léger au survol. */
+.home26-hero-photo::after{
+  content:""; position:absolute; inset:0;
+  background:rgba(22,153,108,.14);
+  opacity:0; transition:opacity .25s ease;
+}
+.home26-hero-photo:hover::after{ opacity:1; }
 .home26-flot{ position:absolute; padding:1rem; }
 .home26-flot-t{ font-size:.93rem; font-weight:700; letter-spacing:-.01em; color:var(--ink); }
 .home26-flot-1{ left:-10px; top:60px; width:270px; }
@@ -47,7 +66,22 @@
   margin-top:2.6rem;
   border:1px solid var(--line); border-radius:var(--radius-lg); background:var(--surface);
 }
-.home26-garantie{ display:flex; align-items:center; gap:.85rem; padding:1.4rem 1.6rem; border-right:1px solid var(--line); }
+.home26-garanties{ overflow:hidden; }
+.home26-garantie{
+  display:flex; align-items:center; gap:.85rem; padding:1.4rem 1.6rem; border-right:1px solid var(--line);
+  color:inherit; text-decoration:none;
+  transition:background-color .2s ease, box-shadow .2s ease;
+}
+.home26-garantie .aps-ic{ transition:background-color .2s ease, color .2s ease; }
+.home26-garantie-go{ color:var(--primary); font-size:.85rem; opacity:0; transform:translateX(-4px); transition:opacity .2s ease, transform .2s ease; }
+/* Survol : fond vert très clair, pastille pleine, flèche qui apparaît. */
+.home26-garantie:hover{ background:var(--primary-tint); color:inherit; }
+.home26-garantie:hover .aps-ic{ background:var(--primary); color:#fff; }
+.home26-garantie:hover .home26-garantie-go{ opacity:1; transform:none; }
+/* Clic : fond un ton plus soutenu et liseré vert en bas. */
+.home26-garantie:active{ background:var(--primary-tint-strong); box-shadow:inset 0 -3px 0 var(--primary); }
+.home26-garantie:focus-visible{ outline:2px solid var(--primary); outline-offset:-2px; }
+@media (prefers-reduced-motion:reduce){ .home26-garantie, .home26-garantie .aps-ic, .home26-garantie-go{ transition:none; } }
 .home26-garantie:last-child{ border-right:0; }
 .home26-garantie b{ display:block; font-size:1rem; letter-spacing:-.02em; color:var(--ink); }
 
@@ -73,19 +107,51 @@
 }
 .home26-etape-num.is-on{ background:var(--primary); color:#fff; }
 
-/* ----- Application ----- */
-.home26-app{
-  display:grid; grid-template-columns:1.1fr .9fr; gap:3rem; align-items:center;
-  background:var(--surface); border:1px solid var(--line); border-radius:var(--radius-xl);
-  padding:3rem 3.4rem;
+/* ----- Application : panneau clair, titre, badges ; disque et téléphone à droite ----- */
+.home26-dl{
+  position:relative; overflow:hidden;
+  display:grid; grid-template-columns:1.15fr .85fr; align-items:center;
+  min-height:460px;
+  background:var(--surface-alt); border-radius:var(--radius-xl);
 }
-.home26-app-liste{ list-style:none; padding:0; margin:1.5rem 0 1.8rem; display:flex; flex-direction:column; gap:.65rem; }
-.home26-app-liste li{ display:flex; align-items:center; gap:.65rem; font-weight:600; color:var(--ink); }
-.home26-app-liste i{
-  width:22px; height:22px; border-radius:50%; flex:none; display:grid; place-items:center;
-  background:var(--primary-tint); color:var(--primary-hover); font-size:.7rem;
+.home26-dl-txt{ position:relative; z-index:2; padding:4rem 0 4rem 5.5rem; }
+.home26-dl-titre{
+  font-size:clamp(2.4rem, 4.6vw, 4rem); line-height:1.05; font-weight:800;
+  letter-spacing:-.03em; color:var(--primary-dark); margin:0; max-width:420px;
 }
-.home26-app-visuel{ position:relative; display:flex; justify-content:center; padding:1rem 0; }
+.home26-dl-lead{ font-size:1.3rem; line-height:1.7; color:var(--ink); margin:1.8rem 0 2.6rem; max-width:560px; }
+.home26-dl-visuel{ position:relative; align-self:stretch; display:flex; justify-content:center; align-items:flex-end; }
+.home26-dl-disque{
+  position:absolute; left:0; top:50%; transform:translateY(-50%);
+  width:1100px; height:1100px; border-radius:50%;
+  background:var(--primary-tint);
+  /* Au survol du panneau, le disque s'étend lentement vers le texte. */
+  transform-origin:right center;
+  transition:transform 1.6s cubic-bezier(.22,.61,.36,1);
+}
+@media (min-width:992px) and (hover:hover){
+  .home26-dl:hover .home26-dl-disque{ transform:translateY(-50%) scale(1.18); }
+}
+@media (prefers-reduced-motion:reduce){ .home26-dl-disque{ transition:none; } }
+.home26-dl-tel{
+  position:relative; width:300px; height:400px; margin-top:4rem;
+  border:11px solid #111; border-bottom:0; border-radius:44px 44px 0 0;
+  background:#111; overflow:hidden;
+}
+.home26-dl-tel img{ width:100%; height:100%; object-fit:cover; object-position:top; border-radius:33px 33px 0 0; display:block; }
+
+/* ----- Avis ----- */
+.home26-avis{
+  display:flex; flex-direction:column; gap:.8rem;
+  background:var(--surface); border:1px solid var(--line); border-radius:var(--radius-lg);
+  padding:1.3rem;
+}
+.home26-avis-txt{
+  margin:0; flex:1; font-size:.98rem; line-height:1.6; color:var(--ink);
+  display:-webkit-box; -webkit-line-clamp:6; -webkit-box-orient:vertical; overflow:hidden;
+}
+.home26-avis-pied{ border-top:1px solid var(--line); padding-top:.75rem; font-size:.9rem; color:var(--ink); }
+.home26-avis-med{ display:block; margin-top:.2rem; font-size:.84rem; font-weight:600; color:var(--primary-dark); }
 
 /* ----- Bandeau pro ----- */
 .home26-pro{
@@ -97,37 +163,83 @@
 .home26-pro-liens{ display:flex; flex-direction:column; gap:.55rem; }
 .home26-pro-liens a{
   display:flex; align-items:center; gap:.8rem;
-  background:rgba(255,255,255,.12); border-radius:12px; padding:.85rem 1rem;
+  background:rgba(255,255,255,.12); border-radius:var(--radius-sm); padding:.85rem 1rem;
   color:#fff; transition:background .15s ease;
 }
 .home26-pro-liens a:hover{ background:rgba(255,255,255,.2); color:#fff; }
 .home26-pro-liens b{ flex:1; font-size:1rem; }
 
 /* ----- Responsive ----- */
-@media (max-width:1100px){
-  .home26-sbar{ margin-right:0; }
-}
 @media (max-width:991px){
   .home26-hero{ grid-template-columns:1fr; padding:2.4rem 1.6rem 0; }
   .home26-hero-txt{ padding-bottom:0; }
-  .home26-hero-visuel{ min-height:380px; }
+  .home26-hero-visuel{ height:340px; margin-bottom:1.6rem; }
   .home26-hero-photo{ left:0; }
   .home26-flot-2{ display:none; }
   .home26-garanties{ grid-template-columns:repeat(2, minmax(0,1fr)); }
   .home26-garantie:nth-child(2){ border-right:0; }
   .home26-garantie:nth-child(-n+2){ border-bottom:1px solid var(--line); }
-  .home26-parcours, .home26-app, .home26-pro{ grid-template-columns:1fr; }
-  .home26-app{ padding:2.2rem 1.6rem; }
+  .home26-parcours, .home26-pro{ grid-template-columns:1fr; }
+  .home26-dl{ grid-template-columns:1fr; }
+  .home26-dl-txt{ padding:2.6rem 1.6rem 0; }
+  .home26-dl-disque{ left:50%; top:auto; bottom:-760px; transform:translateX(-50%); }
+  .home26-dl-tel{ width:240px; height:300px; margin-top:2.4rem; }
   .home26-pro{ padding:2.4rem 1.6rem; }
   .home26-sec{ padding-top:4rem !important; }
 }
 @media (max-width:560px){
   .home26-hero{ padding:1.8rem 1.1rem 0; border-radius:var(--radius-lg); }
-  .home26-hero-visuel{ min-height:300px; }
+  .home26-hero-visuel{ height:240px; }
   .home26-flot-1{ left:8px; top:24px; width:240px; }
   .home26-flot-3{ display:none; }
   .home26-garanties{ grid-template-columns:1fr; }
   .home26-garantie{ border-right:0; border-bottom:1px solid var(--line); }
   .home26-garantie:last-child{ border-bottom:0; }
   .home26-parcours-photo{ height:320px; }
+}
+
+/* ----- Cartes services : survol et clic, transitions douces ----- */
+.home26-service{ transition:background-color .25s ease, border-color .25s ease, box-shadow .25s ease; }
+.home26-service .aps-ic{ transition:background-color .25s ease, color .25s ease; }
+.home26-service .aps-lnk i{ transition:transform .25s ease; }
+/* Survol : bordure verte, pastille pleine, flèche qui avance. */
+.home26-service:not(.is-green):hover{ border-color:var(--primary); box-shadow:0 0 0 1px var(--primary) inset; }
+.home26-service:not(.is-green):hover .aps-ic{ background:var(--primary); color:#fff; }
+.home26-service:hover .aps-lnk i{ transform:translateX(4px); }
+/* Carte verte : un ton plus foncé au survol. */
+.home26-service.is-green:hover{ background:var(--primary-hover); border-color:var(--primary-hover); }
+.home26-service.is-green:hover .aps-ic{ background:rgba(255,255,255,.28); }
+/* Clic : fond vert très clair (vert foncé pour la carte verte). */
+.home26-service:not(.is-green):active{ background:var(--primary-tint); }
+.home26-service.is-green:active{ background:var(--primary-dark); border-color:var(--primary-dark); }
+.home26-service:focus-visible{ outline:2px solid var(--primary); outline-offset:2px; }
+@media (prefers-reduced-motion:reduce){
+  .home26-service, .home26-service .aps-ic, .home26-service .aps-lnk i{ transition:none; }
+}
+
+/* ----- Avis : survol et clic ----- */
+a.home26-avis{ color:inherit; text-decoration:none; transition:border-color .25s ease, box-shadow .25s ease, background-color .25s ease, transform .25s ease; }
+a.home26-avis .home26-avis-med{ transition:color .25s ease; }
+a.home26-avis:hover{
+  border-color:var(--primary); color:inherit;
+  transform:scale(1.03);
+  box-shadow:0 0 0 1px var(--primary) inset, 0 6px 18px -8px rgba(15,28,23,.25);
+}
+a.home26-avis:hover .home26-avis-med{ color:var(--primary); text-decoration:underline; }
+a.home26-avis:active{ background:var(--primary-tint); transform:scale(1.01); }
+a.home26-avis:focus-visible{ outline:2px solid var(--primary); outline-offset:2px; }
+
+/* ----- Bandeau pro : le lien survolé grossit, passe en blanc, texte vert ----- */
+.home26-pro-liens a{ transition:background-color .25s ease, color .25s ease, transform .25s ease, box-shadow .25s ease; }
+.home26-pro-liens a i{ transition:color .25s ease; }
+.home26-pro-liens a:hover{
+  background:#fff; color:var(--primary);
+  transform:scale(1.03); box-shadow:0 6px 18px -8px rgba(15,28,23,.35);
+}
+.home26-pro-liens a:hover i, .home26-pro-liens a:hover b{ color:var(--primary); }
+.home26-pro-liens a:active{ transform:scale(1.01); background:var(--primary-tint); }
+.home26-pro-liens a:focus-visible{ outline:2px solid #fff; outline-offset:2px; }
+@media (prefers-reduced-motion:reduce){
+  a.home26-avis, .home26-pro-liens a{ transition:none; }
+  .home26-pro-liens a:hover, a.home26-avis:hover{ transform:none; }
 }

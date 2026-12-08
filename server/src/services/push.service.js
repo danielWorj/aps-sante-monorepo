@@ -45,6 +45,16 @@ export function cibleNotification(type) {
   return "notifications";
 }
 
+/**
+ * Texte du push : le message, plus le lieu du RDV quand il est dans
+ * `donnees.lieu_rdv` (la cloche l'affiche en étiquette, le message ne le
+ * répète plus ; le push n'a pas d'étiquettes).
+ */
+export function corpsPush(notification) {
+  const lieu = notification.donnees && typeof notification.donnees === "object" ? notification.donnees.lieu_rdv : null;
+  return typeof lieu === "string" && lieu.trim() ? `${notification.message} Lieu : ${lieu.trim()}.` : notification.message;
+}
+
 /** Données (chaînes uniquement, contrainte FCM) jointes au message. */
 export function donneesPush(notification) {
   const d = notification.donnees && typeof notification.donnees === "object" ? notification.donnees : {};
@@ -156,7 +166,7 @@ export async function pousserNotifications(cles) {
     });
     const message = {
       titre: n.titre,
-      corps: n.message,
+      corps: corpsPush(n),
       donnees: donneesPush(n),
       // Visio lancée par le médecin : sonnerie d'appel entrant sur le téléphone.
       appel: n.type === "rdv_visio_demarree",

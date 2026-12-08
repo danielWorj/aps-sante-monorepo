@@ -2,7 +2,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import ApsSelect from '../components/ui/ApsSelect';
-import med1 from '../assets/img/med1.jpg';
 import SliderPublicite from '../components/publicite/SliderPublicite';
 import { PAGES_PUBLICITE } from '../services/publiciteService';
 import {
@@ -19,6 +18,7 @@ import GoogleMapListe from '../components/maps/GoogleMapListe';
 import BanniereExpress from '../components/medecin/BanniereExpress';
 import BadgeOrdre from '../components/medecin/BadgeOrdre';
 import { aUnTarif, libelleTarif } from '../utils/tarif';
+import { prochainCreneauLisible } from '../utils/creneaux';
 import './../assets/styles/medecin.css';
 import './../assets/styles/annuaire-2026.css';
 
@@ -27,7 +27,8 @@ const RESULTATS_PAR_PAGE = 6;
 
 // Photo par défaut si le médecin n'a pas encore de photo_url (nullable
 // en base — voir schema.prisma).
-const PHOTO_PAR_DEFAUT = med1;
+// Sans photo : icône de profil (jamais une photo de stock, qui montrerait le
+// visage d'une autre personne) — même repli que la fiche (FicheHero).
 
 // Rayons proposés pour le filtre « Autour de moi » (voir
 // server/src/lib/geo.js : rayon par défaut 10 km si non précisé).
@@ -121,7 +122,9 @@ export default function Medecin() {
         statut_verification: STATUT_PUBLIC,
       };
     }
-    return filtres;
+    // Sans « Autour de moi » : disponibles le plus tôt d'abord, avec leur
+    // prochain créneau (application simplifiée).
+    return { ...filtres, prochain_creneau: 'true' };
   }, [filtres, autourDeMoi, positionActuelle, rayonKm]);
 
   useEffect(() => {
@@ -134,24 +137,39 @@ export default function Medecin() {
      Chargement des référentiels (spécialités, pays) au montage
   --------------------------------------------------------------- */
   useEffect(() => {
-    listerSpecialites().then(setSpecialites).catch(() => setSpecialites([]));
     listerPays()
       .then((donnees) => setPays(donnees.pays || []))
       .catch(() => setPays([]));
   }, []);
 
   /* ---------------------------------------------------------------
-     Villes du filtre — dépendantes du pays d'exercice sélectionné
+     Spécialités avec leur nombre de médecins dans le pays choisi,
+     la plus fournie d'abord (tri fait par le serveur).
+  --------------------------------------------------------------- */
+  useEffect(() => {
+    let annule = false;
+    listerSpecialites(undefined, { avecNombreMedecins: true, paysId: filtres.pays_exercice_id || undefined })
+      .then((l) => { if (!annule) setSpecialites(l || []); })
+      .catch(() => { if (!annule) setSpecialites([]); });
+    return () => { annule = true; };
+  }, [filtres.pays_exercice_id]);
+
+  /* ---------------------------------------------------------------
+     Villes du filtre — dépendantes du pays d'exercice sélectionné,
+     avec leur nombre de médecins (de la spécialité choisie, s'il y en
+     a une), la plus fournie d'abord.
   --------------------------------------------------------------- */
   useEffect(() => {
     if (!filtres.pays_exercice_id) {
       setVillesFiltre([]);
-      return;
+      return undefined;
     }
-    listerVilles(filtres.pays_exercice_id)
-      .then((donnees) => setVillesFiltre(donnees.villes || []))
-      .catch(() => setVillesFiltre([]));
-  }, [filtres.pays_exercice_id]);
+    let annule = false;
+    listerVilles(filtres.pays_exercice_id, { avecNombreMedecins: true, specialiteId: filtres.specialite_id || undefined })
+      .then((donnees) => { if (!annule) setVillesFiltre(donnees.villes || []); })
+      .catch(() => { if (!annule) setVillesFiltre([]); });
+    return () => { annule = true; };
+  }, [filtres.pays_exercice_id, filtres.specialite_id]);
 
   /* ---------------------------------------------------------------
      Chargement des médecins — relancé à chaque changement de filtre
@@ -273,7 +291,7 @@ export default function Medecin() {
                 >
                   <option value="">Toutes les spécialités</option>
                   {specialites.map((s) => (
-                    <option key={s.specialite_id} value={s.specialite_id}>{s.nom}</option>
+                    <option key={s.specialite_id} value={s.specialite_id} data-nb={s.nombre_medecins}>{s.nom}</option>
                   ))}
                 </ApsSelect>
               </div>
@@ -334,7 +352,7 @@ export default function Medecin() {
                 >
                   <option value="">Toutes les villes</option>
                   {villesFiltre.map((v) => (
-                    <option key={v.ville_id} value={v.ville_id}>{v.nom}</option>
+                    <option key={v.ville_id} value={v.ville_id} data-nb={v.nombre_medecins}>{v.nom}</option>
                   ))}
                 </ApsSelect>
               </div>
@@ -476,7 +494,9 @@ export default function Medecin() {
                     const rdvOuvert = m.droits?.prise_rdv_en_ligne !== false;
                     return (
                       <article className="aps-dc is-tall" key={m.medecin_id}>
-                        <img src={m.photo_url || PHOTO_PAR_DEFAUT} alt="" loading="lazy" />
+                        {m.photo_url
+                          ? <img src={m.photo_url} alt="" loading="lazy" />
+                          : <div className="aps-dc-ph is-profil" aria-hidden="true"><i className="fa-solid fa-user" /></div>}
                         <Link to={`/profil/${m.medecin_id}`} className="aps-dc-lien" aria-label={`Voir le profil de ${nomComplet}`} />
                         <div className="aps-dc-top">
                           {m.teleconsultation_activee ? (
@@ -513,6 +533,12 @@ export default function Medecin() {
                             )}
                           </div>
                           <div className="aps-dc-sp">{lieu}</div>
+                          {rdvOuvert && m.prochain_creneau && (
+                            <div className="aps-dc-sp" style={{ fontWeight: 700, color: 'var(--primary-dark, #0F6B4C)' }}>
+                              <i className="fa-solid fa-circle" style={{ fontSize: '.5rem', verticalAlign: 'middle' }} />{' '}
+                              Disponible {prochainCreneauLisible(m.prochain_creneau)}
+                            </div>
+                          )}
                           <BadgeOrdre medecin={m} className="aps-dc-ordre" />
                           <div className="aps-dc-ft">
                             {m.nombre_avis > 0 ? (
@@ -528,6 +554,7 @@ export default function Medecin() {
                               <span className="aps-dc-tarif">{libelleTarif(m.tarif_indicatif)}</span>
                             )}
                             <Link
+                              // Le jour et l'heure se choisissent sur la page de RDV (calendrier).
                               to={rdvOuvert ? `/rendez-vous/${m.medecin_id}` : `/profil/${m.medecin_id}`}
                               className="aps-dc-go"
                               title={rdvOuvert ? 'Prendre rendez-vous' : 'Voir le profil'}

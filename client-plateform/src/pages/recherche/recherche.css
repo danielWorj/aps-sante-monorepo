@@ -64,11 +64,15 @@
 .rg-tile:hover{border-color:var(--rg-g3)}
 .rg-tile.is-sel{border-color:var(--rg-g6);background:var(--rg-g0)}
 .rg-tile .rg-ic{width:42px;height:42px;font-size:18px}
-.rg-nb{font-size:11.5px;font-weight:500;color:var(--rg-ink2)}
 .rg-tous{display:flex;align-items:center;gap:6px;width:100%;margin:0 0 10px;padding:12px 14px;border-radius:12px;border:1px solid var(--rg-ln);background:var(--rg-sf);font-size:14px;font-weight:700;text-align:left}
 .rg-tous:hover{border-color:var(--rg-g3)}
 .rg-tous.is-sel{border-color:var(--rg-g6);background:var(--rg-g0)}
 .rg-tous .fa-chevron-right{margin-left:auto;font-size:12px;color:var(--rg-ink2)}
+.rg-tous .aps-nb-med{margin-left:4px}
+/* Pastille « nombre de médecins » sur les cartes ville. */
+.rg-choice .rg-nb-med{margin-left:auto}
+.rg-choice .rg-chev.is-apres-nb{margin-left:0}
+.rg-choice.is-sm:has(.aps-nb-med.is-zero) b{color:var(--rg-ink2)}
 .rg-link{background:none;border:0;color:var(--rg-ink2);font-size:13.5px;font-weight:600;padding:12px;width:100%;text-align:center}
 .rg-note-err{font-size:13px;color:#B42318;background:#FEF3F2;border:1px solid #FECDCA;border-radius:12px;padding:10px 12px;margin:10px 0}
 .rg-muted{font-size:13px;color:var(--rg-ink3);text-align:center;padding:18px 0}

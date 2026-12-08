@@ -77,7 +77,8 @@ test("acceptation : lieu + date enregistrés, patient notifié avec date et lieu
   assert.equal(n.utilisateur_id, "user-patient");
   assert.equal(n.type, "rdv_accepte");
   assert.equal(n.titre, "Rendez-vous accepté");
-  assert.match(n.message, /Cabinet Bonapriso, Douala/);
+  // Message court : le lieu est dans donnees.lieu_rdv (étiquette de la cloche, ajouté au push).
+  assert.equal(n.message, "Le médecin a accepté votre rendez-vous.");
   assert.deepEqual(n.donnees, {
     date_creneau: "2026-10-20T09:00:00.000Z",
     lieu_rdv: "Cabinet Bonapriso, Douala",

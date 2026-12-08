@@ -12,7 +12,7 @@
 }
 .aps-footer-grid{
   display:grid;
-  grid-template-columns:1.5fr repeat(4, 1fr) 1.25fr;
+  grid-template-columns:1.6fr repeat(4, 1fr);
   gap:2.2rem;
 }
 .aps-footer-pitch{ font-size:.96rem; line-height:1.6; color:var(--ink-soft); max-width:290px; margin:.9rem 0 0; }
@@ -29,7 +29,7 @@
 
 .social-row{ display:flex; gap:.5rem; margin-top:1.1rem; }
 .social-row a{
-  width:36px; height:36px; border-radius:10px;
+  width:36px; height:36px; border-radius:var(--radius-sm);
   border:1px solid var(--line);
   color:var(--ink-soft);
   display:flex; align-items:center; justify-content:center;
@@ -50,12 +50,12 @@
 .footer-lang{ display:flex; align-items:center; gap:.5rem; color:var(--ink-faint); }
 .footer-lang select{
   background:var(--surface); color:var(--ink-soft);
-  border:1px solid var(--line); border-radius:8px;
+  border:1px solid var(--line); border-radius:var(--radius-sm);
   padding:.3rem .5rem; font-size:.84rem; font-weight:600;
 }
 
 @media (max-width:1199px){
-  .aps-footer-grid{ grid-template-columns:repeat(3, 1fr); }
+  .aps-footer-grid{ grid-template-columns:repeat(4, 1fr); }
   .aps-footer-marque{ grid-column:1 / -1; }
 }
 @media (max-width:991px){
@@ -71,3 +71,6 @@
 .aps-footer-logo img{ width:300px; max-width:100%; height:auto; display:block; }
 .aps-footer ul{ list-style:none; padding-left:0; }
 .aps-footer .footer-links li{ margin:0; }
+
+/* Colonne application (logo, accroche, aperçu, badges) */
+.aps-footer-app-titre{ font-size:1.15rem; font-weight:600; line-height:1.4; color:var(--primary-dark); margin:1.2rem 0 1rem; max-width:300px; }

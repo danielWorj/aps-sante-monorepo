@@ -48,7 +48,7 @@ mock.module("../lib/fcmService.js", {
 });
 
 const { palierDu, texteRappel } = await import("../services/rappelRdv.service.js");
-const { cibleNotification, donneesPush, pousserNotifications } = await import("../services/push.service.js");
+const { cibleNotification, corpsPush, donneesPush, pousserNotifications } = await import("../services/push.service.js");
 
 const RDV = new Date("2026-10-24T13:30:00Z");
 const ANCIEN = new Date("2026-10-01T00:00:00Z");
@@ -70,14 +70,24 @@ test("palier déjà dépassé à la prise du RDV : pas de rappel, sauf « c'est 
 });
 
 test("textes : interlocuteur selon le rôle, visio rappelée", () => {
-  const commun = { typeRdv: "teleconsultation", jour: "samedi 24 octobre", heure: "14:30", lieu: null };
+  const commun = { typeRdv: "teleconsultation", heure: "14:30" };
   const patient = texteRappel("j1", "patient", { ...commun, interlocuteur: "Dr Awa Ndiaye" });
   assert.match(patient.message, /avec Dr Awa Ndiaye/);
-  assert.match(patient.message, /samedi 24 octobre à 14:30/);
+  // Jour relatif, sans date complète ni lieu (étiquettes de la cloche).
+  assert.equal(patient.message, "Votre téléconsultation avec Dr Awa Ndiaye est prévue demain à 14:30.");
+  assert.match(texteRappel("j3", "patient", { ...commun, interlocuteur: "X" }).message, /dans 3 jours à 14:30/);
+  assert.match(texteRappel("h3", "patient", { typeRdv: "physique", heure: "09:00", interlocuteur: "X" }).message, /aujourd'hui à 09:00\.$/);
   const medecin = texteRappel("h0", "medecin", { ...commun, interlocuteur: "Paul Mbida" });
   assert.equal(medecin.titre, "C'est l'heure de votre rendez-vous");
   assert.match(medecin.message, /votre patient Paul Mbida/);
   assert.match(medecin.message, /rejoindre la visio/);
+});
+
+test("texte du push : lieu du RDV ajouté au message quand il est connu", () => {
+  assert.equal(corpsPush({ message: "Le médecin a accepté votre rendez-vous.", donnees: { lieu_rdv: " Cabinet A, Douala " } }),
+    "Le médecin a accepté votre rendez-vous. Lieu : Cabinet A, Douala.");
+  assert.equal(corpsPush({ message: "M", donnees: { palier: "j1" } }), "M");
+  assert.equal(corpsPush({ message: "M", donnees: null }), "M");
 });
 
 test("données push : cible d'écran et valeurs chaînes", () => {

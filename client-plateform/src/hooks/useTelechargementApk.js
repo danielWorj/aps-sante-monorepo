@@ -113,12 +113,17 @@ export function useTelechargementApk() {
     setInfoIos(false);
   }
 
+  /** Badge App Store : informe sur la version iPhone depuis n'importe quel appareil. */
+  function afficherInfoIos() {
+    setInfoIos(true);
+  }
+
   /** Télécharge la version des anciens téléphones 32 bits. */
   const lancer32 = () => lancer('32');
 
   return {
     disponible32: Boolean(version32), lancer32,
     disponible: Boolean(url), enCours, progression, tailleInconnue, libelleProgression, erreur, lancer,
-    fichierPret, installer, fermer, ios, infoIos,
+    fichierPret, installer, fermer, ios, infoIos, afficherInfoIos,
   };
 }
