@@ -247,12 +247,17 @@ class Ville {
   final String? codePostal;
   final Pays? pays;
 
+  /// Médecins activés exerçant dans la ville
+  /// (GET /referentiels/villes?avec_nombre_medecins=1) ; null sinon.
+  final int? nombreMedecins;
+
   const Ville({
     required this.villeId,
     required this.paysId,
     required this.nom,
     this.codePostal,
     this.pays,
+    this.nombreMedecins,
   });
 
   factory Ville.fromJson(Map<String, dynamic> json) {
@@ -264,6 +269,7 @@ class Ville {
       pays: json['pays'] is Map<String, dynamic>
           ? Pays.fromJson(json['pays'] as Map<String, dynamic>)
           : null,
+      nombreMedecins: _lire<num>(json, 'nombre_medecins')?.toInt(),
     );
   }
 

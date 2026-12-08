@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import ApsSelect from '../components/ui/ApsSelect';
 import heroImg from '../assets/img/med7.jpg';
@@ -9,6 +9,7 @@ import BadgesStores from '../components/apk/BadgesStores';
 import { listerMedecins, listerSpecialites } from '../services/medecinService';
 import { listerServicesAssurance } from '../services/assuranceService';
 import { listerAvisRecents } from '../services/reputationMedecinService';
+import { listerVilles } from '../services/geoService';
 import { Etoiles } from '../components/avis/Etoiles';
 import '../assets/styles/home-2026.css';
 import { usePays } from '../context/PaysContext';
@@ -182,18 +183,45 @@ export default function Home() {
   const [recherche, setRecherche] = useState('');
   const [medecins, setMedecins] = useState([]);
   // Pays de l'utilisateur (détecté ou choisi) et ses villes.
-  const { paysId, villes } = usePays();
+  const { paysId, villes: villesPays } = usePays();
   const [villeId, setVilleId] = useState('');
 
   useEffect(() => { setVilleId(''); }, [paysId]);
 
+  // Spécialités avec leur nombre de médecins dans le pays, la plus fournie
+  // d'abord (tri fait par le serveur).
   useEffect(() => {
     let annule = false;
-    listerSpecialites()
+    listerSpecialites(undefined, { avecNombreMedecins: true, paysId })
       .then((s) => { if (!annule) setSpecialites(s || []); })
       .catch(() => {});
     return () => { annule = true; };
-  }, []);
+  }, [paysId]);
+
+  // Villes du pays avec leur nombre de médecins (de la spécialité choisie,
+  // s'il y en a une), la plus fournie d'abord. Repli : villes sans compteur.
+  // Réponse rangée avec sa clé (pays + spécialité) : une réponse d'une
+  // autre combinaison n'est jamais affichée.
+  const cleVilles = paysId ? `${paysId}|${specialiteId}` : null;
+  const [reponseVilles, setReponseVilles] = useState({ cle: null, villes: null });
+  useEffect(() => {
+    if (!cleVilles) return undefined;
+    let annule = false;
+    listerVilles(paysId, { avecNombreMedecins: true, specialiteId: specialiteId || undefined })
+      .then((d) => { if (!annule) setReponseVilles({ cle: cleVilles, villes: d.villes || [] }); })
+      .catch(() => { if (!annule) setReponseVilles({ cle: cleVilles, villes: null }); });
+    return () => { annule = true; };
+  }, [cleVilles, paysId, specialiteId]);
+  const villesComptees = reponseVilles.cle === cleVilles ? reponseVilles.villes : null;
+  const villes = villesComptees ?? villesPays;
+  const totalVilles = useMemo(
+    () => (villesComptees || []).reduce((n, v) => n + (Number(v.nombre_medecins) || 0), 0),
+    [villesComptees],
+  );
+  const totalSpecialites = useMemo(
+    () => specialites.reduce((n, s) => n + (Number(s.nombre_medecins) || 0), 0),
+    [specialites],
+  );
 
   // Aperçu de l'annuaire : médecins du pays de l'utilisateur (tous les pays
   // s'il n'y en a encore aucun), mieux notés d'abord (note, puis nombre
@@ -275,9 +303,9 @@ export default function Home() {
                   <div>
                     <label htmlFor="h-specialite">Spécialité</label>
                     <ApsSelect variante="nu" id="h-specialite" value={specialiteId} onChange={(e) => setSpecialiteId(e.target.value)}>
-                      <option value="">Toutes les spécialités</option>
+                      <option value="" data-nb={totalSpecialites}>Toutes les spécialités</option>
                       {specialites.map((s) => (
-                        <option key={s.specialite_id} value={s.specialite_id}>{s.nom}</option>
+                        <option key={s.specialite_id} value={s.specialite_id} data-nb={s.nombre_medecins}>{s.nom}</option>
                       ))}
                     </ApsSelect>
                   </div>
@@ -288,9 +316,9 @@ export default function Home() {
                     <div>
                       <label htmlFor="h-ville">Ville</label>
                       <ApsSelect variante="nu" id="h-ville" value={villeId} onChange={(e) => setVilleId(e.target.value)}>
-                        <option value="">Toutes les villes</option>
+                        <option value="" data-nb={villesComptees ? totalVilles : undefined}>Toutes les villes</option>
                         {villes.map((v) => (
-                          <option key={v.ville_id} value={v.ville_id}>{v.nom}</option>
+                          <option key={v.ville_id} value={v.ville_id} data-nb={v.nombre_medecins}>{v.nom}</option>
                         ))}
                       </ApsSelect>
                     </div>

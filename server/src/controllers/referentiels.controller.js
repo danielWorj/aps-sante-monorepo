@@ -10,6 +10,7 @@
 import { getNearestCity } from "offline-geocode-city";
 import prisma from "../lib/prisma.js";
 import { estFuseauValide, FUSEAU_PAR_DEFAUT } from "../lib/fuseauHoraire.js";
+import { filtreMedecinsActives } from "../lib/activationMedecin.js";
 import {
   etatSource,
   changerSource,
@@ -21,6 +22,8 @@ import {
 
 const MESSAGE_FUSEAU_INVALIDE =
   "fuseau_horaire invalide : identifiant IANA attendu (ex. Africa/Douala, Africa/Abidjan, Europe/Paris).";
+
+const UUID_RE = /^[0-9a-f-]{36}$/i;
 
 const STATUTS_ACTIVATION_PAYS = ["pilote", "actif", "inactif"];
 
@@ -449,11 +452,18 @@ export async function supprimerPays(req, res, next) {
 
 /**
  * GET /api/referentiels/villes
- * Filtre optionnel : ?pays_id=...
+ * Filtres optionnels :
+ *   ?pays_id=...                restreint aux villes du pays ;
+ *   ?avec_nombre_medecins=1     ajoute `nombre_medecins` à chaque ville
+ *                               (médecins ACTIVÉS exerçant dans la ville,
+ *                               0 compris) et trie par nombre décroissant
+ *                               puis par nom ;
+ *   ?specialite_id=...          avec le précédent : ne compte que les
+ *                               médecins de cette spécialité.
  */
 export async function listerVilles(req, res, next) {
   try {
-    const { pays_id } = req.query;
+    const { pays_id, avec_nombre_medecins, specialite_id } = req.query;
 
     if (pays_id) {
       const pays = await prisma.pays.findUnique({ where: { pays_id } });
@@ -467,6 +477,28 @@ export async function listerVilles(req, res, next) {
       include: { pays: true },
       orderBy: { nom: "asc" },
     });
+
+    if (["1", "true", "oui"].includes(String(avec_nombre_medecins ?? "").toLowerCase())) {
+      const whereMedecins = { AND: [filtreMedecinsActives()] };
+      // Identifiant mal formé : ignoré (un UUID invalide ferait échouer Prisma).
+      if (typeof specialite_id === "string" && UUID_RE.test(specialite_id.trim())) {
+        whereMedecins.specialite_id = specialite_id.trim();
+      }
+      if (pays_id) whereMedecins.ville_exercice = { pays_id };
+      const comptes = await prisma.medecin.groupBy({
+        by: ["ville_exercice_id"],
+        where: whereMedecins,
+        _count: { _all: true },
+      });
+      const parVille = new Map(comptes.map((c) => [c.ville_exercice_id, c._count._all]));
+      // Tri JS stable : à nombre égal, l'ordre alphabétique de la requête reste.
+      return res.status(200).json({
+        villes: villes
+          .map((v) => ({ ...v, nombre_medecins: parVille.get(v.ville_id) ?? 0 }))
+          .sort((a, b) => b.nombre_medecins - a.nombre_medecins),
+      });
+    }
+
     return res.status(200).json({ villes });
   } catch (err) {
     next(err);

@@ -100,10 +100,17 @@ class ReferentielRepository {
   /// [paysId] filtre optionnel, en miroir du query param `?pays_id=`
   /// côté backend (ex: peupler un select "ville" dépendant du pays
   /// choisi dans un formulaire).
-  Future<List<Ville>> listerVilles({String? paysId}) async {
+  /// [avecNombreMedecins] : ajoute `nombre_medecins` (médecins activés,
+  /// 0 compris) et trie par nombre décroissant puis par nom ;
+  /// [specialiteId] : ne compte que les médecins de cette spécialité.
+  Future<List<Ville>> listerVilles({String? paysId, bool avecNombreMedecins = false, String? specialiteId}) async {
     final data = await _client.get(
       ApiEndpoints.villes,
-      query: {if (paysId != null) 'pays_id': paysId},
+      query: {
+        if (paysId != null) 'pays_id': paysId,
+        if (avecNombreMedecins) 'avec_nombre_medecins': '1',
+        if (avecNombreMedecins && specialiteId != null) 'specialite_id': specialiteId,
+      },
     );
     final liste = (data as Map<String, dynamic>)['villes'] as List;
     return liste.whereType<Map<String, dynamic>>().map(Ville.fromJson).toList();

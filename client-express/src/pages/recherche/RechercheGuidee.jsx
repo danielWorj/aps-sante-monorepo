@@ -26,6 +26,8 @@ import './recherche.css';
 import { ILLUSTRATIONS } from './illustrations';
 import { useAuth } from '../../context/AuthContext';
 import { usePays } from '../../context/PaysContext';
+import { listerVilles } from '../../services/geoService';
+import PastilleMedecins from '../../components/ui/PastilleMedecins';
 import { useGeolocation } from '../../hooks/useGeolocation';
 import { creerRendezVous, listerMedecins, listerSpecialites, MOTIF_RENDEZ_VOUS_LONGUEUR_MAX } from '../../services/medecinService';
 import { listerGardesPharmacie, listerPharmacies } from '../../services/pharmacieService';
@@ -157,12 +159,14 @@ const Illustration = ({ nom, petite }) => (
   <div className={`rg-ill ${petite ? 'is-sm' : ''}`} dangerouslySetInnerHTML={{ __html: ILLUSTRATIONS[nom] }} />
 );
 
-function Choix({ icone, teinte = 'vert', titre, sous, selectionne, onClick, petit, to }) {
+function Choix({ icone, teinte = 'vert', titre, sous, selectionne, onClick, petit, to, nombre }) {
+  const avecNombre = nombre !== undefined && nombre !== null;
   const contenu = (
     <>
       <span className={`rg-ic rg-t-${teinte} ${petit ? 'is-sm' : ''}`}><i className={`fa-solid ${icone}`} /></span>
       <span><b>{titre}</b>{sous && <small>{sous}</small>}</span>
-      <i className="fa-solid fa-chevron-right rg-chev" />
+      {avecNombre && <PastilleMedecins nombre={nombre} className="rg-nb-med" />}
+      <i className={`fa-solid fa-chevron-right rg-chev ${avecNombre ? 'is-apres-nb' : ''}`} />
     </>
   );
   const cls = `rg-choice ${selectionne ? 'is-sel' : ''} ${petit ? 'is-sm' : ''}`;
@@ -367,18 +371,14 @@ function QuestionSpecialite({ rep, repondre }) {
     [specialites],
   );
 
-  // Sans saisie : les 9 spécialités courantes d'abord ; avec saisie : toutes celles qui correspondent.
+  // Liste triée par le serveur : la spécialité qui a le plus de médecins
+  // d'abord. Sans saisie : les 9 premières ; avec saisie : toutes celles qui
+  // correspondent, dans le même ordre.
   const affichees = useMemo(() => {
     const liste = specialites || [];
     const f = filtre.trim().toLowerCase();
     if (f) return liste.filter((s) => s.nom?.toLowerCase().includes(f)).slice(0, 18);
-    const courantes = [];
-    for (const [re] of ICONES_SPECIALITE) {
-      const s = liste.find((x) => re.test(x.nom) && !courantes.includes(x));
-      if (s) courantes.push(s);
-    }
-    for (const s of liste) if (courantes.length < 9 && !courantes.includes(s)) courantes.push(s);
-    return courantes.slice(0, 9);
+    return liste.slice(0, 9);
   }, [specialites, filtre]);
 
   return (
@@ -389,7 +389,7 @@ function QuestionSpecialite({ rep, repondre }) {
       {/* Au-dessus de la grille : toutes les spécialités confondues. */}
       <button type="button" className={`rg-tous ${rep.spec && rep.spec.id === null ? 'is-sel' : ''}`} onClick={() => repondre({ spec: { id: null, nom: 'Toutes spécialités' } })}>
         <span>Toutes les spécialités</span>
-        {specialites !== null && <span className="rg-nb">({total})</span>}
+        {specialites !== null && <PastilleMedecins nombre={total} compact />}
         <i className="fa-solid fa-chevron-right" />
       </button>
       {specialites === null ? <p className="rg-muted">Chargement des spécialités…</p> : (
@@ -400,7 +400,7 @@ function QuestionSpecialite({ rep, repondre }) {
               <button type="button" key={s.specialite_id} className={`rg-tile ${rep.spec?.id === s.specialite_id ? 'is-sel' : ''}`}
                 onClick={() => repondre({ spec: { id: s.specialite_id, nom: s.nom } })}>
                 <span className={`rg-ic rg-t-${teinte}`}><i className={`fa-solid ${icone}`} /></span>{s.nom}
-                <span className="rg-nb">({Number(s.nombre_medecins) || 0})</span>
+                <PastilleMedecins nombre={s.nombre_medecins} compact />
               </button>
             );
           })}
@@ -412,7 +412,25 @@ function QuestionSpecialite({ rep, repondre }) {
 }
 
 function QuestionOu({ rep, repondre, parcours }) {
-  const { villes, pays } = usePays();
+  const { villes: villesPays, pays, paysId } = usePays();
+  // Parcours médecin : villes avec leur nombre de médecins (de la spécialité
+  // choisie, s'il y en a une), la plus fournie d'abord. Repli : villes du pays.
+  const compter = parcours === 'rdv' || parcours === 'medecins';
+  const specId = rep.spec?.id || undefined;
+  // Réponse rangée avec sa clé (pays + spécialité) : une réponse d'une
+  // autre combinaison n'est jamais affichée.
+  const cleVilles = compter && paysId ? `${paysId}|${specId ?? ''}` : null;
+  const [reponseVilles, setReponseVilles] = useState({ cle: null, villes: null });
+  useEffect(() => {
+    if (!cleVilles) return undefined;
+    let annule = false;
+    listerVilles(paysId, { avecNombreMedecins: true, specialiteId: specId })
+      .then((d) => { if (!annule) setReponseVilles({ cle: cleVilles, villes: d.villes || [] }); })
+      .catch(() => { if (!annule) setReponseVilles({ cle: cleVilles, villes: null }); });
+    return () => { annule = true; };
+  }, [cleVilles, paysId, specId]);
+  const villesComptees = reponseVilles.cle === cleVilles ? reponseVilles.villes : null;
+  const villes = villesComptees ?? villesPays;
   const { position, loading, error, demanderPosition } = useGeolocation();
   // « Autour de moi » demandé : dès que la position arrive, on répond.
   const demande = useRef(false);
@@ -450,6 +468,7 @@ function QuestionOu({ rep, repondre, parcours }) {
       <div className="rg-choices">
         {liste.map((v) => (
           <Choix key={v.ville_id} petit icone="fa-location-dot" teinte="gris" titre={v.nom} selectionne={rep.ou?.ville_id === v.ville_id}
+            nombre={villesComptees ? v.nombre_medecins : undefined}
             onClick={() => repondre({ ou: { mode: 'ville', ville_id: v.ville_id, libelle: v.nom } })} />
         ))}
         {!liste.length && <p className="rg-muted">{pays ? 'Aucune ville trouvée.' : 'Pays non détecté : utilisez « Autour de moi ».'}</p>}

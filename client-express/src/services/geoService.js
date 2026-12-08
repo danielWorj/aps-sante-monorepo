@@ -54,10 +54,23 @@ export function supprimerPays(paysId) {
 
 // ─── Villes ───────────────────────────────────────────────────
 
-/** @returns {Promise<{ villes: { ville_id: string, nom: string, pays_id: string }[] }>} */
-export function listerVilles(paysId) {
-  const qs = paysId ? `?pays_id=${paysId}` : "";
-  return apiFetch(`/referentiels/villes${qs}`);
+/**
+ * @param {string} [paysId]
+ * @param {{ avecNombreMedecins?: boolean, specialiteId?: string }} [options] -
+ *   avecNombreMedecins : ajoute `nombre_medecins` (médecins activés, 0 compris)
+ *   et trie par nombre décroissant puis par nom ; specialiteId : ne compte
+ *   que les médecins de cette spécialité.
+ * @returns {Promise<{ villes: { ville_id: string, nom: string, pays_id: string, nombre_medecins?: number }[] }>}
+ */
+export function listerVilles(paysId, { avecNombreMedecins = false, specialiteId } = {}) {
+  const params = new URLSearchParams();
+  if (paysId) params.set("pays_id", paysId);
+  if (avecNombreMedecins) {
+    params.set("avec_nombre_medecins", "1");
+    if (specialiteId) params.set("specialite_id", specialiteId);
+  }
+  const qs = params.toString();
+  return apiFetch(`/referentiels/villes${qs ? `?${qs}` : ""}`);
 }
 
 /** @returns {Promise<{ ville: { ville_id: string, nom: string, pays_id: string } }>} */

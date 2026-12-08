@@ -320,11 +320,14 @@ class _Pastille extends StatelessWidget {
 
 /// Carte de choix pleine largeur (icône, titre, sous-titre, chevron).
 class _CarteChoix extends StatelessWidget {
-  const _CarteChoix({required this.icone, this.teinte = _Teinte.vert, required this.titre, this.sous, this.selectionne = false, required this.onTap, this.petit = false, this.chargement = false});
+  const _CarteChoix({required this.icone, this.teinte = _Teinte.vert, required this.titre, this.sous, this.selectionne = false, required this.onTap, this.petit = false, this.chargement = false, this.nombre});
   final IconData icone;
   final _Teinte teinte;
   final String titre;
   final String? sous;
+
+  /// Nombre de médecins affiché en pastille à droite (cartes ville).
+  final int? nombre;
   final bool selectionne, petit, chargement;
   final VoidCallback? onTap;
 
@@ -351,13 +354,14 @@ class _CarteChoix extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(titre, style: const TextStyle(fontFamily: AppTextStyles.fontDisplay, fontSize: 14.5, fontWeight: FontWeight.w800, color: AppColors.ink)),
+                  Text(titre, style: TextStyle(fontFamily: AppTextStyles.fontDisplay, fontSize: 14.5, fontWeight: FontWeight.w800, color: nombre == 0 ? AppColors.ink2 : AppColors.ink)),
                   if (sous != null) ...[
                     const SizedBox(height: 2),
                     Text(sous!, style: const TextStyle(fontFamily: AppTextStyles.fontBody, fontSize: 12.5, color: AppColors.ink2)),
                   ],
                 ]),
               ),
+              if (nombre != null) ...[const SizedBox(width: 8), _NbMedecins(nombre!)],
               const Icon(Icons.chevron_right_rounded, color: AppColors.ink3),
             ]),
           ),
@@ -369,13 +373,13 @@ class _CarteChoix extends StatelessWidget {
 
 /// Tuile de grille (spécialité, examen).
 class _Tuile extends StatelessWidget {
-  const _Tuile({required this.icone, required this.teinte, required this.libelle, required this.selectionne, required this.onTap, this.sousLibelle});
+  const _Tuile({required this.icone, required this.teinte, required this.libelle, required this.selectionne, required this.onTap, this.nombre});
   final IconData icone;
   final _Teinte teinte;
   final String libelle;
 
-  /// Ligne discrète sous le libellé (ex. « (12) » médecins).
-  final String? sousLibelle;
+  /// Nombre de médecins en pastille sous le libellé (spécialités).
+  final int? nombre;
   final bool selectionne;
   final VoidCallback onTap;
 
@@ -398,13 +402,41 @@ class _Tuile extends StatelessWidget {
             const SizedBox(height: 7),
             Text(libelle, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis,
                 style: const TextStyle(fontFamily: AppTextStyles.fontDisplay, fontSize: 12, height: 1.2, fontWeight: FontWeight.w700, color: AppColors.ink)),
-            if (sousLibelle != null) ...[
-              const SizedBox(height: 2),
-              Text(sousLibelle!, style: const TextStyle(fontFamily: AppTextStyles.fontSans, fontSize: 11, fontWeight: FontWeight.w500, color: AppColors.inkSoft)),
+            if (nombre != null) ...[
+              const SizedBox(height: 5),
+              _NbMedecins(nombre!, compact: true),
             ],
           ]),
         ),
       ),
+    );
+  }
+}
+
+/// Pastille « nombre de médecins » (identique au site, .aps-nb-med) :
+/// verte, grise à 0.
+/// compact : chiffre seul (tuiles) ; sinon icône + « N médecin(s) ».
+class _NbMedecins extends StatelessWidget {
+  const _NbMedecins(this.nombre, {this.compact = false});
+  final int nombre;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final zero = nombre == 0;
+    final fort = zero ? AppColors.ink3 : AppColors.b8;
+    final doux = zero ? AppColors.ink3 : AppColors.b7;
+    return Container(
+      padding: compact ? const EdgeInsets.symmetric(horizontal: 8, vertical: 2) : const EdgeInsets.fromLTRB(8, 4, 10, 4),
+      decoration: BoxDecoration(color: zero ? AppColors.bg : AppColors.b1, borderRadius: BorderRadius.circular(999)),
+      child: compact
+          ? Text('$nombre', style: TextStyle(fontFamily: AppTextStyles.fontSans, fontSize: 11.5, fontWeight: FontWeight.w700, color: fort))
+          : Row(mainAxisSize: MainAxisSize.min, children: [
+              if (!zero) ...[Icon(Icons.medical_services_outlined, size: 12, color: fort), const SizedBox(width: 5)],
+              Text('$nombre ', style: TextStyle(fontFamily: AppTextStyles.fontSans, fontSize: 12.5, fontWeight: FontWeight.w700, color: fort)),
+              Text(nombre > 1 ? 'médecins' : 'médecin',
+                  style: TextStyle(fontFamily: AppTextStyles.fontSans, fontSize: 11.5, fontWeight: FontWeight.w500, color: doux)),
+            ]),
     );
   }
 }
@@ -970,7 +1002,8 @@ class _QuestionSpecialiteState extends ConsumerState<_QuestionSpecialite> {
   @override
   void initState() {
     super.initState();
-    // Nombre de médecins activés par spécialité (pays détecté), 0 compris.
+    // Nombre de médecins activés par spécialité (pays détecté), 0 compris,
+    // la plus fournie d'abord (tri du serveur).
     ref.read(medecinRepositoryProvider).listerSpecialites(avecNombreMedecins: true, paysId: _paysCourant(ref)).then((l) {
       if (mounted) setState(() => _specialites = l);
     }).catchError((_) {
@@ -982,21 +1015,9 @@ class _QuestionSpecialiteState extends ConsumerState<_QuestionSpecialite> {
     final liste = _specialites ?? const <Specialite>[];
     final f = _filtre.trim().toLowerCase();
     if (f.isNotEmpty) return liste.where((s) => s.nom.toLowerCase().contains(f)).take(18).toList();
-    // Sans saisie : les spécialités courantes d'abord, 9 au total.
-    final courantes = <Specialite>[];
-    for (final (re, _, _) in _iconesSpecialite) {
-      for (final s in liste) {
-        if (re.hasMatch(s.nom) && !courantes.contains(s)) {
-          courantes.add(s);
-          break;
-        }
-      }
-    }
-    for (final s in liste) {
-      if (courantes.length >= 9) break;
-      if (!courantes.contains(s)) courantes.add(s);
-    }
-    return courantes.take(9).toList();
+    // Sans saisie : les 9 premières de la liste, déjà triée par le serveur
+    // (la spécialité qui a le plus de médecins d'abord).
+    return liste.take(9).toList();
   }
 
   @override
@@ -1031,7 +1052,7 @@ class _QuestionSpecialiteState extends ConsumerState<_QuestionSpecialite> {
             for (final s in affichees)
               Builder(builder: (_) {
                 final (ic, t) = _iconeSpecialite(s.nom);
-                return _Tuile(icone: ic, teinte: t, libelle: s.nom, sousLibelle: '(${s.nombreMedecins ?? 0})', selectionne: widget.r.spec?.id == s.specialiteId, onTap: () => widget.onChoix(_Choix(s.specialiteId, s.nom)));
+                return _Tuile(icone: ic, teinte: t, libelle: s.nom, nombre: s.nombreMedecins ?? 0, selectionne: widget.r.spec?.id == s.specialiteId, onTap: () => widget.onChoix(_Choix(s.specialiteId, s.nom)));
               }),
           ],
         ),
@@ -1065,8 +1086,8 @@ class _ToutesSpecialites extends StatelessWidget {
             const Text('Toutes les spécialités',
                 style: TextStyle(fontFamily: AppTextStyles.fontDisplay, fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.ink)),
             if (total != null) ...[
-              const SizedBox(width: 6),
-              Text('($total)', style: const TextStyle(fontFamily: AppTextStyles.fontSans, fontSize: 12.5, fontWeight: FontWeight.w500, color: AppColors.inkSoft)),
+              const SizedBox(width: 8),
+              _NbMedecins(total!, compact: true),
             ],
             const Spacer(),
             const Icon(Icons.chevron_right_rounded, color: AppColors.inkSoft),
@@ -1110,7 +1131,16 @@ class _QuestionOuState extends ConsumerState<_QuestionOu> {
   @override
   Widget build(BuildContext context) {
     final paysId = _paysCourant(ref);
-    final villesAsync = paysId == null ? null : ref.watch(villesParPaysProvider(paysId));
+    // Parcours médecin : villes avec leur nombre de médecins (de la spécialité
+    // choisie, s'il y en a une), la plus fournie d'abord. Repli en cas
+    // d'erreur : la liste simple des villes du pays.
+    final compter = widget.parcours == ParcoursRecherche.rdv || widget.parcours == ParcoursRecherche.medecins;
+    final comptees = paysId == null || !compter
+        ? null
+        : ref.watch(villesAvecNombreMedecinsProvider((paysId: paysId, specialiteId: widget.r.spec?.id)));
+    final villesAsync = paysId == null
+        ? null
+        : (comptees != null && !comptees.hasError ? comptees : ref.watch(villesParPaysProvider(paysId)));
     final villes = villesAsync?.value ?? const <Ville>[];
     final f = _filtre.trim().toLowerCase();
     final liste = villes.where((v) => f.isEmpty || v.nom.toLowerCase().contains(f)).take(f.isEmpty ? 6 : 12).toList();
@@ -1154,6 +1184,7 @@ class _QuestionOuState extends ConsumerState<_QuestionOu> {
             icone: Icons.location_on_outlined,
             teinte: _Teinte.gris,
             titre: v.nom,
+            nombre: v.nombreMedecins,
             selectionne: widget.r.ou?.villeId == v.villeId,
             onTap: () => widget.onLieu(_Lieu.ville(v.villeId, v.nom)),
           ),

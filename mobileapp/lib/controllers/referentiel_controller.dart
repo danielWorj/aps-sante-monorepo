@@ -264,6 +264,18 @@ final villesParPaysProvider =
 FutureProvider.family<List<Ville>, String>((ref, paysId) {
   return ref.watch(referentielRepositoryProvider).listerVilles(paysId: paysId);
 });
+
+/// Villes d'un pays avec leur nombre de médecins activés (de la spécialité
+/// donnée, s'il y en a une), la plus fournie d'abord (tri du serveur).
+/// Recherche guidée, parcours médecin. autoDispose : nombres toujours frais.
+final villesAvecNombreMedecinsProvider = FutureProvider.autoDispose
+    .family<List<Ville>, ({String paysId, String? specialiteId})>((ref, cle) {
+  return ref.watch(referentielRepositoryProvider).listerVilles(
+        paysId: cle.paysId,
+        avecNombreMedecins: true,
+        specialiteId: cle.specialiteId,
+      );
+});
 /// Mode des villes appliqué par le serveur (`google` / `manuel`). Relu à
 /// chaque ouverture d'écran de saisie : la clé peut être régularisée entre-temps.
 final sourceVillesProvider = FutureProvider.autoDispose<String>((ref) {

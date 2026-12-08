@@ -27,7 +27,7 @@ export default function Footer() {
             <Link to="/home" className="aps-footer-logo" aria-label={`${NOM_MARQUE} — accueil`}>
               <img src={logoApsa} alt={`${NOM_MARQUE} — ${RAISON_SOCIALE}`} />
             </Link>
-            <p className="aps-footer-app-titre">Prolongez votre expérience sur mobile</p>
+            <p className="aps-footer-app-titre">Votre application pluridisciplinaire de santé et d&apos;assurance</p>
             <BadgesStores apk={apk} onAndroid={telecharger} className="is-sm" />
             <ApkPreteModal apk={apk} />
           </div>
@@ -77,7 +77,7 @@ export default function Footer() {
         </div>
 
         <div className="footer-bottom">
-          <span>© 2026 {RAISON_SOCIALE} ({NOM_MARQUE}). Tous droits réservés.</span>
+          <span>© 2026 {NOM_MARQUE}. Tous droits réservés.</span>
           <div className="footer-lang">
             <i className="fa-solid fa-earth-africa" />
             <select aria-label="Choisir le pays" defaultValue="Cameroun">

@@ -121,7 +121,7 @@
 .onboarding-toutes-specialites{display:flex; align-items:center; gap:.4rem; width:100%; margin:0 0 1rem; padding:.9rem 1.1rem; border:1px solid var(--line); border-radius:12px; background:var(--surface); font-weight:700; color:var(--ink); text-align:left;}
 .onboarding-toutes-specialites:hover{border-color:var(--primary);}
 .onboarding-toutes-specialites .fa-chevron-right{margin-left:auto; font-size:.8rem; color:var(--ink-soft);}
-.onboarding-nb-medecins{font-weight:500; font-size:.85em; color:var(--ink-soft);}
+.onboarding-specialite-grid .aps-nb-med{margin-top:2px;}
 .onboarding-container-lg .service-type-grid{grid-template-columns:repeat(3,1fr);}
 @media (max-width:420px){
   .onboarding-container-lg .service-type-grid{grid-template-columns:repeat(2,1fr);}

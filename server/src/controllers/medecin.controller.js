@@ -1477,7 +1477,8 @@ export async function supprimerMedecin(req, res, next) {
  *   ?recherche=...          (sur le nom) ;
  *   ?avec_nombre_medecins=1 ajoute `nombre_medecins` à chaque spécialité :
  *                           médecins ACTIVÉS uniquement (lib/activationMedecin.js),
- *                           0 compris (la spécialité reste listée) ;
+ *                           0 compris (la spécialité reste listée), et trie
+ *                           la liste par nombre décroissant puis par nom ;
  *   ?pays_id=...            restreint ce décompte au pays d'exercice.
  */
 export async function listerSpecialites(req, res, next) {
@@ -1504,8 +1505,12 @@ export async function listerSpecialites(req, res, next) {
         _count: { _all: true },
       });
       const parSpecialite = new Map(comptes.map((c) => [c.specialite_id, c._count._all]));
+      // Tri : la spécialité qui a le plus de médecins d'abord, puis par nom
+      // (la requête est déjà triée par nom et le tri JS est stable).
       return res.status(200).json({
-        specialites: specialites.map((s) => ({ ...s, nombre_medecins: parSpecialite.get(s.specialite_id) ?? 0 })),
+        specialites: specialites
+          .map((s) => ({ ...s, nombre_medecins: parSpecialite.get(s.specialite_id) ?? 0 }))
+          .sort((a, b) => b.nombre_medecins - a.nombre_medecins),
       });
     }
 

@@ -5,6 +5,7 @@ import { detecterPaysUtilisateur } from '../../lib/geoloc';
 import OnboardingProgress from './OnboardingProgess';
 import OnboardingSkip from './OnboardingSkip';
 import OnboardingLogo from './OnboardingLogo';
+import ApsSelect from '../../components/ui/ApsSelect';
 
 /**
  * Écran 1.1.1 — Choix de la ville (étape 1/2 du sous-parcours
@@ -95,7 +96,8 @@ export default function OnboardingMedecinVille() {
     }
     let annule = false;
     setChargementVilles(true);
-    listerVilles(paysId)
+    // Nombre de médecins activés par ville, la plus fournie d'abord.
+    listerVilles(paysId, { avecNombreMedecins: true })
       .then((donnees) => {
         if (!annule) setVilles(donnees.villes || []);
       })
@@ -164,8 +166,7 @@ export default function OnboardingMedecinVille() {
           </div>
           <div className="col-md-6 mb-3">
             <label className="form-label-aps" htmlFor="onb-ville">Ville</label>
-            <select
-              className="form-select"
+            <ApsSelect
               id="onb-ville"
               value={villeId}
               disabled={!paysId || chargementVilles}
@@ -175,9 +176,9 @@ export default function OnboardingMedecinVille() {
                 {!paysId ? "Choisissez d'abord un pays" : chargementVilles ? 'Chargement…' : 'Sélectionner…'}
               </option>
               {villes.map((v) => (
-                <option key={v.ville_id} value={v.ville_id}>{v.nom}</option>
+                <option key={v.ville_id} value={v.ville_id} data-nb={v.nombre_medecins}>{v.nom}</option>
               ))}
-            </select>
+            </ApsSelect>
           </div>
         </div>
 

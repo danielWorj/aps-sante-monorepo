@@ -137,24 +137,39 @@ export default function Medecin() {
      Chargement des référentiels (spécialités, pays) au montage
   --------------------------------------------------------------- */
   useEffect(() => {
-    listerSpecialites().then(setSpecialites).catch(() => setSpecialites([]));
     listerPays()
       .then((donnees) => setPays(donnees.pays || []))
       .catch(() => setPays([]));
   }, []);
 
   /* ---------------------------------------------------------------
-     Villes du filtre — dépendantes du pays d'exercice sélectionné
+     Spécialités avec leur nombre de médecins dans le pays choisi,
+     la plus fournie d'abord (tri fait par le serveur).
+  --------------------------------------------------------------- */
+  useEffect(() => {
+    let annule = false;
+    listerSpecialites(undefined, { avecNombreMedecins: true, paysId: filtres.pays_exercice_id || undefined })
+      .then((l) => { if (!annule) setSpecialites(l || []); })
+      .catch(() => { if (!annule) setSpecialites([]); });
+    return () => { annule = true; };
+  }, [filtres.pays_exercice_id]);
+
+  /* ---------------------------------------------------------------
+     Villes du filtre — dépendantes du pays d'exercice sélectionné,
+     avec leur nombre de médecins (de la spécialité choisie, s'il y en
+     a une), la plus fournie d'abord.
   --------------------------------------------------------------- */
   useEffect(() => {
     if (!filtres.pays_exercice_id) {
       setVillesFiltre([]);
-      return;
+      return undefined;
     }
-    listerVilles(filtres.pays_exercice_id)
-      .then((donnees) => setVillesFiltre(donnees.villes || []))
-      .catch(() => setVillesFiltre([]));
-  }, [filtres.pays_exercice_id]);
+    let annule = false;
+    listerVilles(filtres.pays_exercice_id, { avecNombreMedecins: true, specialiteId: filtres.specialite_id || undefined })
+      .then((donnees) => { if (!annule) setVillesFiltre(donnees.villes || []); })
+      .catch(() => { if (!annule) setVillesFiltre([]); });
+    return () => { annule = true; };
+  }, [filtres.pays_exercice_id, filtres.specialite_id]);
 
   /* ---------------------------------------------------------------
      Chargement des médecins — relancé à chaque changement de filtre
@@ -276,7 +291,7 @@ export default function Medecin() {
                 >
                   <option value="">Toutes les spécialités</option>
                   {specialites.map((s) => (
-                    <option key={s.specialite_id} value={s.specialite_id}>{s.nom}</option>
+                    <option key={s.specialite_id} value={s.specialite_id} data-nb={s.nombre_medecins}>{s.nom}</option>
                   ))}
                 </ApsSelect>
               </div>
@@ -337,7 +352,7 @@ export default function Medecin() {
                 >
                   <option value="">Toutes les villes</option>
                   {villesFiltre.map((v) => (
-                    <option key={v.ville_id} value={v.ville_id}>{v.nom}</option>
+                    <option key={v.ville_id} value={v.ville_id} data-nb={v.nombre_medecins}>{v.nom}</option>
                   ))}
                 </ApsSelect>
               </div>
