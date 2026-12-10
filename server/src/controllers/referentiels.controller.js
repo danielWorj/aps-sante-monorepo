@@ -459,11 +459,17 @@ export async function supprimerPays(req, res, next) {
  *                               0 compris) et trie par nombre décroissant
  *                               puis par nom ;
  *   ?specialite_id=...          avec le précédent : ne compte que les
- *                               médecins de cette spécialité.
+ *                               médecins de cette spécialité ;
+ *   ?exclure_specialite_id=...  avec avec_nombre_medecins : ne compte pas
+ *                               les médecins de cette spécialité (ex. tous
+ *                               les spécialistes = tout sauf la médecine
+ *                               générale) ;
+ *   ?arrondissement_id=...      villes de cet arrondissement.
+ * Chaque ville est renvoyée avec son `arrondissement` (ou null).
  */
 export async function listerVilles(req, res, next) {
   try {
-    const { pays_id, avec_nombre_medecins, specialite_id } = req.query;
+    const { pays_id, avec_nombre_medecins, specialite_id, exclure_specialite_id, arrondissement_id } = req.query;
 
     if (pays_id) {
       const pays = await prisma.pays.findUnique({ where: { pays_id } });
@@ -472,9 +478,16 @@ export async function listerVilles(req, res, next) {
       }
     }
 
+    const where = {};
+    if (pays_id) where.pays_id = pays_id;
+    // ?arrondissement_id=... : villes d'un arrondissement (UUID mal formé ignoré).
+    if (typeof arrondissement_id === "string" && UUID_RE.test(arrondissement_id.trim())) {
+      where.arrondissement_id = arrondissement_id.trim();
+    }
+
     const villes = await prisma.ville.findMany({
-      where: pays_id ? { pays_id } : undefined,
-      include: { pays: true },
+      where,
+      include: { pays: true, arrondissement: true },
       orderBy: { nom: "asc" },
     });
 
@@ -483,6 +496,8 @@ export async function listerVilles(req, res, next) {
       // Identifiant mal formé : ignoré (un UUID invalide ferait échouer Prisma).
       if (typeof specialite_id === "string" && UUID_RE.test(specialite_id.trim())) {
         whereMedecins.specialite_id = specialite_id.trim();
+      } else if (typeof exclure_specialite_id === "string" && UUID_RE.test(exclure_specialite_id.trim())) {
+        whereMedecins.specialite_id = { not: exclure_specialite_id.trim() };
       }
       if (pays_id) whereMedecins.ville_exercice = { pays_id };
       const comptes = await prisma.medecin.groupBy({
@@ -512,7 +527,7 @@ export async function obtenirVille(req, res, next) {
   try {
     const ville = await prisma.ville.findUnique({
       where: { ville_id: req.params.id },
-      include: { pays: true },
+      include: { pays: true, arrondissement: true },
     });
     if (!ville) {
       return res.status(404).json({ message: "Ville introuvable." });
@@ -541,9 +556,19 @@ export async function creerVille(req, res, next) {
       return res.status(400).json({ message: "pays_id introuvable." });
     }
 
+    const arrondissement = await resoudreArrondissement(pays_id, req.body);
+    if (arrondissement.erreur) {
+      return res.status(400).json({ message: arrondissement.erreur });
+    }
+
     const ville = await prisma.ville.create({
-      data: { pays_id, nom, code_postal: code_postal || null },
-      include: { pays: true },
+      data: {
+        pays_id,
+        nom,
+        code_postal: code_postal || null,
+        ...(arrondissement.id !== undefined && { arrondissement_id: arrondissement.id }),
+      },
+      include: { pays: true, arrondissement: true },
     });
 
     return res.status(201).json({ message: "Ville créée avec succès.", ville });
@@ -571,14 +596,25 @@ export async function modifierVille(req, res, next) {
       }
     }
 
+    // L'arrondissement doit appartenir au pays (final) de la ville. Changer
+    // de pays sans redonner d'arrondissement détache la ville de l'ancien.
+    const paysFinal = pays_id || existante.pays_id;
+    const arrondissement = await resoudreArrondissement(paysFinal, req.body);
+    if (arrondissement.erreur) {
+      return res.status(400).json({ message: arrondissement.erreur });
+    }
+    let arrondissementId = arrondissement.id;
+    if (arrondissementId === undefined && pays_id && pays_id !== existante.pays_id) arrondissementId = null;
+
     const ville = await prisma.ville.update({
       where: { ville_id: req.params.id },
       data: {
         ...(pays_id && { pays_id }),
         ...(nom && { nom }),
         ...(code_postal !== undefined && { code_postal: code_postal || null }),
+        ...(arrondissementId !== undefined && { arrondissement_id: arrondissementId }),
       },
-      include: { pays: true },
+      include: { pays: true, arrondissement: true },
     });
 
     return res.status(200).json({ message: "Ville mise à jour.", ville });
@@ -608,6 +644,182 @@ export async function supprimerVille(req, res, next) {
 
     await prisma.ville.delete({ where: { ville_id: req.params.id } });
     return res.status(200).json({ message: "Ville supprimée." });
+  } catch (err) {
+    next(err);
+  }
+}
+
+/* ===================================================================
+ * Arrondissements (regroupement de villes d'un pays)
+ * =================================================================== */
+
+/**
+ * Arrondissement demandé dans le corps d'une création / modification de
+ * ville :
+ *   - arrondissement_id : arrondissement existant du pays ;
+ *   - arrondissement_nom : nom saisi au back-office, créé s'il n'existe pas
+ *     encore dans le pays (comparaison sans tenir compte de la casse) ;
+ *   - l'un ou l'autre vide ("" ou null) : la ville n'a plus d'arrondissement.
+ * Renvoie { id } (undefined = champ absent, rien à changer ; null = retirer)
+ * ou { erreur }.
+ */
+async function resoudreArrondissement(paysId, corps = {}) {
+  const { arrondissement_id, arrondissement_nom } = corps;
+  if (arrondissement_id === undefined && arrondissement_nom === undefined) return { id: undefined };
+
+  if (arrondissement_id) {
+    if (!UUID_RE.test(String(arrondissement_id))) return { erreur: "arrondissement_id invalide." };
+    const existant = await prisma.arrondissement.findUnique({ where: { arrondissement_id } });
+    if (!existant || existant.pays_id !== paysId) {
+      return { erreur: "Arrondissement introuvable pour ce pays." };
+    }
+    return { id: existant.arrondissement_id };
+  }
+
+  const nom = typeof arrondissement_nom === "string" ? arrondissement_nom.trim().replace(/\s+/g, " ") : "";
+  if (!nom) return { id: null };
+  if (nom.length > 150) return { erreur: "Nom d'arrondissement trop long (150 caractères au plus)." };
+
+  const existant = await prisma.arrondissement.findFirst({
+    where: { pays_id: paysId, nom: { equals: nom, mode: "insensitive" } },
+  });
+  if (existant) return { id: existant.arrondissement_id };
+  const cree = await prisma.arrondissement.create({ data: { pays_id: paysId, nom } });
+  return { id: cree.arrondissement_id };
+}
+
+/**
+ * GET /api/referentiels/arrondissements?pays_id=...
+ * Public. Arrondissements (d'un pays, si précisé) triés par nom, avec le
+ * nombre de villes rattachées (`nombre_villes`).
+ */
+export async function listerArrondissements(req, res, next) {
+  try {
+    const { pays_id } = req.query;
+    const where = {};
+    if (pays_id) {
+      if (!UUID_RE.test(String(pays_id))) return res.status(400).json({ message: "pays_id invalide." });
+      where.pays_id = pays_id;
+    }
+    const liste = await prisma.arrondissement.findMany({
+      where,
+      include: { _count: { select: { villes: true } } },
+      orderBy: { nom: "asc" },
+    });
+    return res.status(200).json({
+      arrondissements: liste.map(({ _count, ...a }) => ({ ...a, nombre_villes: _count.villes })),
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+/**
+ * PUT /api/referentiels/arrondissements/:id  { nom }  (admin / superadmin)
+ */
+export async function modifierArrondissement(req, res, next) {
+  try {
+    const nom = typeof req.body?.nom === "string" ? req.body.nom.trim().replace(/\s+/g, " ") : "";
+    if (!nom) return res.status(400).json({ message: "Champ requis manquant : nom." });
+    if (nom.length > 150) return res.status(400).json({ message: "Nom trop long (150 caractères au plus)." });
+    const existant = await prisma.arrondissement.findUnique({ where: { arrondissement_id: req.params.id } });
+    if (!existant) return res.status(404).json({ message: "Arrondissement introuvable." });
+    const doublon = await prisma.arrondissement.findFirst({
+      where: {
+        pays_id: existant.pays_id,
+        nom: { equals: nom, mode: "insensitive" },
+        NOT: { arrondissement_id: existant.arrondissement_id },
+      },
+    });
+    if (doublon) return res.status(409).json({ message: "Un arrondissement porte déjà ce nom dans ce pays." });
+    const arrondissement = await prisma.arrondissement.update({
+      where: { arrondissement_id: existant.arrondissement_id },
+      data: { nom },
+    });
+    return res.status(200).json({ message: "Arrondissement renommé.", arrondissement });
+  } catch (err) {
+    next(err);
+  }
+}
+
+/**
+ * DELETE /api/referentiels/arrondissements/:id  (admin / superadmin)
+ * Les villes rattachées sont conservées, sans arrondissement.
+ */
+export async function supprimerArrondissement(req, res, next) {
+  try {
+    const existant = await prisma.arrondissement.findUnique({ where: { arrondissement_id: req.params.id } });
+    if (!existant) return res.status(404).json({ message: "Arrondissement introuvable." });
+    await prisma.arrondissement.delete({ where: { arrondissement_id: existant.arrondissement_id } });
+    return res.status(200).json({ message: "Arrondissement supprimé." });
+  } catch (err) {
+    next(err);
+  }
+}
+
+/* ===================================================================
+ * Détection de la ville (recherche guidée)
+ * =================================================================== */
+
+// Distance maximale entre la position et le centre d'une ville connue
+// (coordonnées Google) pour la retenir comme « ville détectée ».
+const RAYON_DETECTION_VILLE_KM = 40;
+
+function distanceKm(lat1, lng1, lat2, lng2) {
+  const rad = (d) => (d * Math.PI) / 180;
+  const dLat = rad(lat2 - lat1);
+  const dLng = rad(lng2 - lng1);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return 6371 * 2 * Math.asin(Math.sqrt(a));
+}
+
+const sansAccents = (texte) =>
+  String(texte || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+/**
+ * GET /api/referentiels/villes/detecter?lat=..&lng=..
+ * Public. Ville APS la plus proche de la position, dans le pays détecté
+ * (même méthode que /pays/detecter) :
+ *   1. ville du référentiel avec coordonnées, la plus proche à moins de
+ *      RAYON_DETECTION_VILLE_KM ;
+ *   2. sinon, ville du référentiel qui porte le nom de la ville trouvée
+ *      hors ligne (offline-geocode-city).
+ * 404 si aucune ville du référentiel ne correspond.
+ */
+export async function detecterVilleParPosition(req, res, next) {
+  try {
+    const lat = Number(req.query.lat);
+    const lng = Number(req.query.lng);
+    if (Number.isNaN(lat) || Number.isNaN(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+      return res.status(400).json({ message: "Paramètres lat/lng invalides." });
+    }
+
+    const resultat = getNearestCity(lat, lng);
+    if (!resultat) return res.status(404).json({ message: "Position non reconnue." });
+    const pays = await prisma.pays.findUnique({ where: { code_iso2: resultat.countryIso2 } });
+    if (!pays) return res.status(404).json({ message: "Pays hors périmètre APS." });
+
+    const villes = await prisma.ville.findMany({
+      where: { pays_id: pays.pays_id },
+      include: { arrondissement: true },
+    });
+
+    let ville = null;
+    let meilleure = Infinity;
+    for (const v of villes) {
+      if (v.latitude == null || v.longitude == null) continue;
+      const d = distanceKm(lat, lng, v.latitude, v.longitude);
+      if (d < meilleure) { meilleure = d; ville = v; }
+    }
+    if (meilleure > RAYON_DETECTION_VILLE_KM) ville = null;
+
+    if (!ville && resultat.cityName) {
+      const cle = sansAccents(resultat.cityName);
+      ville = villes.find((v) => sansAccents(v.nom) === cle) ?? null;
+    }
+
+    if (!ville) return res.status(404).json({ message: "Aucune ville APS ne correspond à cette position.", pays });
+    return res.status(200).json({ ville, pays });
   } catch (err) {
     next(err);
   }

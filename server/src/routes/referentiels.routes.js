@@ -41,6 +41,10 @@ import {
   modifierRole,
   supprimerRole,
   detecterPaysParPosition,
+  detecterVilleParPosition,
+  listerArrondissements,
+  modifierArrondissement,
+  supprimerArrondissement,
   obtenirSourceVillesPublique,
   rechercherVilles,
   importerVille,
@@ -80,11 +84,19 @@ router.get("/villes", listerVilles);
 // Recherche manuel / Google Maps (avant /villes/:id). Rate-limit dans index.js.
 router.get("/villes/source", obtenirSourceVillesPublique);
 router.get("/villes/rechercher", rechercherVilles);
+// Ville la plus proche d'une position (recherche guidée), avant /villes/:id.
+router.get("/villes/detecter", detecterVilleParPosition);
 router.post("/villes/importer", importerVille);
 router.get("/villes/:id", obtenirVille);
 router.post("/villes", authentifier, autoriser("admin", "superadmin"), creerVille);
 router.put("/villes/:id", authentifier, autoriser("admin", "superadmin"), modifierVille);
 router.delete("/villes/:id", authentifier, autoriser("superadmin"), supprimerVille);
+
+// ─── Arrondissements (regroupement de villes) ────────────────
+// Lecture publique. Création : via la fiche ville (arrondissement_nom).
+router.get("/arrondissements", listerArrondissements);
+router.put("/arrondissements/:id", authentifier, autoriser("admin", "superadmin"), modifierArrondissement);
+router.delete("/arrondissements/:id", authentifier, autoriser("admin", "superadmin"), supprimerArrondissement);
 
 // ─── Source des villes (back-office) ─────────────────────────
 router.get("/source-villes", authentifier, autoriser("admin", "superadmin"), obtenirConfigSourceVilles);

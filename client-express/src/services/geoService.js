@@ -56,21 +56,38 @@ export function supprimerPays(paysId) {
 
 /**
  * @param {string} [paysId]
- * @param {{ avecNombreMedecins?: boolean, specialiteId?: string }} [options] -
+ * @param {{ avecNombreMedecins?: boolean, specialiteId?: string, exclureSpecialiteId?: string, arrondissementId?: string }} [options] -
  *   avecNombreMedecins : ajoute `nombre_medecins` (médecins activés, 0 compris)
  *   et trie par nombre décroissant puis par nom ; specialiteId : ne compte
- *   que les médecins de cette spécialité.
- * @returns {Promise<{ villes: { ville_id: string, nom: string, pays_id: string, nombre_medecins?: number }[] }>}
+ *   que les médecins de cette spécialité ; exclureSpecialiteId : ne compte
+ *   pas ceux de cette spécialité ; arrondissementId : villes de cet
+ *   arrondissement.
+ * @returns {Promise<{ villes: { ville_id: string, nom: string, pays_id: string, arrondissement_id: string|null, arrondissement: object|null, nombre_medecins?: number }[] }>}
  */
-export function listerVilles(paysId, { avecNombreMedecins = false, specialiteId } = {}) {
+export function listerVilles(paysId, { avecNombreMedecins = false, specialiteId, exclureSpecialiteId, arrondissementId } = {}) {
   const params = new URLSearchParams();
   if (paysId) params.set("pays_id", paysId);
+  if (arrondissementId) params.set("arrondissement_id", arrondissementId);
   if (avecNombreMedecins) {
     params.set("avec_nombre_medecins", "1");
     if (specialiteId) params.set("specialite_id", specialiteId);
+    else if (exclureSpecialiteId) params.set("exclure_specialite_id", exclureSpecialiteId);
   }
   const qs = params.toString();
   return apiFetch(`/referentiels/villes${qs ? `?${qs}` : ""}`);
+}
+
+/**
+ * Ville APS la plus proche d'une position (public).
+ * @returns {Promise<{ ville: object, pays: object }>} 404 si aucune ville ne correspond.
+ */
+export function detecterVille(lat, lng) {
+  return apiFetch(`/referentiels/villes/detecter?lat=${lat}&lng=${lng}`);
+}
+
+/** Arrondissements d'un pays (public), avec `nombre_villes`. */
+export function listerArrondissements(paysId) {
+  return apiFetch(`/referentiels/arrondissements${paysId ? `?pays_id=${paysId}` : ""}`);
 }
 
 /** @returns {Promise<{ ville: { ville_id: string, nom: string, pays_id: string } }>} */

@@ -35,6 +35,9 @@ export const VARIABLES_MODELES = {
   urgence_proposee: ["patient", "numero", "medecin_choisi", "medecin", "date", "tarif", "echeance", "lien", "specialite", "ville", "marque"],
   urgence_refusee: ["patient", "numero", "motif", "specialite", "ville", "marque"],
   urgence_payee: ["patient", "numero", "medecin", "date", "tarif", "lien_facture", "marque"],
+  // Compte patient créé pendant une prise de RDV sans PIN choisi : PIN
+  // provisoire envoyé sur WhatsApp (services/pinWhatsapp.service.js, masqué dans le journal).
+  compte_pin: ["patient", "pin", "marque"],
 };
 
 export function listerModelesMessage(client = prisma) {

@@ -142,3 +142,53 @@
   color:var(--ink-soft, var(--ink-faint));
   font-size:.95rem;
 }
+/* ---------------------------- Écran 1 — carte d'alerte « annuaire » ---------------------------- */
+/* Rouge sourd (pas vif), reflet qui balaie la carte et léger halo pulsé. */
+.onboarding-alerte{
+  --alerte:#A8433B; --alerte-halo:rgba(168,67,59,.30);
+  position:relative; overflow:hidden;
+  display:flex; gap:.85rem; align-items:flex-start; text-align:left;
+  margin:1.4rem 0 0; padding:1rem 1.1rem;
+  border-radius:var(--radius-lg);
+  background:var(--alerte); color:#fff;
+  animation:alerte-halo 2.6s ease-in-out infinite;
+}
+.onboarding-alerte::after{
+  content:""; position:absolute; top:0; bottom:0; left:-60%; width:45%;
+  background:linear-gradient(100deg,rgba(255,255,255,0) 0,rgba(255,255,255,.24) 50%,rgba(255,255,255,0) 100%);
+  transform:skewX(-18deg);
+  animation:alerte-reflet 3.2s ease-in-out infinite;
+  pointer-events:none;
+}
+.onboarding-alerte .icon-wrap{
+  width:38px; height:38px; min-width:38px;
+  border-radius:var(--radius-md);
+  display:grid; place-items:center;
+  background:rgba(255,255,255,.16); font-size:1rem;
+}
+.onboarding-alerte b{display:block; font-size:.98rem; letter-spacing:-.01em; margin-bottom:.15rem;}
+.onboarding-intro .onboarding-alerte p{margin:0; color:#FFF3F1; font-size:.86rem; line-height:1.5;}
+@keyframes alerte-reflet{0%{left:-60%} 55%,100%{left:130%}}
+@keyframes alerte-halo{0%,100%{box-shadow:0 0 0 0 rgba(168,67,59,0)} 50%{box-shadow:0 0 0 5px var(--alerte-halo)}}
+@media (prefers-reduced-motion:reduce){
+  .onboarding-alerte,.onboarding-alerte::after{animation:none;}
+}
+
+/* ---------------------------- Écran 1 — version compacte ---------------------------- */
+/* Toute la page tient sur un écran de PC sans défiler. */
+.onboarding-shell.is-compact{padding:1.25rem 0;}
+.is-compact .onboarding-intro{margin-bottom:1.1rem;}
+.is-compact .onboarding-logo-grand{width:170px; margin-bottom:.6rem;}
+.is-compact .onboarding-intro .eyebrow{font-size:.64rem; padding:.25rem .65rem;}
+.is-compact .onboarding-description{margin-top:.45rem; font-size:.86rem; line-height:1.5;}
+.is-compact .onboarding-alerte{margin-top:.9rem; padding:.7rem .9rem; gap:.7rem;}
+.is-compact .onboarding-alerte .icon-wrap{width:32px; height:32px; min-width:32px; font-size:.85rem;}
+.is-compact .onboarding-alerte b{font-size:.88rem;}
+.is-compact .onboarding-intro .onboarding-alerte p{font-size:.78rem; line-height:1.45;}
+.is-compact .onboarding-intro h1{font-size:1.3rem; margin:.9rem 0 0;}
+.is-compact .onboarding-choices{gap:.6rem; margin-bottom:.9rem;}
+.is-compact .onboarding-choice-card{padding:.75rem 1rem; gap:.8rem;}
+.is-compact .onboarding-choice-card .icon-wrap{width:40px; height:40px; min-width:40px; font-size:1rem;}
+.is-compact .choice-title{font-size:.9rem;}
+.is-compact .choice-sub{font-size:.75rem;}
+.is-compact .onboarding-skip{font-size:.78rem;}

@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Onboarding web AZA SANTE : modifications</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=DM+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<style>
+/* Maquette : onboarding du site web (client-plateform).
+   - Écran 1 = la page actuelle (OnboardingAccueil.jsx + Onboarding.css + style.css),
+     avec en plus la carte d'alerte rouge et le nouveau libellé « Êtes-vous professionnel ? ».
+   - Écrans suivants = style de la recherche guidée « Prendre rendez-vous »
+     (RechercheGuidee.jsx + recherche.css, classes rg-*) : colonne centrée de 520 px
+     sur PC, pleine largeur sur téléphone. */
+
+/* ---------- jetons du site (style.css) ---------- */
+:root{
+  --font-display:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-mono:'DM Mono',ui-monospace,monospace;
+  --ink:#0F1C17; --ink-soft:#51625B; --ink-faint:#8A9992;
+  --surface:#FFFFFF; --line:#E5ECE8; --line-strong:#D5DFDA;
+  --primary:#16996C; --primary-dark:#0F6B4C; --primary-tint:#E7F6EE;
+  --teal-dark:#13845D; --teal-tint:#F3FAF6;
+  --radius-md:6px; --radius-lg:8px; --radius-pill:999px;
+  --shadow-sm:0 1px 2px rgba(15,28,23,.04),0 8px 24px -14px rgba(15,28,23,.16);
+  /* rouge sourd de la carte d'alerte (pas vif) */
+  --alerte:#A8433B; --alerte-halo:rgba(168,67,59,.30);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:var(--font-display);color:var(--ink);background:var(--surface);font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+h1{font-family:var(--font-display);color:var(--ink);font-weight:800;letter-spacing:-.045em;line-height:1.06;margin:0 0 .6rem}
+p{color:var(--ink-soft);margin:0 0 1rem}
+button{font:inherit;color:inherit;cursor:pointer}
+.ecran{display:none}
+.ecran.on{display:block}
+
+/* ---------- Écran 1 : page actuelle (Onboarding.css) ---------- */
+.onboarding-shell{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:3rem 0}
+.onboarding-container{max-width:460px;margin:0 auto;width:100%;padding:0 16px}
+.onboarding-intro{text-align:center;margin-bottom:2rem}
+.onboarding-intro p{margin:0}
+.eyebrow{display:inline-block;font-family:var(--font-mono);font-size:.72rem;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--primary);background:var(--primary-tint);padding:.3rem .7rem;border-radius:14px;max-width:560px;line-height:1.55}
+.onboarding-logo{display:block;object-fit:contain;margin:0 auto 1rem;width:260px;max-width:100%;height:auto;aspect-ratio:1026/488}
+.logo-repli{display:none;margin:0 auto 1rem;font-weight:800;font-size:28px;letter-spacing:-.03em;color:var(--primary-dark)}
+.onboarding-description{margin:.7rem 0 0;color:var(--ink-soft);font-size:.95rem}
+.onboarding-choices{display:flex;flex-direction:column;gap:1rem;margin-bottom:2rem}
+.onboarding-choice-card{display:flex;align-items:center;gap:1rem;width:100%;text-align:left;padding:1.25rem 1.4rem;border:1.5px solid var(--line-strong);border-radius:var(--radius-lg);background:var(--surface);color:var(--ink);transition:border-color .15s ease,box-shadow .15s ease,transform .15s ease}
+.onboarding-choice-card:hover{border-color:var(--primary);box-shadow:var(--shadow-sm);transform:translateY(-1px)}
+.onboarding-choice-card .icon-wrap{width:48px;height:48px;min-width:48px;border-radius:var(--radius-md);display:flex;align-items:center;justify-content:center;font-size:1.15rem;background:var(--primary-tint);color:var(--primary)}
+.onboarding-choice-card.is-pro .icon-wrap{background:var(--teal-tint);color:var(--teal-dark)}
+.onboarding-choice-card > span:nth-child(2){display:flex;flex-direction:column;gap:.15rem;flex:1}
+.choice-title{font-weight:700;font-size:.95rem}
+.choice-sub{font-size:.78rem;color:var(--ink-faint)}
+.onboarding-choice-card > i{color:var(--ink-faint);font-size:.85rem}
+.onboarding-skip{display:flex;align-items:center;justify-content:center;gap:.4rem;font-size:.82rem;font-weight:600;color:var(--ink-faint);background:none;border:0;width:100%}
+.onboarding-skip:hover{color:var(--primary)}
+
+/* NOUVEAU : carte d'alerte « AZA SANTE est un annuaire » qui scintille */
+.onboarding-alerte{position:relative;overflow:hidden;display:flex;gap:.85rem;align-items:flex-start;text-align:left;margin:1.4rem 0 0;padding:1rem 1.1rem;border-radius:var(--radius-lg);background:var(--alerte);color:#fff;animation:alerte-halo 2.6s ease-in-out infinite}
+.onboarding-alerte::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:45%;background:linear-gradient(100deg,rgba(255,255,255,0) 0,rgba(255,255,255,.24) 50%,rgba(255,255,255,0) 100%);transform:skewX(-18deg);animation:alerte-reflet 3.2s ease-in-out infinite;pointer-events:none}
+.onboarding-alerte .icon-wrap{width:38px;height:38px;min-width:38px;border-radius:var(--radius-md);display:grid;place-items:center;background:rgba(255,255,255,.16);font-size:1rem}
+.onboarding-alerte b{display:block;font-size:.98rem;letter-spacing:-.01em;margin-bottom:.15rem}
+.onboarding-alerte p{margin:0;color:#FFF3F1;font-size:.86rem;line-height:1.5}
+@keyframes alerte-reflet{0%{left:-60%}55%,100%{left:130%}}
+@keyframes alerte-halo{0%,100%{box-shadow:0 0 0 0 rgba(168,67,59,0)}50%{box-shadow:0 0 0 5px var(--alerte-halo)}}
+@media (prefers-reduced-motion:reduce){.onboarding-alerte,.onboarding-alerte::after{animation:none}}
+
+/* Version compacte : toute la page tient sur un écran de PC sans défiler. */
+.onboarding-shell{padding:1.25rem 0}
+.onboarding-intro{margin-bottom:1.1rem}
+.onboarding-logo{width:170px;margin-bottom:.6rem}
+.eyebrow{font-size:.64rem;padding:.25rem .65rem}
+.onboarding-description{margin-top:.45rem;font-size:.86rem;line-height:1.5}
+.onboarding-alerte{margin-top:.9rem;padding:.7rem .9rem;gap:.7rem}
+.onboarding-alerte .icon-wrap{width:32px;height:32px;min-width:32px;font-size:.85rem}
+.onboarding-alerte b{font-size:.88rem}
+.onboarding-alerte p{font-size:.78rem;line-height:1.45}
+.onboarding-intro h1{font-size:1.3rem !important;margin:.9rem 0 0 !important}
+.onboarding-choices{gap:.6rem;margin-bottom:.9rem}
+.onboarding-choice-card{padding:.75rem 1rem;gap:.8rem}
+.onboarding-choice-card .icon-wrap{width:40px;height:40px;min-width:40px;font-size:1rem}
+.choice-title{font-size:.9rem}
+.choice-sub{font-size:.75rem}
+.onboarding-skip{font-size:.78rem}
+
+/* ---------- Écrans suivants : recherche guidée (recherche.css) ---------- */
+.rg{
+  --rg-g9:#0B4A35; --rg-g8:#0F6B4C; --rg-g7:#13845D; --rg-g6:#16996C; --rg-g3:#9FDCC1; --rg-g1:#E7F6EE; --rg-g0:#F3FAF6;
+  --rg-co:#EE6847; --rg-co1:#FDEBE5; --rg-vi:#6B5CF0; --rg-vi1:#EDEBFE; --rg-am:#E59E2E; --rg-am1:#FCF2DF; --rg-am7:#9A6100;
+  --rg-sk:#2F80ED; --rg-sk1:#E6F0FD;
+  --rg-ink:#0D1B16; --rg-ink2:#4A5A53; --rg-ink3:#8A9992; --rg-ink4:#BAC6C0;
+  --rg-bg:#F5F7F6; --rg-sf:#FFFFFF; --rg-ln:#E3EAE6; --rg-ln2:#D2DDD7;
+  min-height:100vh;min-height:100dvh;background:var(--rg-bg);color:var(--rg-ink);display:none;justify-content:center
+}
+.rg.on{display:flex}
+.rg-app{position:relative;width:100%;max-width:520px;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+.rg-top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:12px 16px 10px;background:var(--rg-bg)}
+.rg-icon-btn{width:40px;height:40px;flex:none;border-radius:12px;border:1px solid var(--rg-ln);background:var(--rg-sf);display:grid;place-items:center;color:var(--rg-ink)}
+.rg-prog{flex:1;min-width:0}
+.rg-prog-lbl{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--rg-ink3);font-weight:600;margin-bottom:6px}
+.rg-bar{height:6px;border-radius:99px;background:var(--rg-ln);overflow:hidden}
+.rg-bar i{display:block;height:100%;background:var(--rg-g6);border-radius:99px;transition:width .35s ease}
+.rg-view{flex:1;display:none;flex-direction:column;padding:4px 16px 28px;animation:rg-entree .28s ease}
+.rg-view.on{display:flex}
+@keyframes rg-entree{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.rg-view{animation:none}}
+.rg-ill{display:flex;justify-content:center;margin:6px 0 14px}
+.rg-ill svg{width:190px;height:150px}
+.rg-ill.is-sm svg{width:150px;height:118px}
+.rg-q{font-size:25px;line-height:1.15;letter-spacing:-.03em;font-weight:800;margin:6px 0 6px}
+.rg-q.is-sm{font-size:22px}
+.rg-sub{font-size:14px;color:var(--rg-ink2);margin:0 0 18px;line-height:1.5}
+.rg-hello{font-size:13px;color:var(--rg-ink3);font-weight:600;margin:2px 0 0}
+.rg-spacer{flex:1;min-height:16px}
+.rg-lbl{font-size:12px;font-weight:700;color:var(--rg-ink3);text-transform:uppercase;letter-spacing:.08em;margin:18px 0 8px}
+.rg-choices{display:grid;gap:10px}
+.rg-choice{display:flex;align-items:center;gap:14px;text-align:left;width:100%;padding:14px;border-radius:12px;border:1px solid var(--rg-ln);background:var(--rg-sf);transition:border-color .15s,background .15s;color:var(--rg-ink)}
+.rg-choice:hover{border-color:var(--rg-g3)}
+.rg-choice.is-sm{padding:11px 14px}
+.rg-choice b{display:block;font-size:15.5px;letter-spacing:-.01em}
+.rg-choice small{display:block;color:var(--rg-ink3);font-size:12.5px;margin-top:2px}
+.rg-choice .rg-chev{margin-left:auto;color:var(--rg-ink4)}
+.rg-choice .aps-nb-med{margin-left:auto}
+.rg-choice .aps-nb-med + .rg-chev{margin-left:0}
+.rg-ic{width:48px;height:48px;flex:none;border-radius:12px;display:grid;place-items:center;font-size:20px}
+.rg-ic.is-sm{width:38px;height:38px;font-size:16px}
+.rg-t-vert{background:var(--rg-g1);color:var(--rg-g7)}
+.rg-t-corail{background:var(--rg-co1);color:var(--rg-co)}
+.rg-t-violet{background:var(--rg-vi1);color:var(--rg-vi)}
+.rg-t-ambre{background:var(--rg-am1);color:var(--rg-am)}
+.rg-t-bleu{background:var(--rg-sk1);color:var(--rg-sk)}
+.rg-t-gris{background:var(--rg-bg);color:var(--rg-ink2)}
+.rg-t-plein{background:var(--rg-g6);color:#fff}
+.rg-search{display:flex;align-items:center;gap:10px;height:48px;padding:0 14px;border-radius:12px;border:1px solid var(--rg-ln);background:var(--rg-sf);margin-bottom:14px;color:var(--rg-ink3)}
+.rg-search input{border:0;outline:0;background:transparent;font:inherit;font-size:14.5px;flex:1;min-width:0;color:var(--rg-ink)}
+.rg-grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.rg-tile{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 6px;border-radius:12px;border:1px solid var(--rg-ln);background:var(--rg-sf);font-size:12.5px;font-weight:600;text-align:center;line-height:1.25}
+.rg-tile:hover{border-color:var(--rg-g3)}
+.rg-tile .rg-ic{width:42px;height:42px;font-size:18px}
+.rg-tous{display:flex;align-items:center;gap:6px;width:100%;margin:0 0 10px;padding:12px 14px;border-radius:12px;border:1px solid var(--rg-ln);background:var(--rg-sf);font-size:14px;font-weight:700;text-align:left}
+.rg-tous:hover{border-color:var(--rg-g3)}
+.rg-tous .fa-chevron-right{margin-left:auto;font-size:12px;color:var(--rg-ink2)}
+.rg-link{background:none;border:0;color:var(--rg-ink2);font-size:13.5px;font-weight:600;padding:12px;width:100%;text-align:center}
+.rg-muted{font-size:13px;color:var(--rg-ink3);text-align:center;padding:18px 0}
+.rg-btn-sm{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px;border-radius:10px;border:0;background:var(--rg-g6);color:#fff;font-weight:700;font-size:13.5px;flex:none;white-space:nowrap}
+.rg-btn-sm:hover{background:var(--rg-g7)}
+.rg-summary{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.rg-summary button{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:99px;background:var(--rg-sf);border:1px solid var(--rg-ln);font-size:12.5px;font-weight:600;color:var(--rg-ink2)}
+.rg-summary i{color:var(--rg-g6);font-size:12px}
+.rg-card{border:1px solid var(--rg-ln);border-radius:12px;background:var(--rg-sf);padding:12px;margin-bottom:10px}
+.rg-card-h{display:flex;gap:12px;align-items:center}
+.rg-card-h b{display:block;font-size:15px}
+.rg-card-h small{display:block;color:var(--rg-ink3);font-size:12.5px;margin-top:2px}
+.rg-ph{position:relative;flex:none;border-radius:12px;overflow:hidden;background:var(--rg-g1);color:var(--rg-g7);display:grid;place-items:center}
+.rg-ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.rg-meta{display:flex;gap:10px;font-size:12px;color:var(--rg-ink2);margin-top:4px;flex-wrap:wrap}
+.rg-meta span{display:inline-flex;align-items:center;gap:4px}
+.rg-meta i{color:var(--rg-ink3);font-size:11px}
+.rg-meta .fa-star{color:var(--rg-am)}
+.rg-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.rg-tag{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:99px;font-size:11.5px;font-weight:700;white-space:nowrap}
+.rg-tag.is-ok{background:var(--rg-g1);color:var(--rg-g8)}
+.rg-tag.is-warn{background:var(--rg-am1);color:var(--rg-am7)}
+.rg-tag.is-info{background:var(--rg-sk1);color:var(--rg-sk)}
+.rg-meta .rg-ville{color:var(--rg-ink);font-weight:700}
+.rg-meta .rg-ville i{color:var(--rg-g6)}
+/* NOUVEAU : aucun résultat dans la ville choisie -> villes du même arrondissement */
+.rg-repli{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:var(--rg-am1);border:1px solid #F3DDB2;color:var(--rg-am7);font-size:13px;line-height:1.45;margin-bottom:14px}
+.rg-repli i{margin-top:2px}
+.rg-repli b{display:block;color:#7A4D00;font-size:13.5px;margin-bottom:2px}
+.rg-noresult{border:1px dashed var(--rg-ln2);border-radius:12px;background:var(--rg-sf);padding:20px 16px;text-align:center;font-size:13.5px;color:var(--rg-ink2);margin-bottom:12px}
+.rg-card-f{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid var(--rg-ln);margin-top:10px;padding-top:10px}
+.rg-adr{font-size:12px;color:var(--rg-ink3);font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rg-pager{display:flex;align-items:center;justify-content:center;gap:6px;margin:4px 0 12px}
+.rg-pager button{min-width:36px;height:36px;border-radius:10px;border:1px solid var(--rg-ln);background:var(--rg-sf);font-weight:700;font-size:13px}
+.rg-pager button.is-sel{background:var(--rg-g6);border-color:var(--rg-g6);color:#fff}
+.rg-pager button:disabled{opacity:.35;cursor:default}
+.rg-fab{position:fixed;right:max(16px,calc(50vw - 260px + 16px));bottom:88px;width:52px;height:52px;border-radius:50%;border:0;background:var(--rg-ink);color:#fff;display:grid;place-items:center;z-index:6;font-size:18px}
+.rg-fab:hover{background:#24332D}
+.rg-fab.hide{display:none}
+
+/* pastille « nombre » (theme-2026.css, .aps-nb-med) */
+.aps-nb-med{display:inline-flex;align-items:center;gap:6px;flex:none;padding:4px 10px 4px 8px;border-radius:999px;background:#E7F6EE;color:#0F6B4C;font-size:12.5px;font-weight:700;line-height:1.2;white-space:nowrap}
+.aps-nb-med i{font-size:11px;opacity:.8}
+.aps-nb-med small{font-size:11.5px;font-weight:500;color:#13845D;margin:0}
+.aps-nb-med.is-compact{padding:2px 8px;font-size:11.5px}
+.aps-nb-med.is-zero{background:#F5F7F6;color:#8A9992}
+.aps-nb-med.is-zero small{color:#8A9992}
+
+/* NOUVEAU : menus déroulants « Santé » / « Assurance » (même style que rg-choice) */
+.rg-dd{border:1px solid var(--rg-ln);border-radius:12px;background:var(--rg-sf);margin-bottom:10px;overflow:hidden}
+.rg-dd > .rg-choice{border:0;border-radius:0}
+.rg-dd > .rg-choice .rg-chev{transition:transform .2s}
+.rg-dd.is-open > .rg-choice{background:var(--rg-g0)}
+.rg-dd.is-open > .rg-choice .rg-chev{transform:rotate(180deg);color:var(--rg-g6)}
+.rg-dd > .rg-choice b{text-transform:uppercase;letter-spacing:.02em}
+.rg-dd-corps{display:grid;grid-template-rows:0fr;transition:grid-template-rows .25s ease}
+.rg-dd.is-open .rg-dd-corps{grid-template-rows:1fr}
+.rg-dd-corps > div{overflow:hidden}
+.rg-dd-liste{display:grid;gap:8px;padding:10px 10px 12px;border-top:1px solid var(--rg-ln)}
+.rg-dd-liste .rg-choice{background:var(--rg-bg)}
+.rg-dd-liste .rg-choice:hover{background:var(--rg-g0)}
+.rg-dd-liste .rg-choice b{font-size:14px;text-transform:uppercase;letter-spacing:.02em}
+
+/* NOUVEAU : ville détectée */
+.rg-detect{border-color:var(--rg-g3);background:var(--rg-g0)}
+.rg-detect .fa-spinner{animation:fa-spin 1s linear infinite}
+.rg-detect.is-ko{border-color:var(--rg-ln);background:var(--rg-sf)}
+.rg-detect.is-ko .rg-ic{background:var(--rg-ln);color:var(--rg-ink3)}
+.rg-nouveau{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;background:var(--rg-am1);color:var(--rg-am7);font-size:10.5px;font-weight:800;letter-spacing:.04em;vertical-align:2px;text-transform:none}
+
+/* ---------- outils de la maquette (hors site) ---------- */
+.outil{position:fixed;left:12px;bottom:12px;z-index:50;display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:12px;background:#0D1B16;color:#DCE7E2;font-size:12px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.outil b{color:#fff;font-size:12px}
+.outil select{height:30px;border-radius:8px;border:0;font:inherit;font-size:12px;padding:0 6px}
+.outil label{display:flex;align-items:center;gap:6px;cursor:pointer}
+.outil input{accent-color:#16996C}
+@media (max-width:900px){.outil{display:none}}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,10px);max-width:calc(100% - 32px);background:#0D1B16;color:#fff;border-radius:12px;padding:12px 16px;font-size:13.5px;z-index:60;opacity:0;transition:.25s;pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+
+<!-- =====================================================================
+     Écran 1 — Onboarding actuel (/) + carte d'alerte
+     ===================================================================== -->
+<section class="ecran on" id="accueil">
+  <div class="onboarding-shell">
+    <div class="onboarding-container">
+      <div class="onboarding-intro">
+        <img src="../client-plateform/public/logo-aza-sante-vertical.svg" alt="Logo AZA SANTE" class="onboarding-logo"
+             onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
+        <div class="logo-repli">AZA SANTE</div>
+        <span class="eyebrow">Bienvenue sur AZA SANTE, l'application pluridisciplinaire de santé et d'assurance</span>
+        <p class="onboarding-description">Trouvez en un clic un professionnel (médecin, assurance, pharmacien, ...)</p>
+
+        <!-- NOUVEAU : carte d'alerte -->
+        <div class="onboarding-alerte" role="note">
+          <span class="icon-wrap"><i class="fa-solid fa-book-open"></i></span>
+          <span>
+            <b>AZA SANTE est un annuaire</b>
+            <p>Nous vous mettons en relation avec des professionnels de santé et d'assurance.</p>
+          </span>
+        </div>
+
+        <h1 style="font-size:1.7rem;margin-top:1.2rem">Que souhaitez-vous faire ?</h1>
+      </div>
+
+      <div class="onboarding-choices">
+        <button class="onboarding-choice-card" data-aller="liste">
+          <span class="icon-wrap"><i class="fa-solid fa-magnifying-glass"></i></span>
+          <span>
+            <span class="choice-title">Je recherche un professionnel</span>
+            <span class="choice-sub">Médecins, pharmacies, structures de santé…</span>
+          </span>
+          <i class="fa-solid fa-chevron-right"></i>
+        </button>
+
+        <!-- MODIFIÉ : ancien « Je suis un professionnel » -->
+        <button class="onboarding-choice-card is-pro" data-aller="pro">
+          <span class="icon-wrap"><i class="fa-solid fa-user-doctor"></i></span>
+          <span>
+            <span class="choice-title">Êtes-vous professionnel ?</span>
+            <span class="choice-sub">Se connecter ou s'inscrire</span>
+          </span>
+          <i class="fa-solid fa-chevron-right"></i>
+        </button>
+      </div>
+
+      <button class="onboarding-skip" data-toast="Ouvre l'accueil du site (/home)">Passer <i class="fa-solid fa-arrow-right"></i></button>
+    </div>
+  </div>
+</section>
+
+<!-- =====================================================================
+     Écrans suivants — style « Prendre rendez-vous » (rg-*)
+     ===================================================================== -->
+<div class="rg" id="rg">
+  <div class="rg-app">
+    <div class="rg-top">
+      <button class="rg-icon-btn" aria-label="Retour" id="btnRetour"><i class="fa-solid fa-chevron-left"></i></button>
+      <div class="rg-prog">
+        <div class="rg-prog-lbl"><span id="progTexte"></span><span id="progNom"></span></div>
+        <div class="rg-bar"><i id="progBarre" style="width:0%"></i></div>
+      </div>
+      <button class="rg-icon-btn" aria-label="Fermer" data-aller="accueil"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+
+    <!-- Pro : déjà inscrit ou s'inscrire -->
+    <section class="rg-view" data-e="pro">
+      <div class="rg-ill">
+        <svg viewBox="0 0 190 150" aria-hidden="true"><circle cx="95" cy="78" r="66" fill="#E7F6EE"/><rect x="50" y="54" width="90" height="64" rx="9" fill="#fff" stroke="#16996C" stroke-width="3"/><path d="M78 54v-9a6 6 0 0 1 6-6h22a6 6 0 0 1 6 6v9" fill="none" stroke="#16996C" stroke-width="3"/><path d="M95 72v26M82 85h26" stroke="#EE6847" stroke-width="6" stroke-linecap="round"/><circle cx="148" cy="44" r="9" fill="#6B5CF0"/><circle cx="44" cy="112" r="6" fill="#E59E2E"/></svg>
+      </div>
+      <h1 class="rg-q">Êtes-vous professionnel ?</h1>
+      <p class="rg-sub">Connectez-vous à votre espace ou inscrivez-vous sur AZA SANTE.</p>
+      <div class="rg-choices">
+        <button class="rg-choice" data-toast="Ouvre la page de connexion existante (/login)">
+          <span class="rg-ic rg-t-vert"><i class="fa-solid fa-right-to-bracket"></i></span>
+          <span><b>Déjà inscrit ?</b><small>Connectez-vous à votre espace</small></span>
+          <i class="fa-solid fa-chevron-right rg-chev"></i>
+        </button>
+        <button class="rg-choice" data-aller="roles">
+          <span class="rg-ic rg-t-corail"><i class="fa-solid fa-user-plus"></i></span>
+          <span><b>S'inscrire ?</b><small>Devenez professionnel d'AZA SANTE</small></span>
+          <i class="fa-solid fa-chevron-right rg-chev"></i>
+        </button>
+      </div>
+    </section>
+
+    <!-- Choix du rôle à inscrire -->
+    <section class="rg-view" data-e="roles">
+      <h1 class="rg-q">Quel profil voulez-vous créer ?</h1>
+      <p class="rg-sub">Choisissez votre activité : on vous emmène ensuite à la création de votre fiche.</p>
+      <div class="rg-lbl" style="margin-top:4px">Santé</div>
+      <div class="rg-choices" id="rolesSante"></div>
+      <div class="rg-lbl">Assurance</div>
+      <div class="rg-choices" id="rolesAssurance"></div>
+      <div class="rg-spacer"></div>
+      <button class="rg-link" data-toast="Ouvre la page de connexion existante (/login)">Déjà inscrit ? Se connecter</button>
+    </section>
+
+    <!-- Liste des professionnels (remplace « Que recherchez-vous ? ») -->
+    <section class="rg-view" data-e="liste">
+      <div class="rg-ill is-sm">
+        <svg viewBox="0 0 190 150" aria-hidden="true"><circle cx="95" cy="78" r="66" fill="#E7F6EE"/><rect x="55" y="38" width="80" height="80" rx="40" fill="#fff" stroke="#16996C" stroke-width="3"/><path d="M95 56v44M73 78h44" stroke="#16996C" stroke-width="10" stroke-linecap="round"/><circle cx="142" cy="44" r="10" fill="#EE6847"/><circle cx="46" cy="112" r="7" fill="#6B5CF0"/><circle cx="148" cy="116" r="5" fill="#E59E2E"/></svg>
+      </div>
+      <p class="rg-hello">Bonjour</p>
+      <h1 class="rg-q">Voici la liste des professionnels :</h1>
+      <p class="rg-sub">Ouvrez une catégorie, puis choisissez le professionnel recherché.</p>
+
+      <div class="rg-dd">
+        <button class="rg-choice" data-dd>
+          <span class="rg-ic rg-t-vert"><i class="fa-solid fa-heart-pulse"></i></span>
+          <span><b>Santé</b><small>Médecins, auxiliaires, centres, pharmacies</small></span>
+          <i class="fa-solid fa-chevron-down rg-chev"></i>
+        </button>
+        <div class="rg-dd-corps"><div><div class="rg-dd-liste" id="ddSante"></div></div></div>
+      </div>
+
+      <div class="rg-dd">
+        <button class="rg-choice" data-dd>
+          <span class="rg-ic rg-t-bleu"><i class="fa-solid fa-shield-heart"></i></span>
+          <span><b>Assurance</b><small>Compagnies et courtiers</small></span>
+          <i class="fa-solid fa-chevron-down rg-chev"></i>
+        </button>
+        <div class="rg-dd-corps"><div><div class="rg-dd-liste" id="ddAssurance"></div></div></div>
+      </div>
+
+      <div class="rg-spacer"></div>
+      <button class="rg-link" data-toast="Ouvre l'accueil du site (/home)">Passer et aller au site</button>
+    </section>
+
+    <!-- Ville (détectée automatiquement) -->
+    <section class="rg-view" data-e="ville">
+      <div class="rg-ill">
+        <svg viewBox="0 0 190 150" aria-hidden="true"><circle cx="95" cy="78" r="66" fill="#FCF2DF"/><path d="M40 112l30-14 40 12 40-14v-46l-40 14-40-12-30 14z" fill="#fff" stroke="#E59E2E" stroke-width="3" stroke-linejoin="round"/><path d="M70 52v46M110 64v46" stroke="#E59E2E" stroke-width="2" stroke-dasharray="4 4"/><path d="M95 92s-20-17-20-32a20 20 0 0 1 40 0c0 15-20 32-20 32z" fill="#16996C"/><circle cx="95" cy="60" r="7.5" fill="#fff"/></svg>
+      </div>
+      <h1 class="rg-q">Dans quelle ville ?</h1>
+      <p class="rg-sub" id="villeSous"></p>
+      <button class="rg-choice rg-detect" id="villeDetectee"></button>
+      <div class="rg-lbl">Ou choisir une autre ville (Cameroun)</div>
+      <label class="rg-search"><i class="fa-solid fa-magnifying-glass"></i><input placeholder="Rechercher une ville" id="villeFiltre"></label>
+      <div class="rg-choices" id="villes"></div>
+    </section>
+
+    <!-- Spécialité (médecins spécialistes seulement) -->
+    <section class="rg-view" data-e="spec">
+      <h1 class="rg-q">Quelle spécialité ?</h1>
+      <p class="rg-sub" id="specSous"></p>
+      <label class="rg-search"><i class="fa-solid fa-magnifying-glass"></i><input placeholder="Ex. : pédiatre, dentiste, cardiologue…" id="specFiltre"></label>
+      <button class="rg-tous" data-spec="">
+        <span>Toutes les spécialités</span><span class="aps-nb-med is-compact">298</span><i class="fa-solid fa-chevron-right"></i>
+      </button>
+      <div class="rg-grid3" id="specGrille"></div>
+    </section>
+
+    <!-- Résultats -->
+    <section class="rg-view" data-e="resultats">
+      <h1 class="rg-q is-sm" id="resTitre"></h1>
+      <p class="rg-sub" style="margin-bottom:10px">Touchez une puce pour la modifier.</p>
+      <div class="rg-summary" id="puces"></div>
+      <div id="repli"></div>
+      <div id="cartes"></div>
+      <div class="rg-pager" id="pages"></div>
+    </section>
+
+    <button class="rg-fab" id="fab" aria-label="Passer et aller au site" title="Passer et aller au site" data-toast="Ouvre l'accueil du site (/home)"><i class="fa-solid fa-angles-right"></i></button>
+  </div>
+</div>
+
+<!-- Outils de la maquette (n'apparaissent pas sur le site) -->
+<div class="outil">
+  <b>Maquette</b>
+  <select id="saut" aria-label="Aller à l'écran"></select>
+  <label><input type="checkbox" id="geoKo">Position refusée</label>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------- données de la maquette ---------- */
+// Services : chaque carte ouvre « Ville » puis la liste (spécialistes : Ville, Spécialité, liste).
+const SERVICES = {
+  sante: [
+    {k:'generalistes', t:'Médecins généralistes', s:'Consultation, suivi, téléconsultation', ic:'fa-stethoscope', te:'vert', n:112},
+    {k:'specialistes', t:'Médecins spécialistes', s:'Cardiologue, pédiatre, gynécologue…', ic:'fa-user-doctor', te:'corail', n:298, spec:true},
+    {k:'auxiliaires', t:'Auxiliaires de santé', s:'Infirmiers, sages-femmes, kinés…', ic:'fa-syringe', te:'violet', n:64, nouveau:true},
+    {k:'centres', t:'Centres de santé', s:'Hôpitaux, cliniques, centres médicaux', ic:'fa-hospital', te:'bleu', n:80},
+    {k:'pharmacies', t:'Pharmacies', s:'De garde ou proches de vous', ic:'fa-prescription-bottle-medical', te:'vert', n:120},
+  ],
+  assurance: [
+    {k:'compagnies', t:"Compagnies d'assurance", s:'Santé, vie, automobile…', ic:'fa-shield-heart', te:'bleu', n:18},
+    {k:'courtiers', t:'Courtiers', s:'Conseil et comparaison des offres', ic:'fa-handshake', te:'ambre', n:25},
+  ],
+};
+// Rôles à l'inscription -> page de création existante (inscriptionportail.jsx)
+const ROLES = {
+  sante: [
+    {t:'Médecin', s:'Généraliste ou spécialiste', ic:'fa-user-doctor', te:'vert', to:'/devenir-medecin'},
+    {t:'Auxiliaire de santé', s:'Infirmier, sage-femme, kiné…', ic:'fa-syringe', te:'violet', to:null, nouveau:true},
+    {t:'Centre de santé', s:'Hôpital, clinique, centre médical', ic:'fa-hospital', te:'bleu', to:'/structure-sante/creation'},
+    {t:'Pharmacie', s:'Officine, pharmacie de garde', ic:'fa-prescription-bottle-medical', te:'vert', to:'/pharmacie/creation'},
+    {t:'Laboratoire', s:"Laboratoire d'analyses médicales", ic:'fa-flask', te:'ambre', to:'/laboratoires/creation'},
+  ],
+  assurance: [
+    {t:"Compagnie d'assurance", s:'Assureur agréé', ic:'fa-shield-heart', te:'bleu', to:'/assurances/creation'},
+    {t:'Courtier', s:"Intermédiaire d'assurance", ic:'fa-handshake', te:'ambre', to:'/assurances/creation'},
+  ],
+};
+// [ville, nombre de professionnels, arrondissement]. Regroupement FICTIF pour la maquette :
+// Mbankomo n'a aucun professionnel, Soa et Nkolafamba sont dans le même arrondissement.
+const VILLES = [['Yaoundé',96,'A1'],['Douala',88,'A2'],['Bafoussam',24,'A3'],['Garoua',17,'A4'],['Bamenda',15,'A5'],['Kribi',8,'A6'],['Soa',5,'A7'],['Nkolafamba',3,'A7'],['Mbankomo',0,'A7'],['Ngaoundéré',12,'A8'],['Ebolowa',6,'A9'],['Bertoua',5,'A10']];
+const arrondissement = v => VILLES.find(x=>x[0]===v)?.[2];
+const nbPros = v => VILLES.find(x=>x[0]===v)?.[1] ?? 1;
+// Ville et distance de chaque fiche quand on affiche les villes du même arrondissement.
+const REPLI = [['Soa','9 km'],['Nkolafamba','14 km'],['Soa','10 km'],['Nkolafamba','16 km']];
+const DETECTEE = {ville:'Yaoundé', pays:'Cameroun'};
+const SPECS = [
+  ['Pédiatre','fa-baby','ambre',38],['Gynécologue','fa-person-pregnant','corail',34],['Cardiologue','fa-heart-pulse','corail',27],
+  ['Dentiste','fa-tooth','bleu',25],['Ophtalmologue','fa-eye','violet',19],['Dermatologue','fa-hand-dots','ambre',15],
+  ['ORL','fa-ear-listen','vert',12],['Neurologue','fa-brain','violet',9],['Rhumatologue','fa-bone','bleu',7],
+  ['Psychiatre','fa-head-side-virus','violet',6],['Urologue','fa-droplet','bleu',5],
+];
+const P = 'https://randomuser.me/api/portraits/';
+const FICHES = {
+  generalistes:[
+    {n:'Dr Paul Mbarga', photo:P+'men/32.jpg', note:'4,8', avis:126, km:'1,2 km', video:true, ic:'fa-user'},
+    {n:'Dr Carine Owona', photo:P+'women/12.jpg', note:'4,7', avis:54, km:'2,9 km', ic:'fa-user'},
+    {n:'Dr Hervé Tchoua', photo:P+'men/75.jpg', note:'4,5', avis:29, km:'5,0 km', video:true, ic:'fa-user'},
+    {n:'Dr Jean Ebode', photo:null, note:'4,4', avis:18, km:'6,1 km', ic:'fa-user'},
+  ],
+  specialistes:[
+    {n:'Dr Estelle Fouda', photo:P+'women/44.jpg', note:'4,9', avis:88, km:'2,5 km', video:true, ic:'fa-user'},
+    {n:'Dr Samuel Nkoulou', photo:null, note:'4,6', avis:41, km:'3,8 km', ic:'fa-user'},
+    {n:'Dr Clarisse Etoa', photo:P+'women/65.jpg', note:'4,7', avis:63, km:'4,1 km', ic:'fa-user'},
+    {n:'Dr Bertrand Ayissi', photo:P+'men/61.jpg', note:'4,5', avis:20, km:'5,6 km', ic:'fa-user'},
+  ],
+  auxiliaires:[
+    {n:'Grâce Ateba', sous:'Infirmière · soins à domicile', photo:P+'women/30.jpg', note:'4,9', avis:37, km:'1,8 km', tag:['is-ok','fa-house','À domicile'], ic:'fa-user'},
+    {n:'Martine Essomba', sous:'Sage-femme', photo:P+'women/52.jpg', note:'4,8', avis:22, km:'3,2 km', ic:'fa-user'},
+    {n:'Yannick Mvogo', sous:'Kinésithérapeute', photo:P+'men/41.jpg', note:'4,6', avis:15, km:'4,0 km', ic:'fa-user'},
+  ],
+  centres:[
+    {n:'Clinique de la Cathédrale', sous:'Clinique', km:'1,1 km', adr:'Bastos, Yaoundé', ic:'fa-hospital'},
+    {n:'Hôpital Général', sous:'Hôpital', km:'5,4 km', adr:'Ngousso, Yaoundé', ic:'fa-hospital'},
+    {n:'Centre médical Essos', sous:'Centre médical', km:'3,7 km', adr:'Essos, Yaoundé', ic:'fa-hospital'},
+    {n:'Dispensaire de Mvog-Ada', sous:'Dispensaire', km:'4,2 km', adr:'Mvog-Ada, Yaoundé', ic:'fa-hospital'},
+  ],
+  pharmacies:[
+    {n:'Pharmacie du Soleil', km:'0,8 km', adr:'Bastos, Yaoundé', tag:['is-warn','fa-moon','De garde'], ic:'fa-prescription-bottle-medical'},
+    {n:'Pharmacie Emana', km:'6,0 km', adr:'Emana, Yaoundé', tag:['is-warn','fa-moon','De garde'], ic:'fa-prescription-bottle-medical'},
+    {n:'Pharmacie Mfoundi', km:'2,2 km', adr:'Centre-ville, Yaoundé', ic:'fa-prescription-bottle-medical'},
+    {n:"Pharmacie de l'Avenue", km:'3,5 km', adr:'Mvog-Mbi, Yaoundé', ic:'fa-prescription-bottle-medical'},
+  ],
+  compagnies:[
+    {n:'Assurances du Centre SA', sous:'Santé · Vie · Automobile', km:'1,5 km', adr:'Bastos, Yaoundé', tag:['is-ok','fa-check','Agréée'], ic:'fa-shield-heart'},
+    {n:'Mutuelle Santé Plus', sous:'Santé · Famille', km:'2,8 km', adr:'Centre-ville, Yaoundé', tag:['is-ok','fa-check','Agréée'], ic:'fa-shield-heart'},
+  ],
+  courtiers:[
+    {n:'Cabinet Ndi Courtage', sous:'Santé et entreprises', km:'2,0 km', adr:'Elig-Essono, Yaoundé', ic:'fa-handshake'},
+    {n:'Atlantic Courtage', sous:'Particuliers', km:'4,4 km', adr:'Biyem-Assi, Yaoundé', ic:'fa-handshake'},
+  ],
+};
+const PAR_PAGE = 3;   // comme la recherche guidée
+
+/* ---------- état ---------- */
+const etat = {service:null, ville:null, spec:null, page:0, geoOk:true};
+let ecran = 'accueil', pile = [];
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const service = () => [...SERVICES.sante, ...SERVICES.assurance].find(s=>s.k===etat.service);
+const etapes = () => service()?.spec ? ['ville','spec','resultats'] : ['ville','resultats'];
+const NOMS = {pro:'Espace professionnel', roles:'Inscription', liste:'', ville:'Ville', spec:'Spécialité', resultats:'Résultats'};
+const ECRANS = [['accueil','1. Accueil (page actuelle + alerte)'],['pro','2. Êtes-vous professionnel ?'],['roles','3. Choix du rôle'],['liste','4. Liste des professionnels'],['ville','5. Ville détectée'],['spec','6. Spécialité'],['resultats','7. Résultats'],['repli','8. Résultats : ville sans professionnel']];
+const nouveau = x => x.nouveau ? '<span class="rg-nouveau">NOUVEAU</span>' : '';
+const choix = ({ic, te, titre, sous='', attrs='', fin='', petit=false}) =>
+  `<button class="rg-choice ${petit?'is-sm':''}" ${attrs}><span class="rg-ic ${petit?'is-sm':''} rg-t-${te}"><i class="fa-solid ${ic}"></i></span><span><b>${titre}</b>${sous?`<small>${sous}</small>`:''}</span>${fin}<i class="fa-solid fa-chevron-right rg-chev"></i></button>`;
+
+/* ---------- navigation ---------- */
+function aller(e, empiler=true){
+  if(e===ecran) return;
+  if(empiler) pile.push(ecran);
+  ecran = e;
+  $('#accueil').classList.toggle('on', e==='accueil');
+  $('#rg').classList.toggle('on', e!=='accueil');
+  $$('.rg-view').forEach(v=>v.classList.toggle('on', v.dataset.e===e));
+  if(e==='ville') rendreVille();
+  if(e==='spec') rendreSpecs();
+  if(e==='resultats') rendreResultats();
+  majEnTete();
+  window.scrollTo(0,0);
+}
+function retour(){ aller(pile.length ? pile.pop() : 'accueil', false); }
+
+function majEnTete(){
+  $('#saut').value = ecran==='resultats' && nbPros(etat.ville)===0 ? 'repli' : ecran;
+  if(ecran==='accueil') return;
+  let texte, largeur;
+  if(['ville','spec','resultats'].includes(ecran)){
+    const l = etapes(), qs = l.filter(x=>x!=='resultats');
+    texte = ecran==='resultats' ? 'Résultats' : `Question ${qs.indexOf(ecran)+1} sur ${qs.length}`;
+    largeur = Math.round((l.indexOf(ecran)+1)/l.length*100);
+    $('#progNom').textContent = ecran==='resultats' ? service().t : NOMS[ecran];
+  } else {
+    texte = ecran==='liste' ? 'Choix de la recherche' : 'Professionnels';
+    largeur = ecran==='roles' ? 50 : 0;
+    $('#progNom').textContent = NOMS[ecran];
+  }
+  $('#progTexte').textContent = texte;
+  $('#progBarre').style.width = largeur + '%';
+  $('#fab').classList.toggle('hide', !['ville','spec'].includes(ecran));
+}
+
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('on'),2400); }
+
+/* ---------- rendus ---------- */
+function rendreFixes(){
+  const svc = s => choix({ic:s.ic, te:s.te, titre:s.t+nouveau(s), sous:s.s, attrs:`data-service="${s.k}"`, fin:`<span class="aps-nb-med is-compact">${s.n}</span>`, petit:true});
+  $('#ddSante').innerHTML = SERVICES.sante.map(svc).join('');
+  $('#ddAssurance').innerHTML = SERVICES.assurance.map(svc).join('');
+  const role = r => choix({ic:r.ic, te:r.te, titre:r.t+nouveau(r), sous:r.s,
+    attrs:`data-toast="${r.to ? `Ouvre la création de fiche existante (${r.to})` : 'Création de fiche « Auxiliaire de santé » : page à créer'}"`});
+  $('#rolesSante').innerHTML = ROLES.sante.map(role).join('');
+  $('#rolesAssurance').innerHTML = ROLES.assurance.map(role).join('');
+  $('#saut').innerHTML = ECRANS.map(([k,l])=>`<option value="${k}">${l}</option>`).join('');
+}
+
+function rendreVille(){
+  const b = $('#villeDetectee');
+  const quoi = service().t.toLowerCase();
+  clearTimeout(b._h);
+  delete b.dataset.ville;
+  if(etat.geoOk){
+    $('#villeSous').textContent = `Votre ville est détectée automatiquement, comme votre pays. On vous montre les ${quoi} de cette ville.`;
+    b.className = 'rg-choice rg-detect';
+    b.innerHTML = `<span class="rg-ic rg-t-plein"><i class="fa-solid fa-spinner"></i></span><span><b>Détection de votre ville…</b><small>À partir de votre position</small></span>`;
+    b._h = setTimeout(()=>{
+      b.innerHTML = `<span class="rg-ic rg-t-plein"><i class="fa-solid fa-location-crosshairs"></i></span><span><b>${DETECTEE.ville}</b><small>Ville détectée · ${DETECTEE.pays}</small></span><i class="fa-solid fa-chevron-right rg-chev"></i>`;
+      b.dataset.ville = DETECTEE.ville;
+    }, 700);
+  } else {
+    $('#villeSous').textContent = `Position indisponible : choisissez la ville où chercher les ${quoi}.`;
+    b.className = 'rg-choice rg-detect is-ko';
+    b.innerHTML = `<span class="rg-ic"><i class="fa-solid fa-location-crosshairs"></i></span><span><b>Ville non détectée</b><small>Pays détecté : ${DETECTEE.pays} · toucher pour réessayer</small></span>`;
+  }
+  $('#villeFiltre').value = '';
+  rendreVilles('');
+}
+function rendreVilles(f){
+  f = f.trim().toLowerCase();
+  const l = VILLES.filter(([v])=>(!f || v.toLowerCase().includes(f)) && !(etat.geoOk && !f && v===DETECTEE.ville)).slice(0, f ? 12 : 8);
+  $('#villes').innerHTML = l.map(([v,n])=>choix({ic:'fa-location-dot', te:'gris', titre:v, attrs:`data-ville="${v}"`, fin:`<span class="aps-nb-med ${n?'':'is-zero'}">${n?'<i class="fa-solid fa-user-doctor"></i>':''}${n} <small>pro${n>1?'s':''}</small></span>`, petit:true})).join('')
+    || '<p class="rg-muted">Aucune ville trouvée.</p>';
+}
+
+function rendreSpecs(f=''){
+  $('#specSous').textContent = `Médecins spécialistes à ${etat.ville}. La spécialité qui compte le plus de médecins d'abord.`;
+  f = f.trim().toLowerCase();
+  const l = SPECS.filter(([n])=>!f || n.toLowerCase().includes(f)).slice(0, f ? 18 : 9);
+  $('#specGrille').innerHTML = l.map(([n,ic,te,nb])=>`<button class="rg-tile" data-spec="${n}"><span class="rg-ic rg-t-${te}"><i class="fa-solid ${ic}"></i></span>${n}<span class="aps-nb-med is-compact">${nb}</span></button>`).join('')
+    || '<p class="rg-muted" style="grid-column:1/-1">Aucune spécialité ne correspond.</p>';
+}
+
+function rendreResultats(){
+  const s = service();
+  // Aucun professionnel dans la ville choisie : on affiche ceux des autres villes
+  // du même arrondissement, et chaque carte indique la ville du professionnel.
+  const repli = nbPros(etat.ville) === 0;
+  const voisines = VILLES.filter(x=>x[2]===arrondissement(etat.ville) && x[0]!==etat.ville && x[1]>0).map(x=>x[0]);
+  const liste = FICHES[s.k]
+    .map((d,i)=> repli ? {...d, ville:REPLI[i%REPLI.length][0], km:REPLI[i%REPLI.length][1]} : {...d, ville:etat.ville})
+    .filter(d=> !repli || voisines.includes(d.ville))
+    .sort((a,b)=> repli ? parseFloat(a.km)-parseFloat(b.km) : 0);
+  const pages = Math.max(1, Math.ceil(liste.length/PAR_PAGE));
+  etat.page = Math.min(etat.page, pages-1);
+  const n = liste.length;
+  const nom = s.k==='specialistes' && etat.spec ? `${etat.spec.toLowerCase()}${n>1?'s':''}` : s.t.toLowerCase();
+  $('#resTitre').textContent = repli ? `${n} ${nom} près de ${etat.ville}` : `${n} ${nom} à ${etat.ville}`;
+  $('#repli').innerHTML = repli ? `<div class="rg-repli"><i class="fa-solid fa-circle-info"></i><span><b>Aucun professionnel à ${etat.ville} pour le moment.</b>Voici ceux des villes du même arrondissement : ${voisines.join(', ')}.</span></div>` : '';
+  const puces = [[s.ic, s.t, 'liste'], ['fa-location-dot', etat.ville, 'ville']];
+  if(s.spec) puces.push(['fa-stethoscope', etat.spec || 'Toutes spécialités', 'spec']);
+  $('#puces').innerHTML = puces.map(([ic,t,e])=>`<button data-aller="${e}"><i class="fa-solid ${ic}"></i><span>${t}</span></button>`).join('');
+  const medecin = ['generalistes','specialistes'].includes(s.k);
+  $('#cartes').innerHTML = liste.slice(etat.page*PAR_PAGE, etat.page*PAR_PAGE+PAR_PAGE).map(d=>{
+    const sous = d.sous || (s.k==='specialistes' ? etat.spec || 'Cardiologue' : s.k==='generalistes' ? 'Médecine générale' : '');
+    const meta = [
+      d.note ? `<span><i class="fa-solid fa-star"></i><b>${d.note}</b> (${d.avis})</span>` : '',
+      `<span class="rg-ville"><i class="fa-solid fa-location-dot"></i>${d.ville}</span>`,
+      `<span><i class="fa-solid fa-route"></i>${d.km}</span>`,
+      d.video ? '<span><i class="fa-solid fa-video"></i>Vidéo possible</span>' : '',
+    ].join('');
+    const taille = s.k==='pharmacies' ? 60 : 52;
+    return `<div class="rg-card">
+      <div class="rg-card-h">
+        <span class="rg-ph" style="width:${taille}px;height:${taille}px;font-size:${taille*.4}px"><i class="fa-solid ${d.ic}"></i>${d.photo?`<img src="${d.photo}" alt="" onerror="this.remove()">`:''}</span>
+        <div style="min-width:0"><b>${d.n}</b>${sous?`<small>${sous}</small>`:''}<div class="rg-meta">${meta}</div>
+          ${d.tag?`<div class="rg-tags"><span class="rg-tag ${d.tag[0]}"><i class="fa-solid ${d.tag[1]}"></i>${d.tag[2]}</span></div>`:''}</div>
+      </div>
+      <div class="rg-card-f"><span class="rg-adr">${repli || !d.adr ? d.ville : `${d.adr.split(',')[0]}, ${d.ville}`}</span>
+        <button class="rg-btn-sm" data-toast="Ouvre la fiche existante">${medecin ? 'Voir le profil' : 'Voir la fiche'}<i class="fa-solid fa-arrow-right"></i></button></div>
+    </div>`;
+  }).join('') || `<div class="rg-noresult">Aucun professionnel à ${etat.ville} ni dans les villes du même arrondissement.</div>`;
+  $('#pages').innerHTML = pages<=1 ? '' :
+    `<button data-page="${etat.page-1}" ${etat.page===0?'disabled':''} aria-label="Page précédente"><i class="fa-solid fa-chevron-left"></i></button>` +
+    Array.from({length:pages},(_,p)=>`<button data-page="${p}" class="${p===etat.page?'is-sel':''}">${p+1}</button>`).join('') +
+    `<button data-page="${etat.page+1}" ${etat.page===pages-1?'disabled':''} aria-label="Page suivante"><i class="fa-solid fa-chevron-right"></i></button>`;
+}
+
+/* ---------- interactions ---------- */
+document.addEventListener('click', e=>{
+  const t = e.target;
+  // Menus « Santé » / « Assurance » : fermés au départ, un seul ouvert à la fois.
+  const dd = t.closest('[data-dd]');
+  if(dd){
+    const bloc = dd.parentElement, ouvrir = !bloc.classList.contains('is-open');
+    $$('.rg-dd').forEach(b=>b.classList.remove('is-open'));
+    bloc.classList.toggle('is-open', ouvrir);
+    return;
+  }
+  const sv = t.closest('[data-service]'); if(sv){ etat.service = sv.dataset.service; etat.spec = null; etat.page = 0; aller('ville'); return; }
+  if(t.closest('#villeDetectee')){
+    const b = $('#villeDetectee');
+    if(b.dataset.ville){ etat.ville = b.dataset.ville; etat.page = 0; aller(service().spec ? 'spec' : 'resultats'); }
+    else if(!etat.geoOk) toast('Autorisez la localisation dans le navigateur pour détecter votre ville.');
+    return;
+  }
+  const vi = t.closest('[data-ville]'); if(vi){ etat.ville = vi.dataset.ville; etat.page = 0; aller(service().spec ? 'spec' : 'resultats'); return; }
+  const sp = t.closest('[data-spec]'); if(sp){ etat.spec = sp.dataset.spec || null; etat.page = 0; aller('resultats'); return; }
+  const pg = t.closest('[data-page]'); if(pg && !pg.disabled){ etat.page = +pg.dataset.page; rendreResultats(); window.scrollTo(0,0); return; }
+  const go = t.closest('[data-aller]');
+  if(go){ const k = go.dataset.aller; aller(k); if(k==='accueil') pile = []; return; }
+  const ts = t.closest('[data-toast]'); if(ts){ toast(ts.dataset.toast); return; }
+});
+$('#btnRetour').addEventListener('click', retour);
+$('#villeFiltre').addEventListener('input', e=>rendreVilles(e.target.value));
+$('#specFiltre').addEventListener('input', e=>rendreSpecs(e.target.value));
+$('#geoKo').addEventListener('change', e=>{ etat.geoOk = !e.target.checked; if(ecran==='ville') rendreVille(); });
+$('#saut').addEventListener('change', e=>{
+  let k = e.target.value;
+  if(k==='repli'){ k = 'resultats'; etat.ville = 'Mbankomo'; if(!etat.service) etat.service = 'generalistes'; }
+  else if(k==='resultats' && etat.ville==='Mbankomo') etat.ville = DETECTEE.ville;
+  if(['ville','resultats'].includes(k) && !etat.service) etat.service = 'generalistes';
+  if(k==='spec' || (k==='resultats' && etat.service==='specialistes')){ etat.service = 'specialistes'; etat.spec = etat.spec || 'Cardiologue'; }
+  if(['spec','resultats'].includes(k) && !etat.ville) etat.ville = DETECTEE.ville;
+  etat.page = 0;
+  aller(k, false);
+  pile = k==='accueil' ? [] : ['accueil'];
+});
+
+rendreFixes();
+majEnTete();
+</script>
+</body>
+</html>

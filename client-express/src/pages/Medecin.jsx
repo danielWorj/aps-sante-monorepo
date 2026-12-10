@@ -19,6 +19,8 @@ import BanniereExpress from '../components/medecin/BanniereExpress';
 import BadgeOrdre from '../components/medecin/BadgeOrdre';
 import { aUnTarif, libelleTarif } from '../utils/tarif';
 import { prochainCreneauLisible } from '../utils/creneaux';
+import { useEcranEtroit } from '../hooks/useEcranEtroit';
+import ParcoursMedecins from './medecins/ParcoursMedecins';
 import './../assets/styles/medecin.css';
 import './../assets/styles/annuaire-2026.css';
 
@@ -54,7 +56,15 @@ function lienItineraire(destLat, destLng, origine) {
     : `https://www.google.com/maps/dir/?api=1&destination=${destination}`;
 }
 
+// Page /medecin : sur écran étroit (téléphone, ou fenêtre étroite sur PC),
+// parcours mobile en quelques écrans (pages/medecins/ParcoursMedecins.jsx,
+// maquette mobile/medecins-ui.html) ; sinon l'annuaire complet ci-dessous.
 export default function Medecin() {
+  const etroit = useEcranEtroit();
+  return etroit ? <ParcoursMedecins /> : <AnnuaireMedecins />;
+}
+
+function AnnuaireMedecins() {
   // Écran 1.1.3 du parcours d'onboarding (croquis) : arrivée ici
   // depuis OnboardingMedecinSpecialite.jsx avec specialite_id,
   // pays_exercice_id et ville_exercice_id déjà choisis en query

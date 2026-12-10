@@ -144,6 +144,7 @@ export {
   definirJourAgenda,
   retablirJourAgenda,
 } from "./agenda.controller.js";
+import { lireFiltreArrondissement } from "../lib/filtreArrondissement.js";
 
 // Doit rester synchronisé avec l'enum StatutVerificationMedecin du
 // schema.prisma : non_publie / en_cours / publie.
@@ -712,6 +713,10 @@ export async function creerMedecin(req, res, next) {
  * "Tous les médecins". Ville/pays d'exercice sont désormais inclus
  * (libellé, pas seulement l'ID de la FK).
  * Filtres optionnels : ?specialite_id=...&specialite=...&ville_exercice_id=...&pays_exercice_id=...&recherche=...&statut_verification=...
+ *   - arrondissement_id : médecins exerçant dans une ville de cet
+ *                       arrondissement (lib/filtreArrondissement.js).
+ *   - exclure_specialite_id : écarte une spécialité (ex. « spécialistes »
+ *                       = tout sauf la médecine générale).
  *   - specialite_id : filtre exact sur la FK (id de la table specialite).
  *   - specialite     : recherche par NOM de spécialité (relation), pour
  *                       les clients qui n'ont pas encore l'id sous la
@@ -762,6 +767,11 @@ export async function listerMedecins(req, res, next) {
       return res.status(400).json({ message: proximite.erreur });
     }
 
+    const arrondissement = lireFiltreArrondissement(req.query, "ville_exercice");
+    if (arrondissement.erreur) {
+      return res.status(400).json({ message: arrondissement.erreur });
+    }
+
     const fenetre = analyserParametresFenetreCreneau(req.query);
     if (fenetre.erreur) {
       return res.status(400).json({ message: fenetre.erreur });
@@ -783,7 +793,9 @@ export async function listerMedecins(req, res, next) {
     // Filtre complet = filtres "à plat" + filtres RELATIONNELS (nom de
     // spécialité, nom/prénom de l'utilisateur) que geo.js refuse :
     // ceux-ci sont réappliqués côté Prisma dans la branche proximité.
-    const where = { ...whereGeo };
+    const where = { ...whereGeo, ...arrondissement.where };
+    const exclure = String(req.query.exclure_specialite_id || "").trim();
+    if (!specialite_id && /^[0-9a-f-]{36}$/i.test(exclure)) where.specialite_id = { not: exclure };
     if (!specialite_id && specialite) {
       where.specialite = { nom: { contains: specialite, mode: "insensitive" } };
     }
@@ -1479,11 +1491,13 @@ export async function supprimerMedecin(req, res, next) {
  *                           médecins ACTIVÉS uniquement (lib/activationMedecin.js),
  *                           0 compris (la spécialité reste listée), et trie
  *                           la liste par nombre décroissant puis par nom ;
- *   ?pays_id=...            restreint ce décompte au pays d'exercice.
+ *   ?pays_id=...            restreint ce décompte au pays d'exercice ;
+ *   ?ville_id=...           restreint ce décompte à la ville d'exercice
+ *                           (page Médecins mobile : spécialistes d'une ville).
  */
 export async function listerSpecialites(req, res, next) {
   try {
-    const { recherche, avec_nombre_medecins, pays_id } = req.query;
+    const { recherche, avec_nombre_medecins, pays_id, ville_id } = req.query;
 
     const where = {};
     if (recherche) where.nom = { contains: recherche, mode: "insensitive" };
@@ -1498,6 +1512,9 @@ export async function listerSpecialites(req, res, next) {
       // Identifiant mal formé : ignoré (un UUID invalide ferait échouer Prisma).
       if (typeof pays_id === "string" && /^[0-9a-f-]{36}$/i.test(pays_id.trim())) {
         whereMedecins.pays_exercice_id = pays_id.trim();
+      }
+      if (typeof ville_id === "string" && /^[0-9a-f-]{36}$/i.test(ville_id.trim())) {
+        whereMedecins.ville_exercice_id = ville_id.trim();
       }
       const comptes = await prisma.medecin.groupBy({
         by: ["specialite_id"],

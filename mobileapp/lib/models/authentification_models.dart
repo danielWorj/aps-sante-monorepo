@@ -131,7 +131,10 @@ class Utilisateur {
   final String utilisateurId;
   final String nom;
   final String prenom;
-  final String email;
+
+  /// Null pour un compte sans e-mail (inscription par numéro + PIN) : le
+  /// serveur ne renvoie jamais l'adresse technique de ces comptes.
+  final String? email;
   final String? telephone;
   final RoleUtilisateur role;
   final String paysId;
@@ -173,7 +176,7 @@ class Utilisateur {
       utilisateurId: json['utilisateur_id'] as String,
       nom: json['nom'] as String,
       prenom: json['prenom'] as String,
-      email: json['email'] as String,
+      email: _lire<String>(json, 'email'),
       telephone: _lire<String>(json, 'telephone'),
       role: RoleUtilisateur.fromApi(json['role'] as String?),
       paysId: json['pays_id'] as String,

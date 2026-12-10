@@ -1,0 +1,1169 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Page Médecins : parcours mobile complet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Maquette : page /medecin en affichage mobile (site web en fenêtre étroite).
+   Recherche : lieu -> (spécialité) -> liste ; puis profil et prise de RDV complète
+   (type -> créneau -> infos patient -> paiement -> confirmation).
+   Style repris de rdv-ui.html : aplats, vert #16996C, cartes rayon 12, bordure fine, sans ombre. */
+:root{
+  --g9:#0B4A35; --g8:#0F6B4C; --g7:#13845D; --g6:#16996C; --g5:#2FB283; --g3:#9FDCC1; --g2:#CDEEDD; --g1:#E7F6EE; --g0:#F3FAF6;
+  --co:#EE6847; --co1:#FDEBE5; --vi:#6B5CF0; --vi1:#EDEBFE; --am:#E59E2E; --am1:#FCF2DF; --am7:#9A6100; --sk:#2F80ED; --sk1:#E6F0FD;
+  --ink:#0D1B16; --ink2:#4A5A53; --ink3:#8A9992; --ink4:#BAC6C0;
+  --bg:#F5F7F6; --sf:#FFFFFF; --ln:#E3EAE6; --ln2:#D2DDD7;
+  --pg:#EDF2EF; --pg-ink:#0D1B16; --pg-ink2:#53635C; --pg-ln:#DCE5E0;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){ --pg:#0B1411; --pg-ink:#EAF2EE; --pg-ink2:#93A69D; --pg-ln:#1F2E28; }
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--pg);color:var(--pg-ink);font-family:'Plus Jakarta Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* ---------- page autour du téléphone ---------- */
+.page{min-height:100vh;display:flex;align-items:center;justify-content:center;gap:56px;padding:40px 16px}
+.side{max-width:340px}
+.side h1{font-size:32px;line-height:1.05;letter-spacing:-.035em;margin:0 0 14px}
+.side p{color:var(--pg-ink2);line-height:1.6;font-size:14px;margin:0 0 16px}
+.side h2{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--pg-ink2);margin:16px 0 6px}
+.steps{list-style:none;padding:0;margin:0;display:grid;gap:4px}
+.steps li{display:flex;align-items:center;gap:10px;font-size:13.5px;color:var(--pg-ink2);padding:6px 10px;border-radius:10px;border:1px solid transparent}
+.steps li b{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11px;border:1px solid var(--pg-ln)}
+.steps li.on{border-color:var(--pg-ln);color:var(--pg-ink);font-weight:600}
+.steps li.on b{background:var(--g6);border-color:var(--g6);color:#fff}
+.steps li.done b{background:var(--g1);border-color:var(--g3);color:var(--g8)}
+.tips{margin-top:16px;font-size:13px;color:var(--pg-ink2);line-height:1.55;border-top:1px solid var(--pg-ln);padding-top:12px}
+.tips b{color:var(--pg-ink)}
+.switch{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:13.5px;color:var(--pg-ink2);cursor:pointer}
+.switch input{width:18px;height:18px;accent-color:#16996C}
+
+.phone{width:390px;height:820px;border-radius:44px;background:#0D1B16;padding:10px;flex:none}
+.screen{position:relative;width:100%;height:100%;border-radius:36px;overflow:hidden;background:var(--bg);color:var(--ink);display:flex;flex-direction:column}
+@media (max-width:900px){ .side{display:none} }
+@media (max-width:520px){
+  .page{padding:0;display:block}
+  .phone{width:100%;height:100vh;height:100dvh;border-radius:0;padding:0}
+  .screen{border-radius:0}
+}
+
+/* ---------- barre du site (navbar mobile) ---------- */
+.status{height:40px;display:flex;align-items:center;justify-content:space-between;padding:0 26px;font-size:13px;font-weight:700;flex:none;background:var(--sf)}
+@media (max-width:520px){ .status{display:none} }
+.nav{display:flex;align-items:center;gap:10px;padding:4px 16px 10px;flex:none;border-bottom:1px solid var(--ln);background:var(--sf)}
+.brand{display:flex;align-items:center;gap:8px;font-weight:800;letter-spacing:-.02em;font-size:16px}
+.brand i{width:28px;height:28px;border-radius:8px;background:var(--g6);display:grid;place-items:center;color:#fff;font-style:normal;font-size:13px}
+.nav .sp{flex:1}
+.icon-btn{width:40px;height:40px;border-radius:12px;border:1px solid var(--ln);background:var(--sf);display:grid;place-items:center}
+.icon-btn[disabled]{opacity:.35;cursor:default}
+
+/* menu (burger) */
+.menu{position:absolute;inset:0;z-index:8;background:rgba(13,27,22,.35);opacity:0;pointer-events:none;transition:opacity .2s}
+.menu.on{opacity:1;pointer-events:auto}
+.menu-p{position:absolute;top:0;right:0;bottom:0;width:78%;background:var(--sf);padding:56px 16px 16px;transform:translateX(100%);transition:transform .25s ease}
+.menu.on .menu-p{transform:none}
+.menu-p a{display:flex;align-items:center;gap:12px;padding:13px 12px;border-radius:12px;color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}
+.menu-p a.on{background:var(--g1);color:var(--g8)}
+.menu-p a svg.i{color:var(--g6)}
+
+/* ---------- en-tête du parcours ---------- */
+.top{display:flex;align-items:center;gap:10px;padding:12px 16px 10px;flex:none}
+.prog{flex:1}
+.prog-lbl{display:flex;justify-content:space-between;font-size:11.5px;color:var(--ink3);font-weight:600;margin-bottom:6px}
+.bar{height:6px;border-radius:99px;background:var(--ln);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--g6);border-radius:99px;transition:width .35s ease}
+
+/* ---------- écrans ---------- */
+.stage{flex:1;position:relative;overflow:hidden}
+.view{position:absolute;inset:0;overflow-y:auto;padding:4px 16px 24px;display:flex;flex-direction:column;
+  opacity:0;transform:translateX(28px);pointer-events:none;transition:opacity .28s ease,transform .28s ease}
+.view > *{flex-shrink:0}
+.view.on{opacity:1;transform:none;pointer-events:auto}
+.view.out{transform:translateX(-28px)}
+.ill{display:flex;justify-content:center;margin:16px 0 0}
+.ill svg{width:110px;height:82px}
+.q{font-size:22px;line-height:1.15;letter-spacing:-.03em;font-weight:800;margin:4px 0 6px}
+.q-sm{font-size:18px;line-height:1.2;letter-spacing:-.02em;font-weight:800;margin:8px 0 10px;text-align:center}
+.sub{font-size:14px;color:var(--ink2);margin:0 0 16px;line-height:1.5}
+.lbl{font-size:12px;font-weight:700;color:var(--ink3);text-transform:uppercase;letter-spacing:.08em;margin:18px 0 8px}
+.spacer{flex:1;min-height:16px}
+.cta{width:100%;height:52px;border-radius:12px;border:0;background:var(--g6);color:#fff;font-weight:700;font-size:15.5px;display:flex;align-items:center;justify-content:center;gap:8px}
+.cta[disabled]{background:var(--ln2);color:var(--ink3);cursor:default}
+.cta.ghost{background:transparent;color:var(--g7);border:1px solid var(--g3)}
+.link{background:none;border:0;color:var(--ink2);font-size:13.5px;font-weight:600;padding:12px;width:100%}
+.text-link{background:none;border:0;padding:0;color:var(--g7);font-weight:700;font-size:13px}
+.cnt{min-width:34px;height:28px;padding:0 9px;border-radius:99px;background:var(--g1);color:var(--g8);font-weight:800;font-size:13px;display:grid;place-items:center}
+.chipline{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.chipline button{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:99px;background:var(--sf);border:1px solid var(--ln);font-size:12.5px;font-weight:600;color:var(--ink2)}
+.chipline svg.i{width:14px;height:14px;color:var(--g6)}
+
+/* ===== Écran lieu ===== */
+.loc{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 12px;border-radius:12px;border:1px solid var(--ln);background:var(--sf)}
+.loc:hover{border-color:var(--g3)}
+.loc-ic{width:40px;height:40px;border-radius:11px;background:var(--g1);color:var(--g6);display:grid;place-items:center;flex:none}
+.loc-t{flex:1;min-width:0}
+.loc-t small{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;color:var(--ink3)}
+.loc-t b{display:block;font-size:15px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.loc-chg{color:var(--g7);font-weight:700;font-size:13px;text-decoration:underline;text-underline-offset:3px;flex:none}
+.gps{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:99px;background:var(--g1);color:var(--g8);font-size:10.5px;font-weight:700}
+.gps.wait{background:var(--am1);color:var(--am7)}
+.gps svg.i{width:12px;height:12px}
+.picks{display:grid;gap:10px}
+.pick{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:14px;border-radius:12px;border:1px solid var(--ln);background:var(--sf);transition:border-color .15s,background .15s}
+.pick:hover{border-color:var(--g3);background:var(--g0)}
+.pick .ic{width:48px;height:48px;border-radius:12px;display:grid;place-items:center;flex:none}
+.pick .ic svg.i{width:24px;height:24px}
+.pick b{display:block;font-size:16px;letter-spacing:-.01em}
+.pick .cnt{margin-left:auto}
+.pick .chev{color:var(--ink4)}
+.invite{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;border:1px solid var(--ln);background:var(--sf);font-size:12.5px;color:var(--ink2);text-decoration:none}
+.invite .ic{width:38px;height:38px;border-radius:11px;background:var(--vi1);color:var(--vi);display:grid;place-items:center;flex:none}
+.invite b{display:block;color:var(--ink);font-size:13.5px}
+.invite .chev{margin-left:auto;color:var(--ink4)}
+
+/* pop-up lieu */
+.modal{position:absolute;inset:0;z-index:7;background:rgba(13,27,22,.4);display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;pointer-events:none;transition:opacity .2s}
+.modal.on{opacity:1;pointer-events:auto}
+.modal-c{width:100%;background:var(--sf);border-radius:12px;border:1px solid var(--ln);padding:16px;display:grid;gap:12px;transform:translateY(12px);transition:transform .2s}
+.modal.on .modal-c{transform:none}
+.modal-h{display:flex;align-items:center;justify-content:space-between}
+.modal-h b{font-size:17px;letter-spacing:-.02em}
+.modal-h .icon-btn{width:34px;height:34px;border-radius:10px}
+.modal-f{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
+.modal-f .cta{height:46px;font-size:14.5px}
+.sel-f label{display:block;font-size:11.5px;font-weight:700;color:var(--ink3);margin:0 0 5px 2px}
+.sel-w{position:relative}
+.sel-w select{appearance:none;-webkit-appearance:none;width:100%;height:48px;border-radius:12px;border:1px solid var(--ln);background:var(--bg);padding:0 34px 0 12px;font-size:14.5px;font-weight:700;outline:0}
+.sel-w select:focus{border-color:var(--g6)}
+.sel-w svg.i{position:absolute;right:10px;top:50%;width:17px;height:17px;transform:translateY(-50%) rotate(90deg);color:var(--ink3);pointer-events:none}
+.relocate{display:flex;align-items:center;gap:6px;background:none;border:0;padding:2px;color:var(--g7);font-weight:700;font-size:12.5px;justify-self:start}
+.relocate svg.i{width:16px;height:16px}
+
+/* ===== Écran spécialités ===== */
+.search-wrap{position:sticky;top:-4px;z-index:2;background:var(--bg);padding:4px 0 2px;margin-top:-4px}
+.search{display:flex;align-items:center;gap:10px;height:48px;padding:0 14px;border-radius:12px;border:1px solid var(--ln);background:var(--sf);color:var(--ink3)}
+.search:focus-within{border-color:var(--g6)}
+.search input{border:0;outline:0;background:transparent;font-size:14.5px;flex:1;color:var(--ink)}
+.specs{border:1px solid var(--ln);border-radius:12px;background:var(--sf);overflow:hidden}
+.spec{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:11px 12px;border:0;border-bottom:1px solid var(--ln);background:transparent}
+.spec:last-child{border-bottom:0}
+.spec:hover{background:var(--g0)}
+.spec .ic{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;flex:none}
+.spec .nm{flex:1;min-width:0}
+.spec .nm b{display:block;font-size:14.5px}
+.spec .nm small{display:block;font-size:12px;color:var(--ink3);margin-top:1px}
+.spec.zero .cnt{background:var(--bg);color:var(--ink3);border:1px solid var(--ln)}
+.spec.zero .nm b{color:var(--ink2)}
+.spec .chev{color:var(--ink4);width:18px;height:18px}
+.none{padding:18px;text-align:center;color:var(--ink2);font-size:13.5px}
+
+/* ===== Écran liste ===== */
+.fallback{display:flex;gap:10px;padding:12px;border-radius:12px;border:1px solid #F3D9A6;background:var(--am1);margin:0 0 12px;font-size:12.5px;color:var(--am7);line-height:1.45}
+.fallback svg.i{width:18px;height:18px;margin-top:1px}
+.fallback b{display:block;color:var(--ink);font-size:13.5px;margin-bottom:2px}
+.doc{border:1px solid var(--ln);border-radius:12px;background:var(--sf);padding:12px;margin-bottom:10px}
+.doc-h{display:flex;gap:12px;align-items:center}
+.doc-h b{font-size:15px;display:flex;align-items:center;gap:5px}
+.doc-h b svg.i{width:16px;height:16px;color:var(--g6)}
+.doc-h small{display:block;color:var(--ink3);font-size:12.5px;margin-top:1px}
+.doc-meta{display:flex;gap:10px;font-size:12px;color:var(--ink2);margin-top:4px;flex-wrap:wrap}
+.doc-meta span{display:inline-flex;align-items:center;gap:4px}
+.doc-meta svg.i{width:14px;height:14px;color:var(--ink3)}
+.doc-meta .other{color:var(--am7);font-weight:700}
+.doc-meta .other svg.i{color:var(--am)}
+.ph{border-radius:12px;flex:none;overflow:hidden;background:var(--g1);color:var(--g7);display:grid;place-items:center}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph svg.i{width:55%;height:55%}
+.doc-f{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--ln);margin-top:10px;padding-top:10px}
+.price-lbl{display:block;font-size:11px;color:var(--ink3);font-weight:600}
+.price{font-size:15px;font-weight:800}
+.btns{display:flex;gap:6px}
+.btn-sm{height:38px;padding:0 13px;border-radius:10px;border:0;background:var(--g6);color:#fff;font-weight:700;font-size:13px;display:inline-flex;align-items:center;gap:6px}
+.btn-sm svg.i{width:16px;height:16px}
+.btn-sm.ghost{background:transparent;color:var(--g7);border:1px solid var(--g3)}
+.pager{display:flex;align-items:center;justify-content:center;gap:6px;margin:4px 0 12px}
+.pager button{min-width:36px;height:36px;border-radius:10px;border:1px solid var(--ln);background:var(--sf);font-weight:700;font-size:13px}
+.pager button.sel{background:var(--g6);border-color:var(--g6);color:#fff}
+.pager button[disabled]{opacity:.35;cursor:default}
+.empty{border:1px dashed var(--ln2);border-radius:12px;padding:18px 16px;text-align:center;background:var(--sf)}
+.empty .ic{width:52px;height:52px;border-radius:14px;background:var(--g1);color:var(--g6);display:grid;place-items:center;margin:0 auto 10px}
+.empty b{display:block;font-size:15px;margin-bottom:4px}
+.empty p{font-size:13px;color:var(--ink2);margin:0 0 12px;line-height:1.5}
+
+/* ===== Profil ===== */
+.prof-hero{height:190px;margin:-4px -16px 0;background:var(--g1);display:grid;place-items:center;overflow:hidden;color:var(--g7);flex-shrink:0}
+.prof-hero img{width:100%;height:100%;object-fit:cover}
+.prof-hero svg.i{width:80px;height:80px}
+.ordre{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;background:var(--g0);border:1px solid var(--g3);font-size:13px;font-weight:600;color:var(--g8);margin:12px 0}
+.ordre svg.i{color:var(--g6)}
+.ordre.wait{background:var(--am1);border-color:#F3D9A6;color:var(--am7)}
+.ordre.wait svg.i{color:var(--am)}
+.kv{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.kv div{border:1px solid var(--ln);border-radius:12px;background:var(--sf);padding:10px;text-align:center}
+.kv small{display:block;font-size:11px;color:var(--ink3);font-weight:600}
+.kv b{font-size:14px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:12px;background:var(--sf);border:1px solid var(--ln);margin-bottom:14px;position:sticky;top:0;z-index:2}
+.tabs button{border:0;background:transparent;padding:10px 4px;border-radius:9px;font-size:13.5px;font-weight:700;color:var(--ink2)}
+.tabs button.sel{background:var(--g1);color:var(--g8)}
+.tabs button span{font-weight:600;color:var(--ink3)}
+.tab-panel{display:none}
+.tab-panel.on{display:block}
+.info-card{border:1px solid var(--ln);border-radius:12px;background:var(--sf);padding:4px 14px;margin-bottom:6px}
+.info-row{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--ln)}
+.info-row:last-child{border-bottom:0}
+.info-row svg.i{color:var(--g6);margin-top:2px}
+.info-row b{display:block;font-size:14px}
+.info-row small{display:block;font-size:12.5px;color:var(--ink3);margin-top:2px}
+.info-note{font-size:12px;color:var(--ink3);margin:4px 0 10px;line-height:1.45}
+.hrs div{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--ln);font-size:13px}
+.hrs div:last-child{border-bottom:0}
+.hrs span{color:var(--ink2)}
+.hrs b{text-align:right}
+.hrs .off{color:var(--ink3);font-weight:600}
+.rating{display:flex;gap:16px;align-items:center;border:1px solid var(--ln);border-radius:12px;background:var(--sf);padding:14px;margin-bottom:10px}
+.rating-big{text-align:center;flex:none}
+.rating-big b{display:block;font-size:30px;letter-spacing:-.03em;line-height:1}
+.rating-big small{display:block;font-size:11.5px;color:var(--ink3);margin-top:4px}
+.stars{color:var(--am);font-size:13px;letter-spacing:1px}
+.rating-bars{flex:1;display:grid;gap:5px}
+.rating-bars div{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--ink3)}
+.rating-bars i{flex:1;height:6px;border-radius:99px;background:var(--ln);overflow:hidden}
+.rating-bars em{display:block;height:100%;background:var(--am);border-radius:99px}
+.review{border:1px solid var(--ln);border-radius:12px;background:var(--sf);padding:12px 14px;margin-bottom:8px}
+.review-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.review-h b{font-size:13.5px}
+.review-h small{margin-left:auto;font-size:11.5px;color:var(--ink3)}
+.review p{margin:6px 0 0;font-size:13px;color:var(--ink2);line-height:1.5}
+.verified{display:inline-flex;align-items:center;gap:3px;font-size:11px;color:var(--g7);font-weight:700}
+.verified svg.i{width:13px;height:13px}
+.sticky-cta{position:sticky;bottom:-24px;margin:12px -16px -24px;padding:12px 16px 16px;background:var(--sf);border-top:1px solid var(--ln);display:flex;align-items:center;gap:12px;z-index:3}
+.sticky-cta .price{font-size:16px}
+.sticky-cta .cta{flex:1;height:48px}
+
+/* ===== RDV : type ===== */
+.choices{display:grid;gap:10px}
+.choice{display:flex;align-items:center;gap:14px;text-align:left;width:100%;padding:14px;border-radius:12px;border:1px solid var(--ln);background:var(--sf);transition:border-color .15s,background .15s}
+.choice:hover{border-color:var(--g3)}
+.choice.sel{border-color:var(--g6);background:var(--g0)}
+.choice .ic{width:48px;height:48px;border-radius:12px;display:grid;place-items:center;flex:none}
+.choice .ic svg.i{width:24px;height:24px}
+.choice b{display:block;font-size:15.5px;letter-spacing:-.01em}
+.choice small{display:block;color:var(--ink3);font-size:12.5px;margin-top:2px}
+.choice .chev{margin-left:auto;color:var(--ink4)}
+.mini-doc{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;border:1px solid var(--ln);background:var(--sf);margin-bottom:14px}
+.mini-doc b{font-size:14px;display:block}
+.mini-doc small{font-size:12px;color:var(--ink3)}
+
+/* ===== RDV : créneau ===== */
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.day{flex:none;width:62px;padding:9px 0;border-radius:12px;border:1px solid var(--ln);background:var(--sf);text-align:center}
+.day small{display:block;font-size:11.5px;color:var(--ink3);font-weight:600}
+.day b{display:block;font-size:18px;margin-top:1px}
+.day em{display:block;font-style:normal;font-size:10.5px;color:var(--g7);font-weight:700;margin-top:1px}
+.day.sel{background:var(--g6);border-color:var(--g6);color:#fff}
+.day.sel small,.day.sel em{color:var(--g1)}
+.day[disabled]{opacity:.4;cursor:default}
+.day[disabled] em{color:var(--ink3)}
+.period{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--ink2);margin:14px 0 8px}
+.period svg.i{width:16px;height:16px;color:var(--ink3)}
+.hours{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.hour{padding:11px 0;border-radius:10px;border:1px solid var(--ln);background:var(--sf);font-weight:700;font-size:14px}
+.hour:hover{border-color:var(--g3)}
+.hour.sel{background:var(--g6);border-color:var(--g6);color:#fff}
+.no-slot{font-size:12.5px;color:var(--ink3)}
+
+/* ===== RDV : infos + paiement ===== */
+.recap{border:1px solid var(--ln);border-radius:12px;background:var(--sf);padding:14px;margin-bottom:16px}
+.recap-row{display:flex;align-items:center;gap:10px;font-size:13.5px;color:var(--ink2);margin-top:10px}
+.recap-row svg.i{width:17px;height:17px;color:var(--g6)}
+.recap-row b{color:var(--ink)}
+.recap-mod{margin-left:auto}
+.lieu-wait{color:var(--am7);font-weight:600}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px;border-radius:12px;background:var(--sf);border:1px solid var(--ln);margin-bottom:14px}
+.seg button{border:0;background:transparent;padding:10px 4px;border-radius:9px;font-size:13.5px;font-weight:700;color:var(--ink2);display:flex;align-items:center;justify-content:center;gap:6px}
+.seg button svg.i{width:17px;height:17px}
+.seg button.sel{background:var(--g1);color:var(--g8)}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:12.5px;font-weight:700;color:var(--ink2);margin-bottom:6px}
+.field input,.field textarea,.field select{width:100%;border:1px solid var(--ln);background:var(--sf);border-radius:12px;padding:0 14px;height:48px;font-size:14.5px;color:var(--ink);outline:0}
+.field textarea{height:76px;padding:12px 14px;resize:none}
+.field input:focus,.field textarea:focus,.field select:focus{border-color:var(--g6)}
+.field input[readonly]{background:var(--bg);color:var(--ink2)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.note{display:flex;gap:8px;font-size:12px;color:var(--ink3);line-height:1.45;margin:4px 0 14px}
+.note svg.i{width:16px;height:16px;color:var(--g6)}
+.connected{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--g0);border:1px solid var(--g3);font-size:12.5px;color:var(--g8);font-weight:600;margin-bottom:14px}
+.connected svg.i{width:18px;height:18px;color:var(--g6)}
+.pay{display:flex;align-items:center;gap:12px;padding:13px 14px;border-radius:12px;border:1px solid var(--ln);background:var(--sf);margin-bottom:8px;width:100%;text-align:left}
+.pay.sel{border-color:var(--g6);background:var(--g0)}
+.pay .logo{width:44px;height:30px;border-radius:7px;display:grid;place-items:center;font-size:10.5px;font-weight:800}
+.pay b{font-size:14.5px;display:block}
+.pay small{font-size:12px;color:var(--ink3)}
+.radio{margin-left:auto;width:20px;height:20px;border-radius:50%;border:2px solid var(--ln2);flex:none}
+.pay.sel .radio{border:6px solid var(--g6)}
+.total{border:1px solid var(--ln);border-radius:12px;background:var(--sf);padding:4px 14px;margin-top:8px}
+.total div{display:flex;justify-content:space-between;align-items:center;padding:9px 0;font-size:13.5px;color:var(--ink2);border-bottom:1px solid var(--ln)}
+.total div:last-child{border-bottom:0}
+.total div.t b{font-size:19px;color:var(--ink)}
+.timer{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:99px;background:var(--am1);color:var(--am7);font-size:12.5px;font-weight:700;margin-bottom:14px}
+.timer svg.i{width:15px;height:15px}
+
+/* attente de validation Mobile Money */
+.paywait{position:absolute;inset:0;z-index:7;background:rgba(13,27,22,.4);display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;pointer-events:none;transition:opacity .2s}
+.paywait.on{opacity:1;pointer-events:auto}
+.wait-c{width:100%;background:var(--sf);border-radius:12px;border:1px solid var(--ln);padding:22px 18px;text-align:center}
+.wait-c b{display:block;font-size:17px;margin:12px 0 4px}
+.wait-c p{font-size:13px;color:var(--ink2);margin:0 0 14px;line-height:1.5}
+.spin{width:44px;height:44px;border-radius:50%;border:4px solid var(--g1);border-top-color:var(--g6);margin:0 auto;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* ===== Confirmation ===== */
+.done{text-align:center;align-items:center}
+.done .ok{width:80px;height:80px;border-radius:50%;background:var(--g1);color:var(--g6);display:grid;place-items:center;margin:28px auto 16px}
+.done .ok svg.i{width:38px;height:38px;stroke-width:2.4}
+.steps-next{width:100%;text-align:left;border:1px solid var(--ln);border-radius:12px;background:var(--sf);padding:4px 14px;margin-bottom:14px}
+.steps-next div{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--ln);font-size:13px;color:var(--ink2);line-height:1.45}
+.steps-next div:last-child{border-bottom:0}
+.steps-next b.n{width:22px;height:22px;border-radius:50%;background:var(--g1);color:var(--g8);display:grid;place-items:center;font-size:11px;flex:none}
+
+.toast{position:absolute;left:16px;right:16px;bottom:24px;background:var(--ink);color:#fff;border-radius:12px;padding:12px 14px;font-size:13.5px;z-index:9;opacity:0;transform:translateY(10px);transition:.25s;pointer-events:none}
+.toast.on{opacity:1;transform:none}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="back" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol>
+    <symbol id="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></symbol>
+    <symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></symbol>
+    <symbol id="users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17" cy="9" r="2.6"/><path d="M17 14c2.7 0 4.5 1.9 4.5 4.6"/></symbol>
+    <symbol id="userplus" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3.1-7 7-7s7 3 7 7M19 8v6M16 11h6"/></symbol>
+    <symbol id="building" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M12 7v4M10 9h4M9 21v-4h6v4"/></symbol>
+    <symbol id="pill" viewBox="0 0 24 24"><rect x="2.5" y="8.5" width="19" height="7" rx="3.5" transform="rotate(-45 12 12)"/><path d="M8.5 8.5l7 7"/></symbol>
+    <symbol id="flask" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6L4.5 19a1.5 1.5 0 0 0 1.3 2h12.4a1.5 1.5 0 0 0 1.3-2L14 9V3"/></symbol>
+    <symbol id="home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></symbol>
+    <symbol id="pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+    <symbol id="locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></symbol>
+    <symbol id="badge" viewBox="0 0 24 24"><path d="M12 2l2.4 2.1 3.2-.3.8 3.1 2.8 1.6-1.2 3 1.2 3-2.8 1.6-.8 3.1-3.2-.3L12 22l-2.4-2.1-3.2.3-.8-3.1L2.8 15.5l1.2-3-1.2-3 2.8-1.6.8-3.1 3.2.3z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></symbol>
+    <symbol id="star" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></symbol>
+    <symbol id="video" viewBox="0 0 24 24"><rect x="2.5" y="6" width="13" height="12" rx="2"/><path d="M15.5 10.5l6-3.5v10l-6-3.5"/></symbol>
+    <symbol id="cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+    <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+    <symbol id="wallet" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M16 15h2"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></symbol>
+    <symbol id="lang" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9S14.5 18.5 12 21c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3z"/></symbol>
+    <symbol id="phone" viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M11 18h2"/></symbol>
+    <symbol id="bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/></symbol>
+    <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+    <symbol id="sunset" viewBox="0 0 24 24"><path d="M17 18a5 5 0 0 0-10 0M12 2v7M4.2 10.2l1.4 1.4M1 18h2M21 18h2M18.4 11.6l1.4-1.4M23 22H1M8 6l4-4 4 4"/></symbol>
+    <symbol id="moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></symbol>
+    <symbol id="stetho" viewBox="0 0 24 24"><path d="M5 3v6a5 5 0 0 0 10 0V3"/><path d="M10 14v2a5 5 0 0 0 10 0v-2"/><circle cx="20" cy="12" r="2"/></symbol>
+    <symbol id="baby" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 10h.01M15 10h.01M9.5 15a3.5 3.5 0 0 0 5 0"/></symbol>
+    <symbol id="female" viewBox="0 0 24 24"><circle cx="12" cy="9" r="5.5"/><path d="M12 14.5V22M8.5 18.5h7"/></symbol>
+    <symbol id="heart" viewBox="0 0 24 24"><path d="M20.8 5.6a5.5 5.5 0 0 0-7.8 0L12 6.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 22l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/><path d="M3.5 12h4l2-3 3 6 2-3h6"/></symbol>
+    <symbol id="tooth" viewBox="0 0 24 24"><path d="M12 5c-1.5-1.3-3-2-4.5-2C5 3 3.5 5 3.5 7.5c0 2.5 1 4 1.7 6.5.6 2.5.8 7 2.8 7 1.8 0 1.6-5 4-5s2.2 5 4 5c2 0 2.2-4.5 2.8-7 .7-2.5 1.7-4 1.7-6.5C20.5 5 19 3 16.5 3 15 3 13.5 3.7 12 5z"/></symbol>
+    <symbol id="eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="skin" viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8a8 8 0 0 0 16 0v-3a2 2 0 0 0-4 0"/></symbol>
+    <symbol id="brain" viewBox="0 0 24 24"><path d="M9.5 3A3.5 3.5 0 0 0 6 6.5a3.5 3.5 0 0 0-2 6.3A3.5 3.5 0 0 0 7 18a3 3 0 0 0 5 2V4.5A2.5 2.5 0 0 0 9.5 3zM14.5 3A3.5 3.5 0 0 1 18 6.5a3.5 3.5 0 0 1 2 6.3A3.5 3.5 0 0 1 17 18a3 3 0 0 1-5 2"/></symbol>
+    <symbol id="bone" viewBox="0 0 24 24"><path d="M17 10c.7-.5 1.6-.5 2.4 0a2.5 2.5 0 0 0 0-4.3 2.5 2.5 0 0 0-3.7-2.1c-.5.8-.5 1.7 0 2.4L7.6 14c-.7-.5-1.6-.5-2.4 0a2.5 2.5 0 0 0-3.7 2.1 2.5 2.5 0 0 0 2.1 3.7 2.5 2.5 0 0 0 4.3 0c-.5-.8-.5-1.7 0-2.4z"/></symbol>
+    <symbol id="ear" viewBox="0 0 24 24"><path d="M6 8.5a6 6 0 1 1 12 0c0 3-2 4.2-3 5.5-.9 1.2-.6 3-1.6 4.4A3.3 3.3 0 0 1 8 17"/><path d="M15 8.5a3 3 0 0 0-6 0"/></symbol>
+    <symbol id="lungs" viewBox="0 0 24 24"><path d="M12 3v8M12 11l-3 2M12 11l3 2"/><path d="M8.5 7C6 7 4 10.5 3.5 15c-.3 2.6.6 4.5 2.8 4.5C9 19.5 9 17 9 15V8.5"/><path d="M15.5 7C18 7 20 10.5 20.5 15c.3 2.6-.6 4.5-2.8 4.5C15 19.5 15 17 15 15V8.5"/></symbol>
+  </defs>
+</svg>
+
+<div class="page">
+  <aside class="side">
+    <h1>Page Médecins sur mobile</h1>
+    <p>Sur un petit écran (téléphone, ou fenêtre étroite sur PC), le lien <b>Médecins</b> du menu ouvre ce parcours. Sur grand écran, la page actuelle ne change pas.</p>
+    <h2>Recherche</h2>
+    <ol class="steps" id="stepsRecherche"></ol>
+    <h2>Rendez-vous</h2>
+    <ol class="steps" id="stepsRdv"></ol>
+    <label class="switch"><input type="checkbox" id="swConnected">Simuler un patient déjà connecté</label>
+    <div class="tips">
+      <b>À essayer :</b><br>
+      • <b>Soa</b>, <b>Un spécialiste</b>, <b>Cardiologie</b> : repli sur l'arrondissement.<br>
+      • <b>Soa</b>, <b>Un spécialiste</b>, <b>Neurologie</b> : aucun résultat.<br>
+      • Un médecin sans « Vidéo » : l'étape « Type » est sautée.<br>
+      • Menu ☰ puis <b>Médecins</b> : retour au premier écran.
+    </div>
+  </aside>
+
+  <div class="phone">
+    <div class="screen">
+      <div class="status"><span>9:41</span><span>●●● 5G</span></div>
+
+      <div class="nav">
+        <span class="brand"><i>A</i>AZA SANTE</span>
+        <span class="sp"></span>
+        <button class="icon-btn" id="btnMenu" aria-label="Menu"><svg class="i"><use href="#menu"/></svg></button>
+      </div>
+
+      <div class="top">
+        <button class="icon-btn" id="btnBack" aria-label="Retour"><svg class="i"><use href="#back"/></svg></button>
+        <div class="prog">
+          <div class="prog-lbl"><span id="progTxt">Étape 1 sur 3</span><span id="progName">Lieu</span></div>
+          <div class="bar"><i id="progBar" style="width:33%"></i></div>
+        </div>
+      </div>
+
+      <div class="stage">
+
+        <!-- ============ RECHERCHE 1 : lieu + généraliste / spécialiste ============ -->
+        <section class="view on" data-step="lieu">
+          <button class="loc" id="btnLieu">
+            <span class="loc-ic"><svg class="i"><use href="#pin"/></svg></span>
+            <span class="loc-t">
+              <small>Votre position <span class="gps wait" id="gpsBadge"><svg class="i"><use href="#locate"/></svg><span id="gpsTxt">Détection…</span></span></small>
+              <b id="lieuTxt">…</b>
+            </span>
+            <span class="loc-chg">Changer</span>
+          </button>
+
+          <div class="ill">
+            <svg viewBox="0 0 190 140">
+              <circle cx="95" cy="74" r="62" fill="#E7F6EE"/>
+              <rect x="58" y="34" width="74" height="86" rx="10" fill="#fff" stroke="#16996C" stroke-width="3"/>
+              <circle cx="95" cy="62" r="14" fill="#16996C"/>
+              <path d="M71 108c0-14 11-24 24-24s24 10 24 24z" fill="#16996C"/>
+              <path d="M88 92v8M84 96h8" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+              <circle cx="146" cy="40" r="15" fill="#EE6847"/>
+              <path d="M146 33v14M139 40h14" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <h2 class="q-sm">Quel médecin cherchez-vous ?</h2>
+          <div class="picks">
+            <button class="pick" id="btnGen">
+              <span class="ic" style="background:var(--g1);color:var(--g7)"><svg class="i"><use href="#stetho"/></svg></span>
+              <span><b>Un généraliste</b></span>
+              <span class="cnt" id="genCnt">0</span>
+              <svg class="i chev"><use href="#chev"/></svg>
+            </button>
+            <button class="pick" id="btnSpe">
+              <span class="ic" style="background:var(--vi1);color:var(--vi)"><svg class="i"><use href="#heart"/></svg></span>
+              <span><b>Un spécialiste</b></span>
+              <span class="cnt" id="speCnt">0</span>
+              <svg class="i chev"><use href="#chev"/></svg>
+            </button>
+          </div>
+
+          <div class="spacer"></div>
+          <a class="invite" href="#" data-toast="→ /devenir-medecin">
+            <span class="ic"><svg class="i"><use href="#userplus"/></svg></span>
+            <span><b>Vous êtes médecin ?</b>Créez votre fiche sur AZA SANTE</span>
+            <svg class="i chev"><use href="#chev"/></svg>
+          </a>
+        </section>
+
+        <!-- ============ RECHERCHE 2 : spécialités (avec compteurs de la ville) ============ -->
+        <section class="view" data-step="spec">
+          <h2 class="q">Quelle spécialité ?</h2>
+          <div class="chipline" id="specChips"></div>
+          <div class="search-wrap">
+            <label class="search"><svg class="i"><use href="#search"/></svg><input placeholder="Rechercher une spécialité" id="specSearch" autocomplete="off"></label>
+          </div>
+          <div class="lbl" id="specLbl">Spécialités</div>
+          <div class="specs" id="specList"></div>
+        </section>
+
+        <!-- ============ RECHERCHE 3 : liste des médecins ============ -->
+        <section class="view" data-step="liste">
+          <h2 class="q" id="resTitle">Médecins</h2>
+          <div class="chipline" id="resChips"></div>
+          <div id="resFallback"></div>
+          <div id="docs"></div>
+          <div class="pager" id="pager"></div>
+        </section>
+
+        <!-- ============ PROFIL DU MÉDECIN ============ -->
+        <section class="view" data-step="profil">
+          <div class="prof-hero" id="profHero"></div>
+          <h2 class="q" style="margin-top:14px" id="profNom"></h2>
+          <p class="sub" style="margin:0" id="profSpec"></p>
+          <div class="ordre" id="profOrdre"></div>
+          <div class="kv" id="profKv"></div>
+          <div class="tabs" id="profTabs">
+            <button class="sel" data-tab="bio">Bio</button>
+            <button data-tab="avis">Avis <span id="profAvisTab"></span></button>
+            <button data-tab="horaires">Horaires</button>
+          </div>
+          <div class="tab-panel on" data-panel="bio">
+            <div class="lbl" style="margin-top:0">À propos</div>
+            <p class="sub" id="profBio"></p>
+            <div class="lbl">Lieu d'exercice</div>
+            <div class="info-card">
+              <div class="info-row"><svg class="i"><use href="#building"/></svg><span><b id="profLieu"></b><small id="profAdr"></small></span></div>
+              <div class="info-row" id="profVisioRow"><svg class="i"><use href="#video"/></svg><span><b>Téléconsultation</b><small>En vidéo depuis l'application ou le site</small></span></div>
+              <div class="info-row"><svg class="i"><use href="#lang"/></svg><span><b>Langues</b><small id="profLang"></small></span></div>
+            </div>
+            <p class="info-note">Pour un RDV au cabinet, le médecin confirme le lieu exact après le paiement.</p>
+          </div>
+          <div class="tab-panel" data-panel="avis">
+            <div class="rating">
+              <div class="rating-big"><b id="profNote"></b><span class="stars">★★★★★</span><small id="profAvisTot"></small></div>
+              <div class="rating-bars">
+                <div><span>5</span><i><em style="width:78%"></em></i></div>
+                <div><span>4</span><i><em style="width:15%"></em></i></div>
+                <div><span>3</span><i><em style="width:5%"></em></i></div>
+                <div><span>2</span><i><em style="width:1%"></em></i></div>
+                <div><span>1</span><i><em style="width:1%"></em></i></div>
+              </div>
+            </div>
+            <div class="review"><div class="review-h"><b>Brice T.</b><span class="stars">★★★★★</span><small>il y a 3 jours</small></div><span class="verified"><svg class="i"><use href="#check"/></svg>Consultation vérifiée</span><p>Très à l'écoute, explications claires. Le rendez-vous a commencé à l'heure.</p></div>
+            <div class="review"><div class="review-h"><b>Nadège M.</b><span class="stars">★★★★☆</span><small>il y a 2 semaines</small></div><span class="verified"><svg class="i"><use href="#check"/></svg>Consultation vérifiée</span><p>Bonne consultation pour mon fils, un peu d'attente sur place.</p></div>
+            <div class="review"><div class="review-h"><b>Joseph E.</b><span class="stars">★★★★★</span><small>il y a 1 mois</small></div><span class="verified"><svg class="i"><use href="#check"/></svg>Consultation vérifiée</span><p>Téléconsultation simple, ordonnance reçue directement dans l'application.</p></div>
+            <button class="link">Voir tous les avis</button>
+          </div>
+          <div class="tab-panel" data-panel="horaires">
+            <div class="info-card hrs">
+              <div><span>Lundi – Vendredi</span><b>08:00 – 12:00 · 14:00 – 18:00</b></div>
+              <div><span>Samedi</span><b>08:00 – 13:00</b></div>
+              <div><span>Dimanche</span><b class="off">Fermé</b></div>
+            </div>
+          </div>
+          <div class="spacer"></div>
+          <div class="sticky-cta">
+            <span><span class="price-lbl">Consultation</span><span class="price" id="profPrix"></span></span>
+            <button class="cta" id="btnProfRdv"><svg class="i"><use href="#cal"/></svg>Prendre rendez-vous</button>
+          </div>
+        </section>
+
+        <!-- ============ RDV 1 : type de consultation ============ -->
+        <section class="view" data-step="type">
+          <div class="mini-doc" id="miniDocType"></div>
+          <h2 class="q">Comment voulez-vous consulter ?</h2>
+          <p class="sub">La téléconsultation se fait en vidéo, sans vous déplacer.</p>
+          <div class="choices">
+            <button class="choice" data-type="cabinet">
+              <span class="ic" style="background:var(--g1);color:var(--g7)"><svg class="i"><use href="#building"/></svg></span>
+              <span><b>Au cabinet</b><small id="typeCabSub">Je me déplace chez le médecin</small></span>
+              <svg class="i chev"><use href="#chev"/></svg>
+            </button>
+            <button class="choice" data-type="visio">
+              <span class="ic" style="background:var(--vi1);color:var(--vi)"><svg class="i"><use href="#video"/></svg></span>
+              <span><b>Téléconsultation</b><small>En vidéo depuis mon téléphone</small></span>
+              <svg class="i chev"><use href="#chev"/></svg>
+            </button>
+          </div>
+        </section>
+
+        <!-- ============ RDV 2 : créneau (agenda du médecin) ============ -->
+        <section class="view" data-step="creneau">
+          <div class="mini-doc" id="miniDocCreneau"></div>
+          <h2 class="q">Choisissez un créneau</h2>
+          <p class="sub" style="margin-bottom:10px">Seuls les créneaux libres du médecin sont affichés.</p>
+          <div class="lbl" style="margin-top:4px">Jour</div>
+          <div class="chips" id="days"></div>
+          <div id="hoursWrap"></div>
+          <div class="spacer"></div>
+          <button class="cta" id="btnCreneau" disabled>Continuer</button>
+        </section>
+
+        <!-- ============ RDV 3 : infos patient ============ -->
+        <section class="view" data-step="infos">
+          <h2 class="q">Vos informations</h2>
+          <p class="sub">Vérifiez le rendez-vous, puis indiquez qui consulte.</p>
+          <div class="recap" id="recap"></div>
+          <div class="connected" id="connectedBox"><svg class="i"><use href="#check"/></svg>Connecté : Aminata Ngono · +237 6 90 12 34 56</div>
+          <div class="lbl" style="margin-top:0">Pour qui ?</div>
+          <div class="seg" id="segQui">
+            <button class="sel" data-qui="moi"><svg class="i"><use href="#user"/></svg>Pour moi</button>
+            <button data-qui="proche"><svg class="i"><use href="#users"/></svg>Pour un proche</button>
+          </div>
+          <div class="field" id="fLienWrap" style="display:none"><label>Lien avec vous</label>
+            <select id="fLien"><option>Enfant</option><option>Parent</option><option>Conjoint(e)</option><option>Autre</option></select>
+          </div>
+          <div class="field"><label>Nom et prénom du patient</label><input id="fNom" placeholder="Ex. : Aminata Ngono"></div>
+          <div class="row2">
+            <div class="field"><label>Âge</label><input id="fAge" inputmode="numeric" placeholder="Ex. : 34"></div>
+            <div class="field"><label>Sexe</label><select id="fSexe"><option value="">Choisir</option><option>Femme</option><option>Homme</option></select></div>
+          </div>
+          <div class="field" id="fTelWrap"><label>Votre numéro WhatsApp</label><input id="fTel" inputmode="tel" placeholder="+237 6 …">
+            <div class="note" style="margin:8px 0 0"><svg class="i"><use href="#phone"/></svg><span>Votre numéro sera vérifié par WhatsApp : vous y recevrez votre code PIN d'accès à l'espace patient. <button class="text-link" id="btnLogin">J'ai déjà un compte</button></span></div>
+          </div>
+          <div class="field"><label>Motif (facultatif)</label><textarea placeholder="Ex. : fièvre depuis 3 jours"></textarea></div>
+          <div class="note"><svg class="i"><use href="#lock"/></svg>Seul le médecin choisi voit ces informations.</div>
+          <button class="cta" id="btnInfos">Continuer vers le paiement</button>
+        </section>
+
+        <!-- ============ RDV 4 : paiement ============ -->
+        <section class="view" data-step="paiement">
+          <h2 class="q">Paiement</h2>
+          <span class="timer"><svg class="i"><use href="#clock"/></svg>Créneau réservé pour vous : <span id="timer">10:00</span></span>
+          <button class="pay sel" data-pay="om">
+            <span class="logo" style="background:#FF7900;color:#fff">orange</span>
+            <span><b>Orange Money</b><small>Validez sur votre téléphone</small></span><span class="radio"></span>
+          </button>
+          <button class="pay" data-pay="momo">
+            <span class="logo" style="background:#FFCC00;color:#0D1B16">MoMo</span>
+            <span><b>MTN Mobile Money</b><small>Validez sur votre téléphone</small></span><span class="radio"></span>
+          </button>
+          <button class="pay" data-pay="carte">
+            <span class="logo" style="background:var(--sk1);color:var(--sk)"><svg class="i" style="width:18px;height:18px"><use href="#wallet"/></svg></span>
+            <span><b>Carte bancaire</b><small>Visa, Mastercard</small></span><span class="radio"></span>
+          </button>
+          <div class="field" id="momoField" style="margin-top:10px"><label>Numéro Mobile Money</label><input id="fMomo" inputmode="tel" value="+237 6 90 12 34 56"></div>
+          <div class="total">
+            <div><span>Consultation</span><b id="payCons"></b></div>
+            <div><span>Frais de service</span><b>0 FCFA</b></div>
+            <div class="t"><span>Total à payer</span><b id="payTotal"></b></div>
+          </div>
+          <div class="note" style="margin-top:12px"><svg class="i"><use href="#shield"/></svg>Remboursé si le médecin annule le rendez-vous.</div>
+          <div class="spacer"></div>
+          <button class="cta" id="btnPay"></button>
+        </section>
+
+        <!-- ============ RDV 5 : confirmation ============ -->
+        <section class="view done" data-step="ok">
+          <div class="ok"><svg class="i"><use href="#check"/></svg></div>
+          <h2 class="q">Rendez-vous confirmé</h2>
+          <p class="sub" id="okSub">Vous recevrez un rappel la veille et une heure avant.</p>
+          <div class="recap" id="recapOk" style="width:100%;text-align:left"></div>
+          <div class="steps-next" id="okNext"></div>
+          <div class="spacer"></div>
+          <button class="cta" style="margin-bottom:8px" data-toast="→ Espace patient : mes rendez-vous">Voir mes rendez-vous</button>
+          <div class="row2" style="width:100%">
+            <button class="cta ghost" data-toast="→ Ajouté à l'agenda du téléphone" style="font-size:14px"><svg class="i"><use href="#cal"/></svg>Agenda</button>
+            <button class="cta ghost" data-toast="Reçu PDF téléchargé" style="font-size:14px"><svg class="i"><use href="#download"/></svg>Reçu</button>
+          </div>
+          <button class="link" id="btnAgain">Retour aux médecins</button>
+        </section>
+
+      </div>
+
+      <!-- Pop-up : changer de pays / ville -->
+      <div class="modal" id="modal">
+        <div class="modal-c" role="dialog" aria-labelledby="modalT">
+          <div class="modal-h">
+            <b id="modalT">Changer de lieu</b>
+            <button class="icon-btn" id="btnModalClose" aria-label="Fermer"><svg class="i"><use href="#close"/></svg></button>
+          </div>
+          <div class="sel-f"><label for="selPays">Pays</label>
+            <div class="sel-w"><select id="selPays"></select><svg class="i"><use href="#chev"/></svg></div>
+          </div>
+          <div class="sel-f"><label for="selVille">Ville</label>
+            <div class="sel-w"><select id="selVille"></select><svg class="i"><use href="#chev"/></svg></div>
+          </div>
+          <button class="relocate" id="btnLocate"><svg class="i"><use href="#locate"/></svg>Utiliser ma position actuelle</button>
+          <div class="modal-f">
+            <button class="cta ghost" id="btnModalCancel">Annuler</button>
+            <button class="cta" id="btnModalOk">Valider</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Attente de validation Mobile Money -->
+      <div class="paywait" id="waitPay">
+        <div class="wait-c">
+          <div class="spin"></div>
+          <b>Validez sur votre téléphone</b>
+          <p id="waitTxt">Composez votre code secret Mobile Money pour confirmer le paiement.</p>
+          <button class="link" id="btnWaitCancel" style="padding:6px">Annuler</button>
+        </div>
+      </div>
+
+      <!-- Menu du site -->
+      <div class="menu" id="menu">
+        <div class="menu-p">
+          <button class="icon-btn" id="btnMenuClose" aria-label="Fermer" style="position:absolute;top:10px;right:16px"><svg class="i"><use href="#close"/></svg></button>
+          <a href="#" data-nav="accueil"><svg class="i"><use href="#home"/></svg>Accueil</a>
+          <a href="#" data-nav="medecins" class="on"><svg class="i"><use href="#stetho"/></svg>Médecins</a>
+          <a href="#" data-nav="pharmacies"><svg class="i"><use href="#pill"/></svg>Pharmacies</a>
+          <a href="#" data-nav="centres"><svg class="i"><use href="#building"/></svg>Centres de santé</a>
+          <a href="#" data-nav="labos"><svg class="i"><use href="#flask"/></svg>Laboratoires</a>
+          <a href="#" data-nav="connexion"><svg class="i"><use href="#user"/></svg>Se connecter</a>
+        </div>
+      </div>
+
+      <div class="toast" id="toast"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// =====================================================================
+// Données d'exemple
+// =====================================================================
+const PAYS = [
+  {id:'CM', nom:'Cameroun', villes:[
+    {nom:'Yaoundé', arr:'Mfoundi'}, {nom:'Douala', arr:'Wouri'},
+    {nom:'Soa', arr:'Méfou-et-Afamba'}, {nom:'Mfou', arr:'Méfou-et-Afamba'}, {nom:'Nkolafamba', arr:'Méfou-et-Afamba'},
+    {nom:'Bafoussam', arr:'Mifi'},
+  ]},
+  {id:'CI', nom:"Côte d'Ivoire", villes:[{nom:'Abidjan', arr:'Abidjan'},{nom:'Bouaké', arr:'Gbêkê'}]},
+  {id:'SN', nom:'Sénégal', villes:[{nom:'Dakar', arr:'Dakar'},{nom:'Thiès', arr:'Thiès'}]},
+];
+const GEN = 'Médecine générale';
+const SPECS = [
+  {v:GEN, ic:'stetho', c:'--g1', f:'--g7'},
+  {v:'Pédiatrie', ic:'baby', c:'--am1', f:'--am'},
+  {v:'Gynécologie', ic:'female', c:'--co1', f:'--co'},
+  {v:'Cardiologie', ic:'heart', c:'--co1', f:'--co'},
+  {v:'Chirurgie dentaire', ic:'tooth', c:'--sk1', f:'--sk'},
+  {v:'Ophtalmologie', ic:'eye', c:'--vi1', f:'--vi'},
+  {v:'Dermatologie', ic:'skin', c:'--am1', f:'--am'},
+  {v:'Neurologie', ic:'brain', c:'--vi1', f:'--vi'},
+  {v:'Rhumatologie', ic:'bone', c:'--sk1', f:'--sk'},
+  {v:'ORL', ic:'ear', c:'--g1', f:'--g7'},
+  {v:'Pneumologie', ic:'lungs', c:'--sk1', f:'--sk'},
+];
+const COMPTES = {
+  'Yaoundé':   {[GEN]:14,'Pédiatrie':6,'Gynécologie':5,'Cardiologie':3,'Chirurgie dentaire':4,'Ophtalmologie':2,'Dermatologie':2,'Neurologie':1,'ORL':2,'Pneumologie':1},
+  'Douala':    {[GEN]:11,'Pédiatrie':5,'Gynécologie':4,'Cardiologie':2,'Chirurgie dentaire':3,'Ophtalmologie':2,'Dermatologie':1,'Rhumatologie':1,'ORL':1},
+  'Soa':       {[GEN]:3,'Pédiatrie':1,'Chirurgie dentaire':1},
+  'Mfou':      {[GEN]:2,'Cardiologie':1,'Gynécologie':1},
+  'Nkolafamba':{[GEN]:1,'Cardiologie':1,'Pédiatrie':1},
+  'Bafoussam': {[GEN]:4,'Pédiatrie':2,'Gynécologie':1},
+  'Abidjan':   {[GEN]:9,'Pédiatrie':4,'Cardiologie':2,'Gynécologie':3},
+  'Bouaké':    {[GEN]:2},
+  'Dakar':     {[GEN]:7,'Pédiatrie':3,'Ophtalmologie':1},
+  'Thiès':     {[GEN]:2,'Pédiatrie':1},
+};
+const PRENOMS = ['Paul','Estelle','Samuel','Clarisse','Hervé','Mireille','Brice','Nadège','Joseph','Aline','Serge','Linda','Roger','Carine','Didier','Sandrine'];
+const NOMS = ['Mbarga','Fouda','Nkoulou','Etoa','Tchoua','Abena','Owona','Ngono','Essomba','Bella','Atangana','Manga','Onana','Ekani','Mvondo','Biya'];
+const PHOTOS = ['men/32','women/44',null,'women/65','men/75',null,'men/41','women/12','men/52',null,'men/22','women/33'];
+const CABINETS = ['Clinique de la Cathédrale','Centre médical Le Bon Samaritain','Polyclinique du Centre','Cabinet médical La Grâce','Centre de santé Saint-Luc'];
+const QUARTIERS = ['Bastos','Centre-ville','Quartier administratif','Carrefour principal','Marché central'];
+
+const MEDECINS = [];
+let seed = 0;
+for(const [ville, specs] of Object.entries(COMPTES)){
+  for(const [spec, n] of Object.entries(specs)){
+    for(let k=0;k<n;k++){
+      const i = seed++;
+      const ph = PHOTOS[i % PHOTOS.length];
+      MEDECINS.push({
+        id:i, nom:`Dr ${PRENOMS[i % PRENOMS.length]} ${NOMS[(i*7) % NOMS.length]}`, ville, spec,
+        photo: ph ? `https://randomuser.me/api/portraits/${ph}.jpg` : null,
+        note: (4.2 + (i*13 % 8)/10).toFixed(1).replace('.',','), avis: 8 + (i*37 % 120),
+        visio: i % 3 !== 0, ordre: i % 5 !== 0,
+        prix: [10000,12000,15000,18000,20000][i % 5],
+        exp: 4 + (i*5 % 18), lang: i % 2 ? 'Français, anglais' : 'Français',
+        cabinet: CABINETS[i % CABINETS.length], adr: `${QUARTIERS[i % QUARTIERS.length]}, ${ville}`,
+      });
+    }
+  }
+}
+
+// =====================================================================
+// État et navigation
+// =====================================================================
+const PER_PAGE = 5;
+const NAMES = {lieu:'Lieu', spec:'Spécialité', liste:'Médecins', profil:'Profil du médecin',
+               type:'Type', creneau:'Créneau', infos:'Infos patient', paiement:'Paiement', ok:'Confirmé'};
+const state = {pays:'CM', ville:'Yaoundé', spec:null, page:0,
+               doc:null, type:null, day:null, hour:null, qui:'moi', pay:'om', connected:false};
+let current = 'lieu', history = [];
+
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const fmt = n => n.toLocaleString('fr-FR').replace(/ | /g,' ') + ' FCFA';
+const pays = () => PAYS.find(p=>p.id===state.pays);
+const villeObj = () => pays().villes.find(v=>v.nom===state.ville);
+const nbVilleSpec = (ville, spec) => (COMPTES[ville]||{})[spec] || 0;
+const nbVille = ville => Object.values(COMPTES[ville]||{}).reduce((a,b)=>a+b,0);
+const specDe = v => SPECS.find(s=>s.v===v);
+const visio = () => state.type==='visio';
+
+const flowRecherche = () => state.spec===GEN ? ['lieu','liste'] : ['lieu','spec','liste'];
+const flowRdv = () => (state.doc && !state.doc.visio) ? ['creneau','infos','paiement','ok'] : ['type','creneau','infos','paiement','ok'];
+
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('on'), 2200); }
+
+const RENDER = {};
+function go(step, push=true){
+  if(push && step!==current) history.push(current);
+  const prev = $(`.view[data-step="${current}"]`);
+  prev.classList.remove('on'); prev.classList.add('out');
+  setTimeout(()=>prev.classList.remove('out'), 300);
+  current = step;
+  const v = $(`.view[data-step="${step}"]`);
+  v.scrollTop = 0; v.classList.add('on');
+  RENDER[step] && RENDER[step]();
+  updateProgress();
+}
+function updateProgress(){
+  const rec = flowRecherche(), rdv = flowRdv();
+  let txt, pct;
+  if(rec.includes(current)){ const i = rec.indexOf(current); txt = `Étape ${i+1} sur ${rec.length}`; pct = (i+1)/rec.length; }
+  else if(current==='profil'){ txt = 'Profil'; pct = 1; }
+  else { const i = rdv.indexOf(current); txt = current==='ok' ? 'Terminé' : `Rendez-vous · ${i+1} sur ${rdv.length-1}`; pct = (i+1)/rdv.length; }
+  $('#progTxt').textContent = txt;
+  $('#progName').textContent = NAMES[current];
+  $('#progBar').style.width = Math.round(pct*100) + '%';
+  $('#btnBack').disabled = history.length===0 || current==='ok';
+  const li = (list, offset=0) => list.filter(s=>s!=='ok' || true).map((s,i)=>{
+    const ci = list.indexOf(current);
+    const cls = s===current ? 'on' : (ci>i ? 'done' : '');
+    return `<li class="${cls}"><b>${i+1}</b>${NAMES[s]}</li>`;
+  }).join('');
+  $('#stepsRecherche').innerHTML = li([...rec,'profil']);
+  $('#stepsRdv').innerHTML = li(rdv);
+}
+$('#btnBack').onclick = ()=>{ if(history.length) go(history.pop(), false); };
+
+// =====================================================================
+// Recherche 1 : lieu
+// =====================================================================
+const villesTriees = id => [...PAYS.find(p=>p.id===id).villes].sort((a,b)=>nbVille(b.nom)-nbVille(a.nom));
+let draft = null, draftGps = false;
+function fillSelects(){
+  $('#selPays').innerHTML = PAYS.map(p=>`<option value="${p.id}" ${p.id===draft.pays?'selected':''}>${p.nom}</option>`).join('');
+  $('#selVille').innerHTML = villesTriees(draft.pays).map(v=>`<option value="${v.nom}" ${v.nom===draft.ville?'selected':''}>${v.nom} (${nbVille(v.nom)})</option>`).join('');
+}
+RENDER.lieu = ()=>{
+  $('#lieuTxt').textContent = `${pays().nom} (${state.ville})`;
+  const g = nbVilleSpec(state.ville, GEN);
+  $('#genCnt').textContent = g;
+  $('#speCnt').textContent = nbVille(state.ville) - g;
+};
+function setGps(ok, txt){ $('#gpsBadge').classList.toggle('wait', !ok); $('#gpsTxt').textContent = txt; }
+function detecter(){
+  setGps(false, 'Détection…');
+  setTimeout(()=>{ state.pays='CM'; state.ville='Yaoundé'; setGps(true, 'GPS'); RENDER.lieu(); }, 900);
+}
+const fermerLieu = ()=> $('#modal').classList.remove('on');
+$('#btnLieu').onclick = ()=>{ draft = {pays:state.pays, ville:state.ville}; draftGps = false; fillSelects(); $('#modal').classList.add('on'); };
+$('#btnModalClose').onclick = fermerLieu;
+$('#btnModalCancel').onclick = fermerLieu;
+$('#modal').onclick = e=>{ if(e.target.id==='modal') fermerLieu(); };
+$('#selPays').onchange = e=>{ draft.pays = e.target.value; draft.ville = villesTriees(draft.pays)[0].nom; draftGps = false; fillSelects(); };
+$('#selVille').onchange = e=>{ draft.ville = e.target.value; draftGps = false; };
+$('#btnLocate').onclick = ()=>{ draft = {pays:'CM', ville:'Yaoundé'}; draftGps = true; fillSelects(); toast('Position détectée : Yaoundé'); };
+$('#btnModalOk').onclick = ()=>{
+  const change = draft.pays!==state.pays || draft.ville!==state.ville;
+  state.pays = draft.pays; state.ville = draft.ville;
+  if(draftGps) setGps(true, 'GPS'); else if(change) setGps(false, 'Modifié');
+  RENDER.lieu(); fermerLieu();
+};
+$('#btnGen').onclick = ()=>{ state.spec = GEN; state.page = 0; go('liste'); };
+$('#btnSpe').onclick = ()=>{ state.spec = null; go('spec'); };
+
+// =====================================================================
+// Recherche 2 : spécialités
+// =====================================================================
+RENDER.spec = ()=>{ $('#specSearch').value=''; renderSpecs(); };
+function renderSpecs(){
+  const f = $('#specSearch').value.trim().toLowerCase();
+  $('#specChips').innerHTML = `<button data-back="lieu"><svg class="i"><use href="#pin"/></svg>${pays().nom} (${state.ville})</button>`;
+  $('#specLbl').textContent = `Spécialistes à ${state.ville}`;
+  const list = SPECS.filter(s=>s.v!==GEN)
+    .map(s=>({...s, n:nbVilleSpec(state.ville, s.v)}))
+    .filter(s=>!f || s.v.toLowerCase().includes(f))
+    .sort((a,b)=> b.n-a.n || a.v.localeCompare(b.v,'fr'));
+  $('#specList').innerHTML = list.map(s=>`
+    <button class="spec ${s.n?'':'zero'}" data-spec="${s.v}">
+      <span class="ic" style="background:var(${s.c});color:var(${s.f})"><svg class="i"><use href="#${s.ic}"/></svg></span>
+      <span class="nm"><b>${s.v}</b><small>${s.n ? `${s.n} médecin${s.n>1?'s':''} à ${state.ville}` : `Aucun à ${state.ville} · voir les villes proches`}</small></span>
+      <span class="cnt">${s.n}</span>
+      <svg class="i chev"><use href="#chev"/></svg>
+    </button>`).join('') || `<div class="none">Aucune spécialité ne correspond à « ${f} ».</div>`;
+}
+$('#specSearch').oninput = renderSpecs;
+$('#specList').onclick = e=>{ const b = e.target.closest('[data-spec]'); if(!b) return; state.spec = b.dataset.spec; state.page = 0; go('liste'); };
+
+// =====================================================================
+// Recherche 3 : liste (repli sur l'arrondissement)
+// =====================================================================
+function photo(d, size){
+  const ic = '<svg class="i"><use href="#user"/></svg>';
+  const img = d.photo ? `<img src="${d.photo}" alt="" onerror="this.parentNode.innerHTML='${ic.replace(/"/g,'&quot;')}'">` : ic;
+  return `<span class="ph" style="width:${size}px;height:${size}px">${img}</span>`;
+}
+function resultats(){
+  const v = villeObj();
+  let list = MEDECINS.filter(m=>m.ville===state.ville && m.spec===state.spec), repli = false;
+  if(!list.length && v.arr){
+    const autres = pays().villes.filter(x=>x.arr===v.arr && x.nom!==state.ville).map(x=>x.nom);
+    list = MEDECINS.filter(m=>autres.includes(m.ville) && m.spec===state.spec);
+    repli = true;
+  }
+  return {list, repli, v};
+}
+RENDER.liste = ()=>{
+  const {list, repli, v} = resultats();
+  const lib = state.spec===GEN ? 'généraliste' : state.spec.toLowerCase();
+  $('#resChips').innerHTML =
+    `<button data-back="lieu"><svg class="i"><use href="#pin"/></svg>${state.ville}</button>` +
+    `<button data-back="${state.spec===GEN?'lieu':'spec'}"><svg class="i"><use href="#${specDe(state.spec).ic}"/></svg>${state.spec===GEN?'Généraliste':state.spec}</button>`;
+  $('#resFallback').innerHTML = '';
+  $('#pager').innerHTML = '';
+  if(!list.length){
+    $('#resTitle').textContent = 'Aucun médecin trouvé';
+    $('#docs').innerHTML = `
+      <div class="empty">
+        <span class="ic"><svg class="i"><use href="#stetho"/></svg></span>
+        <b>Pas encore de ${lib} ici</b>
+        <p>Ni à ${state.ville}, ni dans l'arrondissement ${v.arr || ''}. Essayez une autre ville${state.spec===GEN?'':' ou une autre spécialité'}.</p>
+        <button class="cta ghost" data-back="lieu" style="margin-bottom:8px"><svg class="i"><use href="#pin"/></svg>Changer de ville</button>
+        ${state.spec===GEN?'':'<button class="cta" data-back="spec"><svg class="i"><use href="#stetho"/></svg>Changer de spécialité</button>'}
+      </div>`;
+    return;
+  }
+  const n = list.length, s = n>1?'s':'';
+  $('#resTitle').textContent = repli ? `${n} médecin${s} à proximité` : `${n} médecin${s} à ${state.ville}`;
+  if(repli) $('#resFallback').innerHTML = `<div class="fallback"><svg class="i"><use href="#info"/></svg><span><b>Aucun ${lib} à ${state.ville}</b>Voici ceux des autres villes de l'arrondissement ${v.arr}.</span></div>`;
+  const pages = Math.ceil(n/PER_PAGE);
+  $('#docs').innerHTML = list.slice(state.page*PER_PAGE, state.page*PER_PAGE+PER_PAGE).map(d=>`
+    <div class="doc">
+      <div class="doc-h" data-profil="${d.id}" style="cursor:pointer">
+        ${photo(d,52)}
+        <div style="min-width:0">
+          <b>${d.nom}${d.ordre?'<svg class="i"><use href="#badge"/></svg>':''}</b>
+          <small>${d.spec}</small>
+          <div class="doc-meta">
+            <span><svg class="i" style="color:var(--am)"><use href="#star"/></svg><b style="font-size:12px">${d.note}</b>&nbsp;(${d.avis})</span>
+            <span class="${d.ville!==state.ville?'other':''}"><svg class="i"><use href="#pin"/></svg>${d.ville}</span>
+            ${d.visio?'<span><svg class="i"><use href="#video"/></svg>Vidéo</span>':''}
+          </div>
+        </div>
+      </div>
+      <div class="doc-f">
+        <span><span class="price-lbl">Consultation</span><span class="price">${fmt(d.prix)}</span></span>
+        <span class="btns">
+          <button class="btn-sm ghost" data-profil="${d.id}">Profil</button>
+          <button class="btn-sm" data-rdv="${d.id}"><svg class="i"><use href="#cal"/></svg>RDV</button>
+        </span>
+      </div>
+    </div>`).join('');
+  if(pages>1) $('#pager').innerHTML =
+    `<button data-pg="${state.page-1}" ${state.page===0?'disabled':''}><svg class="i" style="width:16px;height:16px"><use href="#back"/></svg></button>` +
+    Array.from({length:pages},(_,p)=>`<button data-pg="${p}" class="${p===state.page?'sel':''}">${p+1}</button>`).join('') +
+    `<button data-pg="${state.page+1}" ${state.page===pages-1?'disabled':''}><svg class="i" style="width:16px;height:16px"><use href="#chev"/></svg></button>`;
+};
+$('#pager').onclick = e=>{ const b=e.target.closest('[data-pg]'); if(!b||b.disabled) return; state.page=+b.dataset.pg; RENDER.liste(); $('.view[data-step="liste"]').scrollTop=0; };
+
+// =====================================================================
+// Profil
+// =====================================================================
+function miniDoc(d){
+  return `${photo(d,40)}<span style="min-width:0;flex:1"><b>${d.nom}</b><small>${d.spec} · ${fmt(d.prix)}</small></span><button class="text-link" data-profil="${d.id}">Profil</button>`;
+}
+RENDER.profil = ()=>{
+  const d = state.doc;
+  $('#profHero').innerHTML = d.photo ? `<img src="${d.photo}" alt="" onerror="this.outerHTML='<svg class=&quot;i&quot;><use href=&quot;#user&quot;/></svg>'">` : '<svg class="i"><use href="#user"/></svg>';
+  $('#profNom').textContent = d.nom;
+  $('#profSpec').textContent = `${d.spec} · ${d.ville}`;
+  const o = $('#profOrdre');
+  o.className = 'ordre' + (d.ordre ? '' : ' wait');
+  o.innerHTML = d.ordre ? '<svg class="i"><use href="#badge"/></svg>Inscrit au Tableau de l\'Ordre des médecins' : '<svg class="i"><use href="#info"/></svg>Inscription à l\'Ordre en cours de vérification';
+  $('#profKv').innerHTML = `<div><small>Note</small><b>${d.note} ★</b></div><div><small>Expérience</small><b>${d.exp} ans</b></div><div><small>Avis</small><b>${d.avis}</b></div>`;
+  $('#profBio').textContent = `${d.spec==='Médecine générale'?'Médecin généraliste':'Spécialiste en '+d.spec.toLowerCase()} installé à ${d.ville} depuis ${d.exp} ans. Consultations adultes et enfants, suivi des maladies chroniques.`;
+  $('#profLieu').textContent = d.cabinet; $('#profAdr').textContent = d.adr;
+  $('#profVisioRow').style.display = d.visio ? '' : 'none';
+  $('#profLang').textContent = d.lang;
+  $('#profAvisTab').textContent = `(${d.avis})`;
+  $('#profNote').textContent = d.note; $('#profAvisTot').textContent = `${d.avis} avis`;
+  $('#profPrix').textContent = fmt(d.prix);
+  setTab('bio');
+};
+function setTab(t){
+  $$('#profTabs [data-tab]').forEach(b=>b.classList.toggle('sel', b.dataset.tab===t));
+  $$('[data-panel]').forEach(p=>p.classList.toggle('on', p.dataset.panel===t));
+}
+$('#profTabs').onclick = e=>{ const b=e.target.closest('[data-tab]'); if(b) setTab(b.dataset.tab); };
+$('#btnProfRdv').onclick = ()=>demarrerRdv(state.doc);
+
+// =====================================================================
+// RDV 1 : type
+// =====================================================================
+function demarrerRdv(d){
+  state.doc = d; state.type = d.visio ? null : 'cabinet'; state.day = null; state.hour = null;
+  $$('[data-type]').forEach(b=>b.classList.remove('sel'));
+  go(flowRdv()[0]);
+}
+RENDER.type = ()=>{
+  $('#miniDocType').innerHTML = miniDoc(state.doc);
+  $('#typeCabSub').textContent = `${state.doc.cabinet}, ${state.doc.ville}`;
+};
+$$('[data-type]').forEach(b=>b.onclick = ()=>{
+  state.type = b.dataset.type; state.day = null; state.hour = null;
+  $$('[data-type]').forEach(x=>x.classList.toggle('sel', x===b));
+  setTimeout(()=>go('creneau'), 180);
+});
+
+// =====================================================================
+// RDV 2 : créneau (seuls les créneaux libres sont affichés)
+// =====================================================================
+const J = ['dim.','lun.','mar.','mer.','jeu.','ven.','sam.'];
+const M = ['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
+const PERIODES = [
+  ['matin','Matin','sun',['08:00','08:30','09:00','09:30','10:00','10:30','11:00','11:30']],
+  ['aprem','Après-midi','sunset',['14:00','14:30','15:00','15:30','16:00','16:30','17:00','17:30']],
+  ['soir','Soirée','moon',['18:00','18:30','19:00']],
+];
+function jour(i){ const d = new Date(); d.setDate(d.getDate()+i); return d; }
+function libJour(i){ const d = jour(i); return i===0 ? "Aujourd'hui" : i===1 ? 'Demain' : `${J[d.getDay()]} ${d.getDate()} ${M[d.getMonth()]}`; }
+// créneaux libres d'un médecin pour un jour (déterministe)
+function libres(d, i){
+  const dow = jour(i).getDay();
+  if(dow===0) return [];                         // dimanche : fermé
+  const out = {};
+  for(const [k,,,hs] of PERIODES){
+    if(dow===6 && k!=='matin') { out[k]=[]; continue; }   // samedi : matin seulement
+    if(k==='soir' && !visio()) { out[k]=[]; continue; }   // soirée : téléconsultation seulement
+    out[k] = hs.filter((h,j)=> ((d.id*7 + i*5 + j*3) % 5) > 1);
+  }
+  if(i===0){ const hNow = new Date().getHours(); for(const k in out) out[k] = out[k].filter(h=>+h.slice(0,2) > hNow+1); }
+  return out;
+}
+const total = o => Array.isArray(o) ? 0 : Object.values(o).reduce((a,b)=>a+b.length,0);
+RENDER.creneau = ()=>{
+  const d = state.doc;
+  $('#miniDocCreneau').innerHTML = miniDoc(d).replace('</small>', ` · ${visio()?'Vidéo':'Cabinet'}</small>`);
+  $('#days').innerHTML = Array.from({length:14},(_,i)=>{
+    const n = total(libres(d,i)), dt = jour(i);
+    const lbl = i===0?'Auj.':i===1?'Dem.':J[dt.getDay()];
+    return `<button class="day ${state.day===i?'sel':''}" data-day="${i}" ${n?'':'disabled'}><small>${lbl}</small><b>${dt.getDate()}</b><em>${n?n+' libres':'complet'}</em></button>`;
+  }).join('');
+  if(state.day===null){ const first = Array.from({length:14},(_,i)=>i).find(i=>total(libres(d,i))>0); state.day = first ?? null; }
+  renderDays(); renderHours();
+};
+function renderDays(){ $$('[data-day]').forEach(b=>b.classList.toggle('sel', +b.dataset.day===state.day)); }
+function renderHours(){
+  const o = state.day===null ? {} : libres(state.doc, state.day);
+  $('#hoursWrap').innerHTML = PERIODES.map(([k,lib,ic])=>{
+    const hs = o[k] || [];
+    if(k==='soir' && !visio()) return '';
+    return `<div class="period"><svg class="i"><use href="#${ic}"/></svg>${lib}</div>` +
+      (hs.length ? `<div class="hours">${hs.map(h=>`<button class="hour ${state.hour===h?'sel':''}" data-h="${h}">${h}</button>`).join('')}</div>`
+                 : `<div class="no-slot">Aucun créneau libre</div>`);
+  }).join('');
+  $('#btnCreneau').disabled = !state.hour;
+  $('#btnCreneau').textContent = state.hour ? `Continuer · ${libJour(state.day)} à ${state.hour}` : 'Choisissez une heure';
+}
+$('#days').onclick = e=>{ const b=e.target.closest('[data-day]'); if(!b||b.disabled) return; state.day=+b.dataset.day; state.hour=null; renderDays(); renderHours(); };
+$('#hoursWrap').onclick = e=>{ const b=e.target.closest('[data-h]'); if(!b) return; state.hour=b.dataset.h; renderHours(); };
+$('#btnCreneau').onclick = ()=>go('infos');
+
+// =====================================================================
+// RDV 3 : infos patient
+// =====================================================================
+function recapHtml(withEdit){
+  const d = state.doc;
+  const lieu = visio() ? 'Téléconsultation en vidéo' : `${d.cabinet}, ${d.ville} <span class="lieu-wait">· adresse exacte confirmée après paiement</span>`;
+  const edit = s => withEdit ? `<button class="text-link recap-mod" data-back="${s}">Modifier</button>` : '';
+  return `
+    <div class="doc-h">${photo(d,44)}<div><b>${d.nom}</b><small>${d.spec}</small></div></div>
+    <div class="recap-row"><svg class="i"><use href="#cal"/></svg><b>${libJour(state.day)} à ${state.hour}</b>${edit('creneau')}</div>
+    <div class="recap-row"><svg class="i"><use href="#${visio()?'video':'pin'}"/></svg><span>${lieu}</span>${d.visio && withEdit ? edit('type') : ''}</div>
+    <div class="recap-row"><svg class="i"><use href="#wallet"/></svg>Consultation : <b>${fmt(d.prix)}</b></div>`;
+}
+const MOI = {nom:'Aminata Ngono', age:'34', sexe:'Femme', tel:'+237 6 90 12 34 56'};
+RENDER.infos = ()=>{
+  $('#recap').innerHTML = recapHtml(true);
+  $('#connectedBox').style.display = state.connected ? '' : 'none';
+  $('#fTelWrap').style.display = state.connected ? 'none' : '';
+  applyQui();
+};
+function applyQui(){
+  $$('[data-qui]').forEach(b=>b.classList.toggle('sel', b.dataset.qui===state.qui));
+  const proche = state.qui==='proche';
+  $('#fLienWrap').style.display = proche ? '' : 'none';
+  // Pour moi + connecté : préremplis depuis le compte ; pour un proche : vides
+  const pre = !proche && state.connected;
+  $('#fNom').value = pre ? MOI.nom : ''; $('#fAge').value = pre ? MOI.age : ''; $('#fSexe').value = pre ? MOI.sexe : '';
+}
+$('#segQui').onclick = e=>{ const b=e.target.closest('[data-qui]'); if(!b) return; state.qui=b.dataset.qui; applyQui(); };
+$('#btnLogin').onclick = ()=>{ state.connected = true; $('#swConnected').checked = true; RENDER.infos(); toast('Connecté avec numéro + code PIN'); };
+const telPatient = ()=> state.connected ? MOI.tel : ($('#fTel').value.trim() || 'votre numéro');
+$('#btnInfos').onclick = ()=>{
+  if(!$('#fNom').value.trim()){ $('#fNom').focus(); toast('Indiquez le nom du patient'); return; }
+  if(!state.connected && !$('#fTel').value.trim()){ $('#fTel').focus(); toast('Indiquez votre numéro WhatsApp'); return; }
+  go('paiement');
+};
+
+// =====================================================================
+// RDV 4 : paiement
+// =====================================================================
+let timerH = null;
+RENDER.paiement = ()=>{
+  const p = state.doc.prix;
+  $('#payCons').textContent = fmt(p); $('#payTotal').textContent = fmt(p);
+  $('#btnPay').innerHTML = `<svg class="i"><use href="#lock"/></svg>Payer ${fmt(p)}`;
+  let s = 600; clearInterval(timerH);
+  timerH = setInterval(()=>{ s--; $('#timer').textContent = `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`; if(s<=0) clearInterval(timerH); }, 1000);
+  applyPay();
+};
+function applyPay(){
+  $$('[data-pay]').forEach(b=>b.classList.toggle('sel', b.dataset.pay===state.pay));
+  $('#momoField').style.display = state.pay==='carte' ? 'none' : '';
+  $('#btnPay').innerHTML = state.pay==='carte'
+    ? `<svg class="i"><use href="#lock"/></svg>Payer par carte ${fmt(state.doc.prix)}`
+    : `<svg class="i"><use href="#lock"/></svg>Payer ${fmt(state.doc.prix)}`;
+}
+$$('[data-pay]').forEach(b=>b.onclick = ()=>{ state.pay=b.dataset.pay; applyPay(); });
+let payH = null;
+$('#btnPay').onclick = ()=>{
+  if(state.pay==='carte'){ toast('→ Page de paiement sécurisée (carte)'); setTimeout(()=>{ clearInterval(timerH); go('ok'); }, 900); return; }
+  $('#waitTxt').textContent = `Une demande de ${fmt(state.doc.prix)} a été envoyée au ${$('#fMomo').value}. Composez votre code secret pour confirmer.`;
+  $('#waitPay').classList.add('on');
+  payH = setTimeout(()=>{ $('#waitPay').classList.remove('on'); clearInterval(timerH); go('ok'); }, 2200);
+};
+$('#btnWaitCancel').onclick = ()=>{ clearTimeout(payH); $('#waitPay').classList.remove('on'); toast('Paiement annulé'); };
+
+// =====================================================================
+// RDV 5 : confirmation
+// =====================================================================
+RENDER.ok = ()=>{
+  history = [];
+  $('#recapOk').innerHTML = recapHtml(false);
+  $('#okSub').textContent = `Un reçu et un rappel vous sont envoyés par WhatsApp.`;
+  const pinStep = state.connected ? '' : `<div><b class="n">✓</b>Votre code PIN d'accès à l'espace patient a été envoyé par WhatsApp au ${telPatient()}.</div>`;
+  $('#okNext').innerHTML = pinStep + (visio()
+    ? `<div><b class="n">1</b>À l'heure du RDV, le médecin lance la visio : vous recevez une alerte.</div>
+       <div><b class="n">2</b>Rejoignez l'appel depuis « Mes rendez-vous ».</div>`
+    : `<div><b class="n">1</b>Le médecin confirme l'adresse exacte du cabinet : vous recevez une notification.</div>
+       <div><b class="n">2</b>Rappel la veille et une heure avant le rendez-vous.</div>`);
+};
+$('#btnAgain').onclick = ()=>{ history = []; go('liste', false); };
+
+// =====================================================================
+// Clics communs
+// =====================================================================
+document.addEventListener('click', e=>{
+  const back = e.target.closest('[data-back]');
+  if(back){ go(back.dataset.back); return; }
+  const pr = e.target.closest('[data-profil]');
+  if(pr){ state.doc = MEDECINS[+pr.dataset.profil]; go('profil'); return; }
+  const rv = e.target.closest('[data-rdv]');
+  if(rv){ demarrerRdv(MEDECINS[+rv.dataset.rdv]); return; }
+  const t = e.target.closest('[data-toast]');
+  if(t){ e.preventDefault(); toast(t.dataset.toast); }
+});
+$('#swConnected').onchange = e=>{ state.connected = e.target.checked; if(current==='infos') RENDER.infos(); };
+
+// Menu du site
+$('#btnMenu').onclick = ()=>$('#menu').classList.add('on');
+$('#btnMenuClose').onclick = ()=>$('#menu').classList.remove('on');
+$('#menu').onclick = e=>{
+  if(e.target.id==='menu') { $('#menu').classList.remove('on'); return; }
+  const a = e.target.closest('[data-nav]'); if(!a) return;
+  e.preventDefault(); $('#menu').classList.remove('on');
+  if(a.dataset.nav==='medecins'){ state.spec=null; history=[]; go('lieu', false); detecter(); }
+  else toast(`→ ${a.textContent.trim()}`);
+};
+
+// Démarrage
+RENDER.lieu(); updateProgress(); detecter();
+</script>
+</body>
+</html>

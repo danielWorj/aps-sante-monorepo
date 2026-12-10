@@ -57,6 +57,7 @@ import { estResponsableMoi, rattacherCompteConnecte } from "../services/rattache
 import { MESSAGE_CGU_REFUSEES, cguRefusees, enregistrerAcceptationsAuteur } from "../services/documentLegal.service.js";
 import { normaliserCoordonnees } from "../services/espacePresence.service.js";
 import { estOuvert24h, etatOuverture } from "../lib/horairesFiche.js";
+import { lireFiltreArrondissement } from "../lib/filtreArrondissement.js";
 
 
 const STATUTS_VERIFICATION_PHARMACIE = ["non_publie", "en_cours", "publie"];
@@ -294,6 +295,13 @@ export async function listerPharmacies(req, res, next) {
       return res.status(400).json({ message: proximite.erreur });
     }
 
+    // ?arrondissement_id : filtre relationnel, ajouté aux requêtes Prisma
+    // seulement (pas aux filtres « à plat » PostGIS).
+    const arrondissement = lireFiltreArrondissement(req.query);
+    if (arrondissement.erreur) {
+      return res.status(400).json({ message: arrondissement.erreur });
+    }
+
     const where = {};
     if (pays_id) where.pays_id = pays_id;
     if (ville_id) where.ville_id = ville_id;
@@ -316,7 +324,7 @@ export async function listerPharmacies(req, res, next) {
       const distanceParId = new Map(proches.map((p) => [p.id, p.distance_km]));
 
       const pharmacies = await prisma.pharmacie.findMany({
-        where: { pharmacie_id: { in: ids } },
+        where: { pharmacie_id: { in: ids }, ...arrondissement.where },
         include: { pays: true, ville: true },
       });
       const pharmacieParId = new Map(pharmacies.map((p) => [p.pharmacie_id, p]));
@@ -336,7 +344,7 @@ export async function listerPharmacies(req, res, next) {
     }
 
     const pharmacies = await prisma.pharmacie.findMany({
-      where,
+      where: { ...where, ...arrondissement.where },
       include: { pays: true, ville: true },
       orderBy: { nom: "asc" },
     });

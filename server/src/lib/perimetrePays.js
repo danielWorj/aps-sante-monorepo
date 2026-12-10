@@ -119,6 +119,7 @@ export const REGLES = {
   // Colonne pays directe
   Pays: direct(),
   Ville: direct(),
+  Arrondissement: direct(),
   Utilisateur: direct(),
   StructureSante: direct(),
   ServiceAssurance: direct(),

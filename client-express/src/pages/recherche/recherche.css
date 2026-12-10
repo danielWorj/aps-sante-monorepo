@@ -164,3 +164,43 @@
 /* ---------- bouton flottant « aller au site » ---------- */
 .rg-fab{position:fixed;right:max(16px,calc(50vw - 260px + 16px));bottom:88px;width:52px;height:52px;border-radius:50%;border:0;background:var(--rg-ink);color:#fff;display:grid;place-items:center;z-index:6;text-decoration:none;font-size:18px}
 .rg-fab:hover{color:#fff;background:#24332D}
+
+/* ---------- liste des professionnels : menus déroulants Santé / Assurance ---------- */
+.rg-dd{border:1px solid var(--rg-ln);border-radius:12px;background:var(--rg-sf);margin-bottom:10px;overflow:hidden}
+.rg-dd > .rg-choice{border:0;border-radius:0}
+.rg-dd > .rg-choice .rg-chev{transition:transform .2s}
+.rg-dd.is-open > .rg-choice{background:var(--rg-g0)}
+.rg-dd.is-open > .rg-choice .rg-chev{transform:rotate(180deg);color:var(--rg-g6)}
+.rg-dd > .rg-choice b{text-transform:uppercase;letter-spacing:.02em}
+.rg-dd-corps{display:grid;grid-template-rows:0fr;transition:grid-template-rows .25s ease}
+.rg-dd.is-open .rg-dd-corps{grid-template-rows:1fr}
+.rg-dd-corps > div{overflow:hidden}
+.rg-dd-liste{display:grid;gap:8px;padding:10px 10px 12px;border-top:1px solid var(--rg-ln)}
+.rg-dd-liste .rg-choice{background:var(--rg-bg)}
+.rg-dd-liste .rg-choice:hover{background:var(--rg-g0)}
+.rg-dd-liste .rg-choice b{font-size:14px;text-transform:uppercase;letter-spacing:.02em}
+@media (prefers-reduced-motion:reduce){.rg-dd-corps,.rg-dd > .rg-choice .rg-chev{transition:none}}
+
+/* Service pas encore disponible (auxiliaires de santé). */
+.rg-choice.is-bientot{cursor:default;opacity:.6}
+.rg-choice.is-bientot:hover{border-color:var(--rg-ln)}
+.rg-dd-liste .rg-choice.is-bientot:hover{background:var(--rg-bg)}
+.rg-bientot{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;background:var(--rg-am1);color:var(--rg-am7);font-size:10.5px;font-weight:800;letter-spacing:.04em;vertical-align:2px;text-transform:none}
+
+/* ---------- ville détectée ---------- */
+.rg-detect{border-color:var(--rg-g3);background:var(--rg-g0)}
+.rg-detect.is-ko{border-color:var(--rg-ln);background:var(--rg-sf)}
+.rg-detect.is-ko .rg-ic{background:var(--rg-ln);color:var(--rg-ink3)}
+
+/* ---------- résultats de l'annuaire ---------- */
+/* Ville du professionnel sur la carte. */
+.rg-meta .rg-ville{color:var(--rg-ink);font-weight:700}
+.rg-meta .rg-ville i{color:var(--rg-g6)}
+/* Aucun résultat dans la ville choisie : villes du même arrondissement. */
+.rg-repli{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:var(--rg-am1);border:1px solid #F3DDB2;color:var(--rg-am7);font-size:13px;line-height:1.45;margin-bottom:14px}
+.rg-repli i{margin-top:2px}
+.rg-repli b{display:block;color:#7A4D00;font-size:13.5px;margin-bottom:2px}
+
+/* Lien texte (comme .rg-link) rendu par <Link>. */
+a.rg-link{display:block;text-decoration:none}
+a.rg-link:hover{color:var(--rg-g7)}

@@ -152,7 +152,7 @@ export default function Referentiel() {
   const [villesError, setVillesError] = useState(null);
   const [searchVilles, setSearchVilles] = useState('');
 
-  const [villeForm, setVilleForm] = useState({ ville_id: '', nom: '', code_postal: '' });
+  const [villeForm, setVilleForm] = useState({ ville_id: '', nom: '', code_postal: '', arrondissement_nom: '' });
   const [villeSaving, setVilleSaving] = useState(false);
   const [villeFormError, setVilleFormError] = useState(null);
 
@@ -196,9 +196,16 @@ export default function Referentiel() {
   const villesRows = useMemo(() => {
     const q = searchVilles.toLowerCase();
     return villes.filter(
-      (v) => v.nom.toLowerCase().includes(q) || (v.code_postal || '').toLowerCase().includes(q)
+      (v) => v.nom.toLowerCase().includes(q)
+        || (v.code_postal || '').toLowerCase().includes(q)
+        || (v.arrondissement?.nom || '').toLowerCase().includes(q)
     );
   }, [villes, searchVilles]);
+  // Arrondissements déjà utilisés dans le pays : proposés à la saisie.
+  const arrondissementsPays = useMemo(
+    () => [...new Set(villes.map((v) => v.arrondissement?.nom).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr')),
+    [villes],
+  );
 
   // ---------------------------------------------------------------------
   // Ouverture des modales
@@ -269,7 +276,7 @@ export default function Referentiel() {
 
   function resetVilleForm() {
     setVilleFormError(null);
-    setVilleForm({ ville_id: '', nom: '', code_postal: '' });
+    setVilleForm({ ville_id: '', nom: '', code_postal: '', arrondissement_nom: '' });
   }
 
   async function openVillesModal(p) {
@@ -285,13 +292,15 @@ export default function Referentiel() {
 
   function openEditVille(v) {
     setVilleFormError(null);
-    setVilleForm({ ville_id: v.ville_id, nom: v.nom, code_postal: v.code_postal || '' });
+    setVilleForm({ ville_id: v.ville_id, nom: v.nom, code_postal: v.code_postal || '', arrondissement_nom: v.arrondissement?.nom || '' });
   }
 
   async function saveVille() {
     if (!villesPays) return;
     const nom = villeForm.nom.trim();
     const code_postal = villeForm.code_postal.trim();
+    // Vide = la ville n'est rattachée à aucun arrondissement.
+    const arrondissement_nom = villeForm.arrondissement_nom.trim();
 
     if (!nom) {
       setVilleFormError('Merci de renseigner un nom de ville.');
@@ -306,6 +315,7 @@ export default function Referentiel() {
           pays_id: villesPays.pays_id,
           nom,
           code_postal: code_postal || null,
+          arrondissement_nom,
         });
         setVilles((prev) => prev.map((v) => (v.ville_id === maj.ville_id ? maj : v)));
       } else {
@@ -313,6 +323,7 @@ export default function Referentiel() {
           pays_id: villesPays.pays_id,
           nom,
           code_postal: code_postal || null,
+          arrondissement_nom,
         });
         setVilles((prev) => [...prev, nouvelle]);
       }
@@ -1079,7 +1090,7 @@ export default function Referentiel() {
             </div>
           )}
           <div className="row g-2 align-items-end">
-            <div className="col-7">
+            <div className="col-5">
               <label className="form-label">Nom de la ville</label>
               <input
                 type="text"
@@ -1089,7 +1100,21 @@ export default function Referentiel() {
                 onChange={(e) => setVilleForm((f) => ({ ...f, nom: e.target.value }))}
               />
             </div>
-            <div className="col-5">
+            <div className="col-4">
+              <label className="form-label">Arrondissement</label>
+              <input
+                type="text"
+                className="form-control"
+                placeholder="Ex. Mfoundi"
+                list="bo-arrondissements"
+                value={villeForm.arrondissement_nom}
+                onChange={(e) => setVilleForm((f) => ({ ...f, arrondissement_nom: e.target.value }))}
+              />
+              <datalist id="bo-arrondissements">
+                {arrondissementsPays.map((a) => <option key={a} value={a} />)}
+              </datalist>
+            </div>
+            <div className="col-3">
               <label className="form-label">Code postal</label>
               <input
                 type="text"
@@ -1170,6 +1195,7 @@ export default function Referentiel() {
             <thead>
               <tr>
                 <th>Ville</th>
+                <th>Arrondissement</th>
                 <th>Code postal</th>
                 <th className="text-end">Actions</th>
               </tr>
@@ -1177,7 +1203,7 @@ export default function Referentiel() {
             <tbody>
               {villesLoading ? (
                 <tr>
-                  <td colSpan={3}>
+                  <td colSpan={4}>
                     <div className="aps-empty-mini py-3 text-center">
                       <i className="fa-solid fa-spinner fa-spin d-block mb-2"></i>
                       Chargement des villes…
@@ -1186,7 +1212,7 @@ export default function Referentiel() {
                 </tr>
               ) : villesRows.length === 0 ? (
                 <tr>
-                  <td colSpan={3}>
+                  <td colSpan={4}>
                     <div className="aps-empty-mini">Aucune ville pour ce pays.</div>
                   </td>
                 </tr>
@@ -1201,6 +1227,7 @@ export default function Referentiel() {
                         </span>
                       )}
                     </td>
+                    <td>{v.arrondissement?.nom || <span className="aps-text-muted">—</span>}</td>
                     <td>{v.code_postal || <span className="aps-text-muted">—</span>}</td>
                     <td className="text-end">
                       <div className="aps-row-actions">

@@ -61,6 +61,7 @@ import { controlerTelephoneNouveauCompte, ErreurPin, identifiantsNouveauCompte }
 import { estResponsableMoi, rattacherCompteConnecte } from "../services/rattachementAgent.service.js";
 import { MESSAGE_CGU_REFUSEES, cguRefusees, enregistrerAcceptationsAuteur } from "../services/documentLegal.service.js";
 import { rangPaye, trierPayantsDabord } from "../lib/triAbonnement.js";
+import { lireFiltreArrondissement } from "../lib/filtreArrondissement.js";
 
 
 const STATUTS_VERIFICATION_ASSURANCE = ["non_publie", "en_cours", "publie"];
@@ -340,6 +341,13 @@ export async function listerServicesAssurance(req, res, next) {
       return res.status(400).json({ message: proximite.erreur });
     }
 
+    // ?arrondissement_id : filtre relationnel, ajouté aux requêtes Prisma
+    // seulement (pas aux filtres « à plat » PostGIS).
+    const arrondissement = lireFiltreArrondissement(req.query);
+    if (arrondissement.erreur) {
+      return res.status(400).json({ message: arrondissement.erreur });
+    }
+
     const where = {};
     if (pays_id) where.pays_id = pays_id;
     if (ville_id) where.ville_id = ville_id;
@@ -366,7 +374,7 @@ export async function listerServicesAssurance(req, res, next) {
       const distanceParId = new Map(proches.map((p) => [p.id, p.distance_km]));
 
       const servicesAssurance = await prisma.serviceAssurance.findMany({
-        where: { service_assurance_id: { in: ids } },
+        where: { service_assurance_id: { in: ids }, ...arrondissement.where },
         include: { pays: true, ville: true },
       });
       const serviceParId = new Map(servicesAssurance.map((s) => [s.service_assurance_id, s]));
@@ -386,7 +394,7 @@ export async function listerServicesAssurance(req, res, next) {
     }
 
     const servicesAssurance = await prisma.serviceAssurance.findMany({
-      where,
+      where: { ...where, ...arrondissement.where },
       include: { pays: true, ville: true },
       orderBy: { nom: "asc" },
     });

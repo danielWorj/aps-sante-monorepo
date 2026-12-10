@@ -26,14 +26,19 @@ export function repondreErreurPin(err, res, next) {
   return next(err);
 }
 
-/** Réponse d'une connexion réussie : même forme que POST /auth/login, plus les espaces. */
+/**
+ * Réponse d'une connexion réussie : même forme que POST /auth/login, plus les espaces.
+ * options.extra : champs ajoutés à la réponse (ex. pin_envoye de l'inscription express).
+ */
 export async function reponseSession(req, res, utilisateur, message, options = {}) {
-  const { accessToken, espace, espaces } = await ouvrirSessionEspace(req, res, utilisateur, options);
+  const { extra, ...optionsSession } = options;
+  const { accessToken, espace, espaces } = await ouvrirSessionEspace(req, res, utilisateur, optionsSession);
   return res.status(200).json({
     message,
     access_token: accessToken,
     utilisateur: serialiserUtilisateur(utilisateur, espace),
     espaces,
+    ...(extra ?? {}),
   });
 }
 

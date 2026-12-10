@@ -400,6 +400,8 @@ model Pays {
   langue Langue @relation(fields: [langue_id], references: [langue_id])
 
   villes            Ville[]
+
+  arrondissements Arrondissement[]
   utilisateurs      Utilisateur[]
   medecins_exercice Medecin[]
   structures_sante  StructureSante[]
@@ -466,9 +468,26 @@ model Pays {
   @@map("pays")
 }
 
+// Arrondissement : regroupe des villes d'un même pays. Sert à la recherche
+// guidée : quand une ville n'a aucun professionnel, on propose ceux des
+// autres villes du même arrondissement. Saisi au back-office (fiche ville).
+model Arrondissement {
+  arrondissement_id String @id @default(uuid()) @db.Uuid
+
+  pays_id String @db.Uuid
+  nom     String @db.VarChar(150)
+
+  pays   Pays    @relation(fields: [pays_id], references: [pays_id])
+  villes Ville[]
+
+  @@unique([pays_id, nom])
+  @@index([pays_id])
+  @@map("arrondissement")
+}
+
 // v6 : remplace "division_administrative" (region/departement/commune/
-// ville/quartier + FK réflexive). Un seul niveau administratif sous
-// le pays : la ville.
+// ville/quartier + FK réflexive). Sous le pays : la ville, rattachée à un
+// arrondissement facultatif (voir Arrondissement).
 model Ville {
   ville_id String @id @default(uuid()) @db.Uuid
 
@@ -483,7 +502,11 @@ model Ville {
   latitude        Float?
   longitude       Float?
 
-  pays Pays @relation(fields: [pays_id], references: [pays_id])
+  // Arrondissement de la ville (facultatif).
+  arrondissement_id String? @db.Uuid
+
+  pays           Pays            @relation(fields: [pays_id], references: [pays_id])
+  arrondissement Arrondissement? @relation(fields: [arrondissement_id], references: [arrondissement_id], onDelete: SetNull)
 
   medecins_exercice Medecin[]
   structures_sante  StructureSante[]
@@ -501,6 +524,7 @@ model Ville {
   consultations_urgentes ConsultationUrgente[]
 
   @@index([pays_id])
+  @@index([arrondissement_id])
   @@map("ville")
 }
 

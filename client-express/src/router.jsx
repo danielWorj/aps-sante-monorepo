@@ -21,6 +21,8 @@ import OnboardingMedecinVille from './pages/onboarding/OnboardingMedecinVille.js
 import OnboardingMedecinSpecialite from './pages/onboarding/OnboardingMedecinSpecialite.jsx';
 import OnboardingAssuranceVille from './pages/onboarding/OnboardingAssuranceVille.jsx';
 import OnboardingAssuranceType from './pages/onboarding/OnboardingAssuranceType.jsx';
+// « Êtes-vous professionnel ? » : se connecter ou s'inscrire (choix du rôle)
+import OnboardingProfessionnel from './pages/onboarding/OnboardingProfessionnel.jsx';
 // Recherche guidée « une question par écran » (petit écran, depuis l'onboarding)
 import RechercheGuidee from './pages/recherche/RechercheGuidee.jsx';
 
@@ -143,6 +145,8 @@ export const router = createBrowserRouter([
       { path: '/onboarding/medecins/specialite', element: <OnboardingMedecinSpecialite /> },
       { path: '/onboarding/assurances/ville', element: <OnboardingAssuranceVille /> },
       { path: '/onboarding/assurances/type', element: <OnboardingAssuranceType /> },
+      { path: '/onboarding/professionnel', element: <OnboardingProfessionnel etape="pro" /> },
+      { path: '/onboarding/inscription', element: <OnboardingProfessionnel etape="roles" /> },
       { path: '/recherche', element: <RechercheGuidee /> },
       { path: '/recherche/:parcours', element: <RechercheGuidee /> },
     ],

@@ -88,7 +88,14 @@ export default function InscriptionEtablissement({ type }) {
   const { isAuthenticated, user, status, rafraichirEspaces } = useAuth();
   const { pays } = usePays();
   const [etapeChoisie, setEtape] = useState(2);
-  const [f, setF] = useState({ nom: '', ville_id: '', telephone: '' });
+  // ?type=compagnie|courtier (choix du rôle à l'onboarding) : préremplit « Vous êtes ».
+  const [f, setF] = useState(() => {
+    const typeActeur = new URLSearchParams(window.location.search).get('type');
+    return {
+      nom: '', ville_id: '', telephone: '',
+      ...(type === 'assurance' && ['compagnie', 'courtier'].includes(typeActeur) ? { type_acteur: typeActeur } : {}),
+    };
+  });
   const [fichiers, setFichiers] = useState({});
   const [cgu, setCgu] = useState(false);
   const [villes, setVilles] = useState([]);

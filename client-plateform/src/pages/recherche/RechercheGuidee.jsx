@@ -23,6 +23,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 
 import './recherche.css';
+import BoutonConsultationUrgente from '../../components/urgence/BoutonConsultationUrgente';
 import { ILLUSTRATIONS } from './illustrations';
 import { useAuth } from '../../context/AuthContext';
 import { usePays } from '../../context/PaysContext';
@@ -290,6 +291,9 @@ function Parcours({ cle }) {
           <Link to="/recherche" className="rg-icon-btn" aria-label="Changer de recherche"><i className="fa-solid fa-xmark" /></Link>
         </div>
         <section className="rg-view" key={etape}>{ecran}</section>
+        {/* Consultation urgente sur la liste des médecins (le bouton « Passer »
+            n'y est pas affiché : pas de chevauchement). */}
+        {(cle === 'rdv' || cle === 'medecins') && etape === 'resultats' && <BoutonConsultationUrgente />}
         {estQuestion && (
           <Link to="/home" className="rg-fab" aria-label="Passer et aller au site" title="Passer et aller au site">
             <i className="fa-solid fa-angles-right" />

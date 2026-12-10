@@ -553,15 +553,17 @@ export async function retablirJourAgenda(medecinId, date) {
 /**
  * GET /specialites
  * Publique. @param {string} recherche - filtre optionnel sur le nom.
- * @param {{ avecNombreMedecins?: boolean, paysId?: string }} [options] -
+ * @param {{ avecNombreMedecins?: boolean, paysId?: string, villeId?: string }} [options] -
  *   avecNombreMedecins : ajoute `nombre_medecins` (médecins activés, 0 compris),
- *   restreint au pays d'exercice `paysId` s'il est fourni.
+ *   restreint au pays d'exercice `paysId` et/ou à la ville d'exercice
+ *   `villeId` s'ils sont fournis.
  */
-export async function listerSpecialites(recherche, { avecNombreMedecins = false, paysId } = {}) {
+export async function listerSpecialites(recherche, { avecNombreMedecins = false, paysId, villeId } = {}) {
   const data = await apiFetch(`/specialites${construireQueryString({
     recherche,
     avec_nombre_medecins: avecNombreMedecins ? '1' : undefined,
     pays_id: avecNombreMedecins ? paysId || undefined : undefined,
+    ville_id: avecNombreMedecins ? villeId || undefined : undefined,
   })}`);
   return data.specialites;
 }

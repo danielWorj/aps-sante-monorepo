@@ -97,16 +97,18 @@ export function listerVilles(pays_id) {
 export function obtenirVille(ville_id) {
   return apiFetch(`/referentiels/villes/${ville_id}`).then((d) => d.ville);
 }
-export function creerVille({ pays_id, nom, code_postal }) {
+// arrondissement_nom : arrondissement du pays, créé s'il n'existe pas
+// (casse ignorée) ; chaîne vide = aucun arrondissement.
+export function creerVille({ pays_id, nom, code_postal, arrondissement_nom }) {
   return apiFetch('/referentiels/villes', {
     method: 'POST',
-    body: { pays_id, nom, code_postal },
+    body: { pays_id, nom, code_postal, arrondissement_nom },
   }).then((d) => d.ville);
 }
-export function modifierVille(ville_id, { pays_id, nom, code_postal }) {
+export function modifierVille(ville_id, { pays_id, nom, code_postal, arrondissement_nom }) {
   return apiFetch(`/referentiels/villes/${ville_id}`, {
     method: 'PUT',
-    body: { pays_id, nom, code_postal },
+    body: { pays_id, nom, code_postal, arrondissement_nom },
   }).then((d) => d.ville);
 }
 export function supprimerVille(ville_id) {

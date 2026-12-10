@@ -21,28 +21,49 @@
 .urg-racine button { font: inherit; color: inherit; cursor: pointer; }
 
 /* ---------- Bouton flottant ---------- */
-.urg-fab {
-  position: fixed; right: 32px; bottom: 32px; z-index: 1030;
-  display: inline-flex; align-items: center; gap: 10px; height: 56px; padding: 0 24px 0 18px;
-  border: 0; border-radius: 99px; background: var(--urg-rg, #E5484D); color: #fff; font-weight: 700; font-size: 15px;
+/* Sélecteurs préfixés « .urg-racine » : sans cela, la règle
+   « .urg-racine button { font: inherit } » (plus spécifique) écrasait la
+   graisse et la taille du libellé. z-index 890 : au-dessus du contenu et de
+   la barre de navigation collante (200), mais SOUS le tiroir du menu mobile
+   (900/901), les feuilles de filtres et les fenêtres (1050+). La barre fixe
+   « Prendre rendez-vous » de la fiche (1020) ne le recouvre pas : le bouton
+   est placé au-dessus d'elle. */
+.urg-racine .urg-fab {
+  position: fixed; z-index: 890;
+  right: max(24px, env(safe-area-inset-right)); bottom: calc(24px + env(safe-area-inset-bottom));
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  height: 56px; padding: 0 24px 0 18px; margin: 0;
+  border: 0; border-radius: 99px; background: var(--urg-rg); color: #fff;
+  font-family: inherit; font-weight: 700; font-size: 15px; line-height: 1; letter-spacing: 0; white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(229, 72, 77, .28);
   animation: urgPulse 2.4s ease-out infinite;
+  -webkit-tap-highlight-color: transparent;
 }
-.urg-fab i { font-size: 18px; }
-.urg-fab .court { display: none; }
-.urg-fab:focus-visible { outline: 3px solid #F7C9CB; outline-offset: 2px; }
+.urg-racine .urg-fab:hover { background: #D93D42; }
+.urg-racine .urg-fab i { font-size: 18px; }
+.urg-racine .urg-fab .court { display: none; }
+.urg-racine .urg-fab:focus-visible { outline: 3px solid #F7C9CB; outline-offset: 2px; }
 @keyframes urgPulse {
-  0% { box-shadow: 0 0 0 0 rgba(229, 72, 77, .40); }
-  70% { box-shadow: 0 0 0 14px rgba(229, 72, 77, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(229, 72, 77, 0); }
+  0% { box-shadow: 0 6px 18px rgba(229, 72, 77, .28), 0 0 0 0 rgba(229, 72, 77, .40); }
+  70% { box-shadow: 0 6px 18px rgba(229, 72, 77, .28), 0 0 0 14px rgba(229, 72, 77, 0); }
+  100% { box-shadow: 0 6px 18px rgba(229, 72, 77, .28), 0 0 0 0 rgba(229, 72, 77, 0); }
 }
-@media (prefers-reduced-motion: reduce) { .urg-fab { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .urg-racine .urg-fab { animation: none; } }
+/* Tablettes et petits PC : libellé court. */
+@media (max-width: 991.98px) {
+  .urg-racine .urg-fab { height: 52px; padding: 0 18px 0 14px; font-size: 14.5px; }
+  .urg-racine .urg-fab .long { display: none; }
+  .urg-racine .urg-fab .court { display: inline; }
+}
 @media (max-width: 767.98px) {
-  .urg-fab { right: 16px; bottom: 20px; height: 52px; padding: 0 18px 0 14px; font-size: 14.5px; }
-  .urg-fab .long { display: none; }
-  .urg-fab .court { display: inline; }
+  .urg-racine .urg-fab { right: max(14px, env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom)); height: 48px; padding: 0 16px 0 13px; gap: 8px; font-size: 14px; }
+  .urg-racine .urg-fab i { font-size: 16px; }
   /* Fiche médecin : au-dessus de la barre fixe « Prendre rendez-vous ». */
-  body:has(.fiche-hero-actions) .urg-fab { bottom: 92px; }
+  body:has(.fiche-hero-actions) .urg-racine .urg-fab { bottom: calc(76px + 12px + env(safe-area-inset-bottom)); }
 }
+/* Menu mobile ouvert ou parcours affiché : bouton retiré. */
+body:has(.aps-nav-tiroir.is-open) .urg-racine .urg-fab,
+body:has(.urg-voile) .urg-racine .urg-fab { display: none; }
 
 /* ---------- Fenêtre du parcours ---------- */
 .urg-voile { position: fixed; inset: 0; z-index: 1065; }

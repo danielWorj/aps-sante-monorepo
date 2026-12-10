@@ -221,7 +221,7 @@ const referentielEnCache = (groupe, chemins, options) =>
   app.use(chemins, invaliderSurEcriture(groupe), cachePublic({ groupe, memoire: true, maxAge: 600, ...options }));
 referentielEnCache("referentiels", ["/api/referentiels"], {
   // Résultats dépendant d'une position ou d'une recherche Google : pas de cache.
-  exclure: [/\/pays\/detecter/, /\/villes\/rechercher/],
+  exclure: [/\/pays\/detecter/, /\/villes\/detecter/, /\/villes\/rechercher/],
 });
 referentielEnCache("urgences", ["/api/urgences", "/api/types-urgence"]);
 referentielEnCache("specialites", ["/api/specialites", "/api/horaires"]);

@@ -16,12 +16,21 @@
 //     pour enchaîner sans détour sur la prise de rendez-vous.
 // Le numéro est prouvé par code quand la vérification est active
 // (donneesPinCreation), comme pour /auth/register.
+//
+// Variante « pin_par_whatsapp: true » (prise de RDV depuis la page Médecins
+// mobile) : le visiteur ne choisit PAS de PIN. Un PIN PROVISOIRE est généré
+// et envoyé sur son numéro WhatsApp (modèle « compte_pin ») ; il le changera
+// à sa première connexion (parcours PIN provisoire existant). La preuve du
+// numéro (vérification WhatsApp) est exigée quand la vérification est
+// active, et consommée si elle est fournie (WhatsApp inversé seul).
+// La réponse porte alors `pin_envoye` (le message WhatsApp est-il parti ?).
 
 import bcrypt from "bcrypt";
 import crypto from "crypto";
 import prisma from "../lib/prisma.js";
 import { EMAIL_REGEX, normaliserEmail, SALT_ROUNDS } from "../services/compte.service.js";
-import { donneesPinCreation } from "../services/pin.service.js";
+import { donneesPinCreation, exigerPreuve, genererPinProvisoire, verificationTelephoneActive } from "../services/pin.service.js";
+import { envoyerPinCompteWhatsapp } from "../services/pinWhatsapp.service.js";
 import { faireConfianceAppareilRequete } from "../services/appareilConfiance.service.js";
 import { MESSAGE_CGU_REFUSEES, cguRefusees, enregistrerAcceptationsLegales } from "../services/documentLegal.service.js";
 import { emailSansAdresse } from "../utils/emailFictif.js";
@@ -38,6 +47,7 @@ export async function inscrireExpress(req, res, next) {
     const nom = texte(corps.nom);
     const telephone = texte(corps.telephone);
     const { pays_id, pin, preuve_telephone } = corps;
+    const pinParWhatsapp = corps.pin_par_whatsapp === true || corps.pin_par_whatsapp === "true";
 
     if (cguRefusees(corps)) {
       return res.status(400).json({ message: MESSAGE_CGU_REFUSEES });
@@ -54,7 +64,7 @@ export async function inscrireExpress(req, res, next) {
     if (!pays_id) {
       return res.status(400).json({ message: "Choisissez votre pays." });
     }
-    if (pin === undefined || pin === null || pin === "") {
+    if (!pinParWhatsapp && (pin === undefined || pin === null || pin === "")) {
       return res.status(400).json({ message: "Choisissez un code PIN à 6 chiffres." });
     }
 
@@ -75,9 +85,17 @@ export async function inscrireExpress(req, res, next) {
     }
 
     // Numéro normalisé, libre, prouvé si la vérification est active ; PIN contrôlé.
+    // PIN par WhatsApp : PIN provisoire généré, preuve du numéro gérée ici
+    // (donneesPinCreation ne l'exige pas pour un PIN provisoire).
+    const pinProvisoire = pinParWhatsapp ? genererPinProvisoire() : null;
     const donneesPin = await donneesPinCreation({
-      telephone, pays_id: pays.pays_id, pin: String(pin), date_naissance: dateNaissance, preuve_telephone,
+      telephone, pays_id: pays.pays_id, pin: pinProvisoire ?? String(pin), provisoire: pinParWhatsapp,
+      date_naissance: dateNaissance, preuve_telephone,
     });
+    if (pinParWhatsapp && (preuve_telephone || verificationTelephoneActive())) {
+      await exigerPreuve(preuve_telephone, "inscription", donneesPin.telephone_connexion);
+      donneesPin.telephone_verifie = true;
+    }
 
     let email;
     if (texte(corps.email)) {
@@ -117,6 +135,14 @@ export async function inscrireExpress(req, res, next) {
     });
     // Compte créé sur cet appareil : il est de confiance d'emblée.
     await faireConfianceAppareilRequete(req, res, utilisateur.utilisateur_id, "inscription");
+
+    if (pinParWhatsapp) {
+      const envoi = await envoyerPinCompteWhatsapp(utilisateur, pinProvisoire, pays.code_iso2 ?? null);
+      const pinEnvoye = envoi?.statut === "envoye" || envoi?.statut === "en_attente";
+      return reponseSession(req, res, utilisateur,
+        pinEnvoye ? "Compte créé : votre code PIN vous est envoyé sur WhatsApp." : "Compte créé.",
+        { pinVerifie: true, extra: { pin_envoye: pinEnvoye } });
+    }
 
     return reponseSession(req, res, utilisateur, "Compte créé.", { pinVerifie: true });
   } catch (err) {

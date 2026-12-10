@@ -123,3 +123,13 @@ test("spécialités : triées par nombre décroissant, égalité par nom, 0 en f
     medecins.push(...sauve);
   }
 });
+
+test("spécialités : ?ville_id restreint le décompte à la ville d'exercice (UUID mal formé ignoré)", async () => {
+  const VILLE = "55555555-5555-5555-5555-555555555555";
+  await appeler(listerSpecialites, { avec_nombre_medecins: "1", pays_id: PAYS, ville_id: VILLE });
+  assert.equal(dernierWhereMedecins.ville_exercice_id, VILLE);
+  assert.equal(dernierWhereMedecins.pays_exercice_id, PAYS);
+
+  await appeler(listerSpecialites, { avec_nombre_medecins: "1", ville_id: "pas-un-uuid" });
+  assert.equal(dernierWhereMedecins.ville_exercice_id, undefined);
+});

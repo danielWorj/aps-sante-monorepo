@@ -75,6 +75,10 @@ export async function inscrirePatient(donnees) {
  * preuve_telephone?, accepte_cgu }. E-mail, mot de passe et date de
  * naissance ne sont pas demandés. La session est ouverte directement :
  * même réponse que la connexion par PIN { access_token, utilisateur, espaces }.
+ *
+ * Variante { pin_par_whatsapp: true } sans `pin` (prise de RDV, page Médecins
+ * mobile) : le serveur attribue un PIN provisoire et l'envoie sur WhatsApp ;
+ * la réponse porte en plus `pin_envoye`.
  */
 export async function inscrirePatientExpress(donnees) {
   return apiFetch('/auth/register-express', {

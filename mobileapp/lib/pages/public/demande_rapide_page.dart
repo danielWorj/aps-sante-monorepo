@@ -504,7 +504,8 @@ class _RecapCompte extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text('${utilisateur.prenom} ${utilisateur.nom}'.trim(), style: AppTextStyles.strong),
-                  Text(utilisateur.email, style: AppTextStyles.small.copyWith(color: AppColors.ink3)),
+                  if ((utilisateur.email ?? utilisateur.telephone) != null)
+                    Text(utilisateur.email ?? utilisateur.telephone!, style: AppTextStyles.small.copyWith(color: AppColors.ink3)),
                 ],
               ),
             ),

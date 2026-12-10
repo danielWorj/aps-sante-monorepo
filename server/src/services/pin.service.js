@@ -55,7 +55,7 @@ export async function reinitialisationPinDisponible() {
 }
 
 /** Consomme la preuve de numéro exigée quand la vérification est active. */
-async function exigerPreuve(preuve, objet, numero) {
+export async function exigerPreuve(preuve, objet, numero) {
   if (!preuve) {
     throw new ErreurPin("Confirmez d'abord votre numéro avec le code reçu.", 400, "PREUVE_TELEPHONE_REQUISE");
   }
