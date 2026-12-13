@@ -262,3 +262,93 @@
   .agd-nav-semaine strong{ min-width:0; flex:1; }
   .agd-barre-enregistrer > div{ width:100%; justify-content:flex-end; }
 }
+
+/* ---------------- Bandeau « disponibilités vides » (espace médecin) ---------------- */
+.bav{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:1rem 0 0;padding:12px 14px;border-radius:12px;background:#FCF2DF;border:1px solid #F5D9A8;color:#5C3D00;font-size:.88rem}
+.bav-ic{color:#9A6100;font-size:1.1rem}
+.bav-texte{flex:1;min-width:220px}
+.bav-texte b{display:block;color:#3E2900;font-size:.95rem}
+.bav-btn{flex:none;display:inline-flex;align-items:center;height:36px;padding:0 14px;border-radius:10px;background:#16996C;color:#fff;font-weight:700;font-size:.85rem;text-decoration:none}
+.bav-btn:hover{background:#13845D;color:#fff}
+
+/* ---------------- Agenda : liste des dates + feuille du bas (agl-) ----------------
+   Maquette mobile/modifications-client-express.html, section A. */
+.agl-type{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);cursor:pointer;color:var(--ink)}
+.agl-type:hover{border-color:#9FDCC1}
+.agl-type-ic{width:40px;height:40px;flex:none;border-radius:11px;background:#E7F6EE;color:#13845D;display:grid;place-items:center}
+.agl-type-texte{flex:1;min-width:0}
+.agl-type-texte b{display:block;font-size:.95rem}
+.agl-type-texte small{display:block;color:var(--ink-soft);font-size:.8rem;margin-top:1px}
+.agl-type-lien{flex:none;color:#13845D;font-weight:700;font-size:.85rem;text-decoration:underline;text-underline-offset:3px}
+
+.agl-liste{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.agl-liste.is-chargement{opacity:.55;pointer-events:none}
+.agl-mois{font-size:.75rem;font-weight:800;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.08em;margin:10px 0 0}
+.agl-mois:first-child{margin-top:0}
+.agl-date{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface);cursor:pointer;color:var(--ink)}
+.agl-date:hover{border-color:#9FDCC1}
+.agl-badge{flex:none;width:50px;height:56px;border-radius:11px;background:#E7F6EE;color:#0F6B4C;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.agl-badge small{font-size:.6rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.agl-badge b{font-size:1.25rem;font-weight:800;margin:3px 0 2px}
+.agl-badge em{font-style:normal;font-size:.6rem;font-weight:700;opacity:.8}
+.agl-date.is-today .agl-badge{background:#16996C;color:#fff}
+.agl-date.is-vide .agl-badge{background:#FCF2DF;color:#9A6100}
+.agl-info{flex:1;min-width:0}
+.agl-info b{display:block;font-size:.92rem}
+.agl-info small{display:block;color:var(--ink-soft);font-size:.8rem;margin-top:1px}
+.agl-pastilles{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.agl-pastille{display:inline-flex;align-items:center;gap:4px;padding:1px 8px;border-radius:99px;font-size:.68rem;font-weight:700;background:#F5F7F6;color:#4A5A53;border:1px solid var(--line)}
+.agl-pastille.is-rdv{background:#E6F0FD;color:#2F80ED;border-color:transparent}
+.agl-pastille.is-perso{background:#EDEBFE;color:#6B5CF0;border-color:transparent}
+.agl-pastille.is-alerte{background:#FCF2DF;color:#9A6100;border-color:transparent}
+.agl-chevron{color:#BAC6C0;flex:none}
+
+.agl-fond{position:fixed;inset:0;z-index:1500;background:rgba(13,27,22,.5);display:flex;align-items:flex-end;justify-content:center;animation:agl-fondu .2s ease}
+@keyframes agl-fondu{from{opacity:0}to{opacity:1}}
+.agl-feuille{width:100%;max-width:600px;max-height:88vh;max-height:88dvh;background:var(--surface,#fff);border-radius:20px 20px 0 0;display:flex;flex-direction:column;animation:agl-monte .25s ease}
+@keyframes agl-monte{from{transform:translateY(40px)}to{transform:none}}
+@media (min-width:768px){
+  .agl-fond{align-items:center;padding:24px}
+  .agl-feuille{border-radius:16px;max-height:85vh}
+  .agl-poignee{display:none}
+}
+@media (prefers-reduced-motion:reduce){.agl-fond,.agl-feuille{animation:none}}
+.agl-poignee{width:40px;height:4px;border-radius:99px;background:#D2DDD7;margin:8px auto 4px;flex:none}
+.agl-feuille-tete{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:8px 18px 12px;border-bottom:1px solid var(--line);flex:none}
+.agl-feuille-tete h2{font-family:var(--font-display);font-size:1.15rem;margin:0;color:var(--ink)}
+.agl-feuille-tete small{display:block;color:var(--ink-soft);font-size:.8rem;margin-top:2px}
+.agl-fermer{flex:none;width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;cursor:pointer;color:var(--ink)}
+.agl-feuille-corps{overflow-y:auto;padding:14px 18px 18px;flex:1}
+.agl-feuille-pied{display:flex;align-items:center;gap:8px;padding:10px 18px 14px;border-top:1px solid var(--line);flex:none}
+
+.agl-form{border:1px solid #9FDCC1;background:#F3FAF6;border-radius:12px;padding:12px;margin-bottom:14px}
+.agl-form-titre{font-size:.75rem;font-weight:800;color:#0F6B4C;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.agl-form-ligne{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end}
+.agl-form label{font-size:.72rem;font-weight:700;color:var(--ink-soft);margin:0}
+.agl-form select{display:block;width:100%;height:42px;margin-top:3px;border:1px solid var(--line);border-radius:10px;padding:0 8px;font:inherit;font-size:.9rem;background:#fff;color:var(--ink)}
+.agl-form .btn{height:42px;white-space:nowrap}
+.agl-rapides{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.agl-rapides button{flex:1;min-width:96px;height:34px;border-radius:9px;border:1px dashed #9FDCC1;background:#fff;color:#13845D;font-size:.78rem;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:5px;cursor:pointer}
+.agl-rapides button:disabled{opacity:.5;cursor:default}
+.agl-plein{margin:0;font-size:.85rem;color:var(--ink-soft)}
+.agl-sous-titre{font-size:.72rem;font-weight:800;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.08em;margin:4px 0 2px}
+.agl-periode{display:flex;align-items:center;gap:6px;font-size:.8rem;font-weight:800;color:#4A5A53;margin:12px 0 6px}
+.agl-periode i{color:#8A9992}
+.agl-periode span{margin-left:auto;font-weight:600;color:#8A9992;font-size:.75rem}
+.agl-heures{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.agl-heure{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-size:.85rem}
+.agl-heure.is-nouvelle{border-color:#16996C;background:#F3FAF6}
+.agl-heure > b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.agl-statut{flex:none;font-size:.72rem;font-weight:700;padding:1px 8px;border-radius:99px}
+.agl-statut.is-libre{background:#E7F6EE;color:#0F6B4C}
+.agl-statut.is-pris{background:#E6F0FD;color:#2F80ED}
+.agl-statut.is-attente{background:#FCF2DF;color:#9A6100}
+.agl-qui{font-size:.78rem;color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.agl-retirer{margin-left:auto;flex:none;width:32px;height:32px;border-radius:9px;border:1px solid var(--line);background:#fff;color:#B42318;display:grid;place-items:center;cursor:pointer}
+.agl-retirer:disabled{opacity:.5;cursor:default}
+.agl-cadenas{margin-left:auto;flex:none;color:#BAC6C0;width:32px;text-align:center}
+.agl-vide{text-align:center;padding:16px 8px;border:1px dashed #D2DDD7;border-radius:12px;color:#8A9992;font-size:.85rem}
+.agl-vide i{display:block;font-size:1.3rem;margin-bottom:6px}
+.agl-non-enregistre{font-size:.8rem;font-weight:700;color:#9A6100;display:inline-flex;align-items:center;gap:6px}
+@media (max-width:420px){.agl-form-ligne{grid-template-columns:1fr 1fr}.agl-form-ligne .btn{grid-column:1 / -1}}
+.agl-feuille-titre{min-width:0}

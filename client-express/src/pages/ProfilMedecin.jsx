@@ -16,6 +16,7 @@ import { useToast } from '../components/feedback';
 import { aUnTarif, libelleTarif, montantTarif } from '../utils/tarif';
 import BadgeOrdre from '../components/medecin/BadgeOrdre';
 import FicheHero from '../components/ui/FicheHero';
+import CarteChargement from '../components/ui/CarteChargement';
 import { imagesUniques } from '../components/ui/ficheHeroOutils';
 // La prise de rendez-vous (créneau, motif, inscription patient,
 // POST /rendez-vous...) ne se fait plus dans une modale sur cette
@@ -194,8 +195,14 @@ export default function ProfilMedecin() {
   /* ------------------------------ États de chargement / erreur ------------------------------ */
   if (chargement) {
     return (
-      <div className="container-aps" style={{ padding: '3rem 0', textAlign: 'center' }}>
-        Chargement de la fiche médecin...
+      <div className="container-aps" style={{ padding: '2.5rem 0' }}>
+        <CarteChargement
+          titre="Chargement du profil du médecin…"
+          etapes={[
+            { libelle: 'Informations du médecin', fait: false },
+            { libelle: 'Horaires de consultation', fait: !chargementAgenda },
+          ]}
+        />
       </div>
     );
   }

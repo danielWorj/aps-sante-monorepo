@@ -146,6 +146,8 @@ app.use("/api/auth/connexion-application", (req, res, next) =>
   req.method === "POST" && req.path === "/" ? limiteurAuth(req, res, next) : next());
 app.use("/api/auth/register", limiteurAuth);
 app.use("/api/auth/register-express", limiteurAuth);
+app.use("/api/auth/demande-rdv-express", limiteurAuth);
+app.use("/api/auth/otp/connexion", limiteurAuth);
 // Consultation urgente : envoi (peut créer un compte) et lien WhatsApp
 // (ouverture de session sans PIN) : mêmes limites que l'inscription.
 app.use("/api/consultations-urgentes", (req, res, next) =>

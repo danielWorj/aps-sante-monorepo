@@ -9,81 +9,57 @@
 // ?e) rouvre le premier écran. Les réponses vivent en sessionStorage : on
 // peut quitter la page (paiement, connexion) et revenir sans tout ressaisir.
 //
-//   Recherche : lieu (pays + ville détectés, modifiables dans un pop-up)
-//               -> « Un généraliste » : liste directe
-//               -> « Un spécialiste » : spécialités (nombre de médecins de
-//                  la ville) -> liste
-//               Liste : si la ville n'a aucun médecin de cette spécialité,
-//               ceux des autres villes du même ARRONDISSEMENT (bandeau).
-//   Profil du médecin (onglets Bio / Avis / Horaires) — ProfilEtape.jsx.
-//   Rendez-vous : type (si le médecin fait de la vidéo) -> créneau (agenda
-//               réel du médecin, créneaux libres seulement) -> infos patient
-//               (compte créé avec un PIN envoyé sur WhatsApp) -> paiement
-//               (composants existants ; confirmation sur /paiement/succes)
-//               — EtapesRdv.jsx.
+// Parcours validé le 13/12/2026 (D:/APS-SANTE/Decisions-parcours-medecin-2026-12-13.pdf) :
+//   « Connaissez-vous un médecin en particulier ? »
+//     Oui : lieu (pays + ville détectés, « Changer ») -> liste de la ville,
+//           toutes spécialités, avec recherche par nom.
+//     Non : « rechercher par ville et spécialité » [Poursuivre] -> lieu ->
+//           cartes « Généraliste » (liste directe) / « Spécialiste »
+//           (spécialités de la ville -> liste).
+//   Liste : si la ville n'a aucun médecin, ceux des autres villes du même
+//   ARRONDISSEMENT (bandeau). Profil du médecin — ProfilEtape.jsx.
+//   Rendez-vous — EtapesRdv.jsx : type (si vidéo) -> créneau -> infos ->
+//   « Envoyer ma demande » (compte + demande créés, PAS de paiement) -> code
+//   OTP WhatsApp (ouvre l'espace) -> demande envoyée. Le médecin confirme sous
+//   4 h, puis le patient reçoit le lien de paiement (page /rdv/:id/paiement).
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 
 import '../recherche/recherche.css';
 import './parcours-medecins.css';
-import { Choix, Photo, Squelettes } from '../recherche/briques';
+import { Photo, Squelettes } from '../recherche/briques';
 import PastilleMedecins from '../../components/ui/PastilleMedecins';
 import { usePays } from '../../context/PaysContext';
 import { detecterVilleUtilisateur } from '../../lib/geoloc';
 import { listerVilles } from '../../services/geoService';
 import { listerMedecins, listerSpecialites } from '../../services/medecinService';
+import ModaleLieu from '../../components/geoloc/ModaleLieu';
+import { resumeVille } from '../../components/geoloc/resumeVille';
+import { useSpecialitesVille } from './specialitesVille';
 import ProfilEtape from './ProfilEtape';
-import { CreneauEtape, InfosEtape, PaiementEtape, TypeEtape } from './EtapesRdv';
+import { CreneauEtape, EnvoyeEtape, InfosEtape, OtpEtape, TypeEtape } from './EtapesRdv';
 import {
   GENERALISTE, PAR_PAGE, accorder, ecrireEtat, iconeSpecialite, idVilleMedecin, lireEtat, montant,
   nomMedecin, nomVilleMedecin, noteLisible, resumeMedecin, tarifDe,
 } from './outils';
 
 const CLE_ETAT = 'mm:medecins';
-const ETAPES = ['lieu', 'spec', 'liste', 'profil', 'type', 'creneau', 'infos', 'paiement'];
+const ETAPES = ['connait', 'intro', 'lieu', 'spec', 'liste', 'profil', 'type', 'creneau', 'infos', 'otp', 'envoye'];
 const NOMS = {
-  lieu: 'Lieu', spec: 'Spécialité', liste: 'Médecins', profil: 'Profil du médecin',
-  type: 'Consultation', creneau: 'Créneau', infos: 'Infos patient', paiement: 'Paiement',
+  connait: 'Bienvenue', intro: 'Recherche', lieu: 'Lieu', spec: 'Spécialité', liste: 'Médecins', profil: 'Profil du médecin',
+  type: 'Consultation', creneau: 'Créneau', infos: 'Vos informations', otp: 'Code WhatsApp', envoye: 'Demande envoyée',
 };
-const etapesRecherche = (rep) => (rep.choix === 'generaliste' ? ['lieu', 'liste'] : ['lieu', 'spec', 'liste']);
-const etapesRdv = (rep) => [...(rep.medecin?.visio ? ['type'] : []), 'creneau', 'infos', 'paiement'];
+const etapesRecherche = (rep) => {
+  if (rep.connu === 'oui') return ['connait', 'lieu', 'liste'];
+  return ['connait', 'intro', 'lieu', ...(rep.choix === 'specialiste' ? ['spec'] : []), 'liste'];
+};
+const etapesRdv = (rep) => [...(rep.medecin?.visio ? ['type'] : []), 'creneau', 'infos', ...(rep.demande?.otp ? ['otp'] : []), 'envoye'];
 
 // Illustration de l'écran lieu (même dessin que la maquette) : chaîne
 // statique, aucune donnée utilisateur.
 const ILLUSTRATION = '<svg viewBox="0 0 190 140" aria-hidden="true"><circle cx="95" cy="74" r="62" fill="#E7F6EE"/><rect x="58" y="34" width="74" height="86" rx="10" fill="#fff" stroke="#16996C" stroke-width="3"/><circle cx="95" cy="62" r="14" fill="#16996C"/><path d="M71 108c0-14 11-24 24-24s24 10 24 24z" fill="#16996C"/><path d="M88 92v8M84 96h8" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="146" cy="40" r="15" fill="#EE6847"/><path d="M146 33v14M139 40h14" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/></svg>';
 
-// Ce qu'on garde d'une ville (sessionStorage).
-const resumeVille = (v) => (v ? { ville_id: v.ville_id, nom: v.nom, pays_id: v.pays_id, arrondissement_id: v.arrondissement_id ?? null } : null);
 
-
-/* =====================================================================
- * Spécialités de la ville (avec leur nombre de médecins), partagées par
- * l'écran lieu (compteurs généralistes / spécialistes), l'écran
- * spécialités et la liste (identifiant de la médecine générale).
- * ===================================================================== */
-const cacheSpecialites = new Map();
-function specialitesDeLaVille(paysId, villeId) {
-  const cle = `${paysId}|${villeId}`;
-  if (!cacheSpecialites.has(cle)) {
-    cacheSpecialites.set(cle, listerSpecialites(undefined, { avecNombreMedecins: true, paysId, villeId })
-      .then((l) => l || [])
-      .catch((err) => { cacheSpecialites.delete(cle); throw err; }));
-  }
-  return cacheSpecialites.get(cle);
-}
-function useSpecialitesVille(paysId, villeId) {
-  const cle = paysId && villeId ? `${paysId}|${villeId}` : null;
-  const [reponse, setReponse] = useState({ cle: null, liste: null });
-  useEffect(() => {
-    if (!cle) return undefined;
-    let annule = false;
-    specialitesDeLaVille(paysId, villeId)
-      .then((l) => { if (!annule) setReponse({ cle, liste: l }); })
-      .catch(() => { if (!annule) setReponse({ cle, liste: [] }); });
-    return () => { annule = true; };
-  }, [cle, paysId, villeId]);
-  return reponse.cle === cle ? reponse.liste : null;
-}
 
 /* =====================================================================
  * Page
@@ -116,7 +92,7 @@ export default function ParcoursMedecins() {
         const s = (specs || []).find((x) => x.specialite_id === specId);
         const generaliste = !s || GENERALISTE.test(s.nom || '');
         setRep((r) => ({
-          ...r, ville: resumeVille(ville), villeSource: 'choix', page: 0,
+          ...r, ville: resumeVille(ville), villeSource: 'choix', page: 0, connu: 'non',
           choix: generaliste ? 'generaliste' : 'specialiste',
           spec: generaliste ? null : { id: s.specialite_id, nom: s.nom },
         }));
@@ -126,22 +102,26 @@ export default function ParcoursMedecins() {
 
   // Étape demandée, ramenée à une étape possible avec les réponses actuelles.
   const demandee = params.get('e');
-  let etape = ETAPES.includes(demandee) ? demandee : 'lieu';
-  if (etape !== 'lieu' && !rep.ville) etape = 'lieu';
+  let etape = ETAPES.includes(demandee) ? demandee : 'connait';
+  // Demande déjà envoyée : on reste sur son suivi (code, puis confirmation).
+  if (['otp', 'envoye'].includes(etape) && !rep.demande?.rdv_id) etape = 'connait';
+  if (etape === 'otp' && !rep.demande?.otp) etape = 'envoye';
+  if (!['connait', 'otp', 'envoye'].includes(etape) && !rep.connu) etape = 'connait';
+  if (etape === 'intro' && rep.connu === 'oui') etape = 'lieu';
+  if (!['connait', 'intro', 'lieu', 'otp', 'envoye'].includes(etape) && !rep.ville) etape = 'lieu';
   if ((etape === 'spec' || etape === 'liste') && !rep.choix) etape = 'lieu';
-  if (etape === 'spec' && rep.choix === 'generaliste') etape = 'liste';
+  if (etape === 'spec' && rep.choix !== 'specialiste') etape = 'liste';
   if (etape === 'liste' && rep.choix === 'specialiste' && !rep.spec) etape = 'spec';
-  if (['profil', 'type', 'creneau', 'infos', 'paiement'].includes(etape) && !rep.medecin?.medecin_id) etape = rep.choix ? 'liste' : 'lieu';
+  if (['profil', 'type', 'creneau', 'infos'].includes(etape) && !rep.medecin?.medecin_id) etape = rep.choix ? 'liste' : 'lieu';
   if (etape === 'type' && !rep.medecin?.visio) etape = 'creneau';
-  if ((etape === 'infos' || etape === 'paiement') && !rep.creneau) etape = 'creneau';
-  if (etape === 'paiement' && !rep.rdv?.rdv_id) etape = 'infos';
+  if (etape === 'infos' && !rep.creneau) etape = 'creneau';
 
   const specialites = useSpecialitesVille(paysId, rep.ville?.ville_id);
 
   // Démarre la prise de RDV avec ce médecin (depuis la liste ou le profil).
   const demarrerRdv = (m, origine) => {
     const medecin = resumeMedecin(m);
-    maj({ medecin, origine, type: medecin.visio ? null : 'physique', jour: null, creneau: null, rdv: null, erreurCreneau: null });
+    maj({ medecin, origine, type: medecin.visio ? null : 'physique', jour: null, creneau: null, demande: null, erreurCreneau: null });
     aller(medecin.visio ? 'type' : 'creneau');
   };
   const ouvrirProfil = (m) => {
@@ -151,15 +131,18 @@ export default function ParcoursMedecins() {
 
   // Écran précédent (bouton de l'en-tête).
   const precedente = {
-    lieu: null,
+    connait: null,
+    intro: 'connait',
+    lieu: rep.connu === 'non' ? 'intro' : 'connait',
     spec: 'lieu',
     liste: rep.choix === 'specialiste' ? 'spec' : 'lieu',
     profil: 'liste',
     type: rep.origine === 'profil' ? 'profil' : 'liste',
     creneau: rep.medecin?.visio ? 'type' : (rep.origine === 'profil' ? 'profil' : 'liste'),
     infos: 'creneau',
-    // Le RDV est déjà réservé : on revient aux médecins (il expirera s'il n'est pas payé).
-    paiement: 'liste',
+    // La demande est envoyée : pas de retour en arrière dans le formulaire.
+    otp: null,
+    envoye: null,
   }[etape];
 
   const rec = etapesRecherche(rep);
@@ -179,6 +162,8 @@ export default function ParcoursMedecins() {
 
   const props = { rep, maj, aller, specialites };
   const ecran = {
+    connait: <EcranConnait {...props} />,
+    intro: <EcranIntro {...props} />,
     lieu: <EcranLieu {...props} />,
     spec: <EcranSpecialites {...props} />,
     liste: <EcranListe {...props} ouvrirProfil={ouvrirProfil} demarrerRdv={demarrerRdv} />,
@@ -186,7 +171,8 @@ export default function ParcoursMedecins() {
     type: <TypeEtape {...props} />,
     creneau: <CreneauEtape {...props} />,
     infos: <InfosEtape {...props} />,
-    paiement: <PaiementEtape {...props} />,
+    otp: <OtpEtape {...props} />,
+    envoye: <EnvoyeEtape {...props} />,
   }[etape];
 
   return (
@@ -208,7 +194,58 @@ export default function ParcoursMedecins() {
 }
 
 /* =====================================================================
- * 1. Lieu : pays + ville (GPS), puis généraliste / spécialiste
+ * 0. « Connaissez-vous un médecin en particulier ? »
+ * ===================================================================== */
+function EcranConnait({ rep, maj, aller }) {
+  return (
+    <>
+      <div className="mm-ill" dangerouslySetInnerHTML={{ __html: ILLUSTRATION }} />
+      <h1 className="mm-q">Connaissez-vous un médecin en particulier ?</h1>
+      <div className="mm-tuiles">
+        <button type="button" className={`mm-tuile ${rep.connu === 'oui' ? 'is-sel' : ''}`}
+          onClick={() => { maj({ connu: 'oui', choix: 'tous', spec: null, page: 0 }); aller('lieu'); }}>
+          <span className="mm-tuile-ic rg-t-vert"><i className="fa-solid fa-user-doctor" /></span>
+          <b>Oui</b>
+          <small>Je cherche mon médecin par son nom</small>
+        </button>
+        <button type="button" className={`mm-tuile ${rep.connu === 'non' ? 'is-sel' : ''}`}
+          onClick={() => { maj({ connu: 'non', choix: rep.connu === 'non' ? rep.choix : null, page: 0 }); aller('intro'); }}>
+          <span className="mm-tuile-ic rg-t-violet"><i className="fa-solid fa-magnifying-glass-location" /></span>
+          <b>Non</b>
+          <small>Aidez-moi à en trouver un</small>
+        </button>
+      </div>
+      <div className="rg-spacer" />
+      <Link to="/devenir-medecin" className="mm-invite">
+        <span className="rg-ic rg-t-violet"><i className="fa-solid fa-user-plus" /></span>
+        <span><b>Vous êtes médecin ?</b>Créez votre fiche sur le site</span>
+        <i className="fa-solid fa-chevron-right" />
+      </Link>
+    </>
+  );
+}
+
+function EcranIntro({ aller }) {
+  return (
+    <>
+      <div className="mm-intro">
+        <span className="mm-intro-ic"><i className="fa-solid fa-map-location-dot" /></span>
+        <h1 className="mm-q">Vous pouvez rechercher un médecin par ville et spécialité</h1>
+        <ol className="mm-intro-pas">
+          <li><span>1</span>Votre ville</li>
+          <li><span>2</span>Généraliste ou spécialiste</li>
+          <li><span>3</span>Le médecin qui vous convient</li>
+        </ol>
+      </div>
+      <div className="rg-spacer" />
+      <button type="button" className="rg-cta" onClick={() => aller('lieu')}>Poursuivre <i className="fa-solid fa-arrow-right" /></button>
+    </>
+  );
+}
+
+/* =====================================================================
+ * 1. Lieu : pays + ville (GPS + « Changer »), puis généraliste / spécialiste
+ *    (branche « Non ») ou la liste de la ville (branche « Oui »)
  * ===================================================================== */
 function EcranLieu({ rep, maj, aller, specialites }) {
   const { paysId, pays } = usePays();
@@ -268,21 +305,38 @@ function EcranLieu({ rep, maj, aller, specialites }) {
         <span className="mm-loc-chg">Changer</span>
       </button>
 
-      <div className="mm-ill" dangerouslySetInnerHTML={{ __html: ILLUSTRATION }} />
-      <h1 className="mm-q">Quel médecin cherchez-vous ?</h1>
-      <div className="mm-picks">
-        <Choix icone="fa-stethoscope" titre="Un généraliste" selectionne={rep.choix === 'generaliste'} fin={pastille(nbGeneralistes)}
-          onClick={() => { if (!villeValide) return; maj({ choix: 'generaliste', spec: null, page: 0 }); aller('liste'); }} />
-        <Choix icone="fa-heart-pulse" teinte="violet" titre="Un spécialiste" selectionne={rep.choix === 'specialiste'} fin={pastille(nbSpecialistes)}
-          onClick={() => { if (!villeValide) return; maj({ choix: 'specialiste', page: 0 }); aller('spec'); }} />
-      </div>
-
-      <div className="rg-spacer" />
-      <Link to="/devenir-medecin" className="mm-invite">
-        <span className="rg-ic rg-t-violet"><i className="fa-solid fa-user-plus" /></span>
-        <span><b>Vous êtes médecin ?</b>Créez votre fiche sur le site</span>
-        <i className="fa-solid fa-chevron-right" />
-      </Link>
+      {rep.connu === 'oui' ? (
+        <>
+          <div className="mm-ill" dangerouslySetInnerHTML={{ __html: ILLUSTRATION }} />
+          <h1 className="mm-q">Dans quelle ville consulte votre médecin ?</h1>
+          <p className="rg-sub" style={{ textAlign: 'center' }}>Vérifiez la ville, puis cherchez votre médecin par son nom.</p>
+          <div className="rg-spacer" />
+          <button type="button" className="rg-cta" disabled={!villeValide}
+            onClick={() => { maj({ choix: 'tous', spec: null, page: 0 }); aller('liste'); }}>
+            {villeValide ? <>Voir les médecins de {rep.ville.nom}{nbTotal !== null ? ` (${nbTotal})` : ''}</> : 'Choisissez votre ville'}
+          </button>
+        </>
+      ) : (
+        <>
+          <h1 className="mm-q" style={{ marginTop: 18 }}>Quel médecin cherchez-vous ?</h1>
+          <div className="mm-tuiles">
+            <button type="button" className={`mm-tuile ${rep.choix === 'generaliste' ? 'is-sel' : ''}`} disabled={!villeValide}
+              onClick={() => { maj({ choix: 'generaliste', spec: null, page: 0 }); aller('liste'); }}>
+              <span className="mm-tuile-ic rg-t-vert"><i className="fa-solid fa-stethoscope" /></span>
+              <b>Généraliste</b>
+              <small>Fièvre, douleurs, bilan, suivi…</small>
+              {pastille(nbGeneralistes)}
+            </button>
+            <button type="button" className={`mm-tuile ${rep.choix === 'specialiste' ? 'is-sel' : ''}`} disabled={!villeValide}
+              onClick={() => { maj({ choix: 'specialiste', page: 0 }); aller('spec'); }}>
+              <span className="mm-tuile-ic rg-t-violet"><i className="fa-solid fa-heart-pulse" /></span>
+              <b>Spécialiste</b>
+              <small>Cardiologue, pédiatre, gynécologue…</small>
+              {pastille(nbSpecialistes)}
+            </button>
+          </div>
+        </>
+      )}
 
       {modale && (
         <ModaleLieu
@@ -296,94 +350,6 @@ function EcranLieu({ rep, maj, aller, specialites }) {
         />
       )}
     </>
-  );
-}
-
-// Pop-up « Changer de lieu » : pays et ville ; rien ne change avant « Valider ».
-function ModaleLieu({ ville, onFermer, onValider }) {
-  const { listePays, paysId, changerPays } = usePays();
-  const [brouillon, setBrouillon] = useState({ paysId: ville?.pays_id || paysId, villeId: ville?.ville_id || '', gps: false });
-  const [villes, setVilles] = useState({ paysId: null, liste: [] });
-  const [localisation, setLocalisation] = useState(null); // null | 'en_cours' | message d'erreur
-
-  useEffect(() => {
-    if (!brouillon.paysId) return undefined;
-    let annule = false;
-    listerVilles(brouillon.paysId, { avecNombreMedecins: true })
-      .then((d) => {
-        if (annule) return;
-        const liste = d.villes || [];
-        setVilles({ paysId: brouillon.paysId, liste });
-        // Pays changé : la ville qui compte le plus de médecins par défaut.
-        setBrouillon((b) => (liste.some((v) => v.ville_id === b.villeId) ? b : { ...b, villeId: liste[0]?.ville_id || '' }));
-      })
-      .catch(() => { if (!annule) setVilles({ paysId: brouillon.paysId, liste: [] }); });
-    return () => { annule = true; };
-  }, [brouillon.paysId]);
-
-  useEffect(() => {
-    const echap = (e) => { if (e.key === 'Escape') onFermer(); };
-    window.addEventListener('keydown', echap);
-    return () => window.removeEventListener('keydown', echap);
-  }, [onFermer]);
-
-  const localiser = async () => {
-    setLocalisation('en_cours');
-    const v = await detecterVilleUtilisateur({ forcer: true });
-    if (!v) { setLocalisation('Position indisponible : autorisez la localisation, ou choisissez la ville.'); return; }
-    setLocalisation(null);
-    setBrouillon({ paysId: v.pays_id, villeId: v.ville_id, gps: true });
-  };
-
-  const listeVilles = villes.paysId === brouillon.paysId ? villes.liste : [];
-  const valider = () => {
-    const v = listeVilles.find((x) => x.ville_id === brouillon.villeId);
-    if (!v) return;
-    if (brouillon.paysId !== paysId) changerPays(brouillon.paysId);
-    onValider(resumeVille({ ...v, pays_id: v.pays_id || brouillon.paysId }), brouillon.gps);
-  };
-
-  return (
-    <div className="mm-modal" role="presentation" onClick={(e) => { if (e.target === e.currentTarget) onFermer(); }}>
-      <div className="mm-modal-c" role="dialog" aria-modal="true" aria-labelledby="mm-modal-titre">
-        <div className="mm-modal-h">
-          <b id="mm-modal-titre">Changer de lieu</b>
-          <button type="button" className="rg-icon-btn" aria-label="Fermer" onClick={onFermer}><i className="fa-solid fa-xmark" /></button>
-        </div>
-        <div className="mm-sel">
-          <label htmlFor="mm-pays">Pays</label>
-          <div className="mm-sel-w">
-            <select id="mm-pays" value={brouillon.paysId} onChange={(e) => setBrouillon({ paysId: e.target.value, villeId: '', gps: false })}>
-              {!brouillon.paysId && <option value="">Choisir</option>}
-              {listePays.map((p) => <option key={p.pays_id} value={p.pays_id}>{p.nom}</option>)}
-            </select>
-            <i className="fa-solid fa-chevron-down" />
-          </div>
-        </div>
-        <div className="mm-sel">
-          <label htmlFor="mm-ville">Ville</label>
-          <div className="mm-sel-w">
-            <select id="mm-ville" value={brouillon.villeId} disabled={!listeVilles.length}
-              onChange={(e) => setBrouillon((b) => ({ ...b, villeId: e.target.value, gps: false }))}>
-              {!listeVilles.length && <option value="">{brouillon.paysId ? 'Chargement…' : 'Choisissez un pays'}</option>}
-              {listeVilles.map((v) => (
-                <option key={v.ville_id} value={v.ville_id}>{v.nom} ({Number(v.nombre_medecins) || 0})</option>
-              ))}
-            </select>
-            <i className="fa-solid fa-chevron-down" />
-          </div>
-        </div>
-        <button type="button" className="mm-relocate" onClick={localiser} disabled={localisation === 'en_cours'}>
-          <i className={`fa-solid ${localisation === 'en_cours' ? 'fa-spinner fa-spin' : 'fa-location-crosshairs'}`} />
-          Utiliser ma position actuelle
-        </button>
-        {localisation && localisation !== 'en_cours' && <div className="rg-note-err" style={{ margin: 0 }}>{localisation}</div>}
-        <div className="mm-modal-f">
-          <button type="button" className="rg-cta is-ghost" onClick={onFermer}>Annuler</button>
-          <button type="button" className="rg-cta" onClick={valider} disabled={!brouillon.villeId}>Valider</button>
-        </div>
-      </div>
-    </div>
   );
 }
 
@@ -441,8 +407,10 @@ function EcranSpecialites({ rep, maj, aller, specialites }) {
 /* =====================================================================
  * 3. Liste des médecins (repli sur l'arrondissement)
  * ===================================================================== */
-async function chercherMedecins({ paysId, ville, specialiteId }) {
-  const base = { pays_exercice_id: paysId || undefined, specialite_id: specialiteId };
+// exclureId : « Toutes les spécialités » des spécialistes (recherche guidée),
+// la médecine générale écartée.
+async function chercherMedecins({ paysId, ville, specialiteId, exclureId }) {
+  const base = { pays_exercice_id: paysId || undefined, specialite_id: specialiteId || undefined, exclure_specialite_id: exclureId || undefined };
   const liste = (await listerMedecins({ ...base, ville_exercice_id: ville.ville_id })) || [];
   if (liste.length || !ville.arrondissement_id) return { liste, repli: false };
   const voisins = ((await listerMedecins({ ...base, arrondissement_id: ville.arrondissement_id })) || [])
@@ -451,21 +419,32 @@ async function chercherMedecins({ paysId, ville, specialiteId }) {
   return { liste: voisins, repli: voisins.length > 0 };
 }
 
-function EcranListe({ rep, maj, aller, specialites, ouvrirProfil, demarrerRdv }) {
+// Texte sans accents ni majuscules, pour la barre de recherche.
+const sansAccents = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+export function EcranListe({ rep, maj, aller, specialites, ouvrirProfil, demarrerRdv }) {
   const { paysId } = usePays();
   const generaliste = rep.choix === 'generaliste';
+  // Branche « Oui » : tous les médecins de la ville, toutes spécialités.
+  const tous = rep.choix === 'tous';
   const idGeneraliste = specialites?.find((s) => GENERALISTE.test(s.nom || ''))?.specialite_id ?? null;
+  // Spécialistes, « Toutes les spécialités » (recherche guidée) : spec.id null.
+  const tousSpecialistes = !generaliste && !tous && Boolean(rep.spec) && !rep.spec.id;
   // Généraliste : il faut l'identifiant de la médecine générale (spécialités chargées).
-  const specialiteId = generaliste ? idGeneraliste : rep.spec?.id;
+  const specialiteId = generaliste ? idGeneraliste : (tous ? null : rep.spec?.id);
   // Médecine générale absente du référentiel : rien à chercher.
   const sansSpecialite = generaliste && specialites !== null && !idGeneraliste;
-  const signature = specialiteId ? JSON.stringify([paysId, rep.ville.ville_id, specialiteId]) : null;
+  const pret = tous || (tousSpecialistes ? specialites !== null : Boolean(specialiteId));
+  const exclureId = tousSpecialistes ? idGeneraliste : null;
+  const signature = pret ? JSON.stringify([paysId, rep.ville.ville_id, specialiteId ?? null, exclureId]) : null;
   const [etat, setEtat] = useState({ signature: null, liste: [], repli: false, erreur: null });
+  // Barre de recherche (toujours visible) : nom, spécialité, ville.
+  const [filtre, setFiltre] = useState('');
 
   useEffect(() => {
     if (!signature) return undefined;
     let annule = false;
-    chercherMedecins({ paysId, ville: rep.ville, specialiteId })
+    chercherMedecins({ paysId, ville: rep.ville, specialiteId, exclureId })
       .then((r) => { if (!annule) setEtat({ signature, ...r, erreur: null }); })
       .catch((err) => { if (!annule) setEtat({ signature, liste: [], repli: false, erreur: err?.message || 'La recherche a échoué. Réessayez.' }); });
     return () => { annule = true; };
@@ -475,14 +454,19 @@ function EcranListe({ rep, maj, aller, specialites, ouvrirProfil, demarrerRdv })
   const chargement = !sansSpecialite && etat.signature !== signature;
   const { liste, repli, erreur } = chargement ? { liste: [], repli: false, erreur: null } : etat;
   const n = liste.length;
-  const pages = Math.max(1, Math.ceil(n / PAR_PAGE));
+  const terme = sansAccents(filtre.trim());
+  const filtres = useMemo(
+    () => (terme ? liste.filter((m) => sansAccents(`${nomMedecin(m)} ${m.specialite?.nom ?? ''} ${nomVilleMedecin(m)}`).includes(terme)) : liste),
+    [liste, terme],
+  );
+  const pages = Math.max(1, Math.ceil(filtres.length / PAR_PAGE));
   const page = Math.min(rep.page || 0, pages - 1);
-  const visibles = liste.slice(page * PAR_PAGE, page * PAR_PAGE + PAR_PAGE);
+  const visibles = filtres.slice(page * PAR_PAGE, page * PAR_PAGE + PAR_PAGE);
   const ville = rep.ville.nom;
-  const libelleSpec = generaliste ? 'généraliste' : (rep.spec?.nom || '').toLowerCase();
-  const { icone: iconeSpec } = generaliste ? { icone: 'fa-stethoscope' } : iconeSpecialite(rep.spec?.nom);
+  const libelleSpec = tous ? 'médecin' : generaliste ? 'généraliste' : tousSpecialistes ? 'spécialiste' : (rep.spec?.nom || '').toLowerCase();
   const villesRepli = repli ? [...new Set(liste.map(nomVilleMedecin).filter(Boolean))] : [];
   const changerPage = (p) => { maj({ page: p }); window.scrollTo(0, 0); };
+  const chercher = (t) => { setFiltre(t); if (rep.page) maj({ page: 0 }); };
 
   let titre = 'Recherche en cours…';
   if (!chargement) {
@@ -493,10 +477,12 @@ function EcranListe({ rep, maj, aller, specialites, ouvrirProfil, demarrerRdv })
   return (
     <>
       <h1 className="rg-q is-sm">{titre}</h1>
-      <div className="mm-chips">
-        <button type="button" onClick={() => aller('lieu')}><i className="fa-solid fa-location-dot" /><span>{ville}</span></button>
-        <button type="button" onClick={() => aller(generaliste ? 'lieu' : 'spec')}><i className={`fa-solid ${iconeSpec}`} /><span>{generaliste ? 'Généraliste' : rep.spec?.nom}</span></button>
-      </div>
+      <label className="rg-search mm-search-big">
+        <i className="fa-solid fa-magnifying-glass" />
+        <input type="search" placeholder="Rechercher un médecin…" aria-label="Rechercher un médecin par nom, spécialité ou ville"
+          value={filtre} onChange={(e) => chercher(e.target.value)} enterKeyHint="search" />
+        {filtre && <button type="button" className="mm-search-x" aria-label="Effacer la recherche" onClick={() => chercher('')}><i className="fa-solid fa-xmark" /></button>}
+      </label>
 
       {repli && (
         <div className="rg-repli" role="status">
@@ -513,7 +499,13 @@ function EcranListe({ rep, maj, aller, specialites, ouvrirProfil, demarrerRdv })
               <b style={{ display: 'block', color: 'var(--rg-ink)', marginBottom: 4 }}>Pas encore de {libelleSpec} ici</b>
               {rep.ville.arrondissement_id ? `Ni à ${ville}, ni dans les villes du même arrondissement.` : `Aucun à ${ville} pour le moment.`}
               <button type="button" className="rg-cta is-ghost" onClick={() => aller('lieu')}><i className="fa-solid fa-location-dot" /> Changer de ville</button>
-              {!generaliste && <button type="button" className="rg-cta" onClick={() => aller('spec')}><i className="fa-solid fa-stethoscope" /> Changer de spécialité</button>}
+              {!generaliste && !tous && <button type="button" className="rg-cta" onClick={() => aller('spec')}><i className="fa-solid fa-stethoscope" /> Changer de spécialité</button>}
+            </div>
+          )}
+          {n > 0 && !filtres.length && (
+            <div className="rg-noresult">
+              Aucun médecin ne correspond à « {filtre.trim()} ».
+              <button type="button" className="rg-cta is-ghost" onClick={() => chercher('')}>Effacer la recherche</button>
             </div>
           )}
           {visibles.map((m) => (
@@ -538,6 +530,8 @@ function EcranListe({ rep, maj, aller, specialites, ouvrirProfil, demarrerRdv })
 function CarteMedecin({ m, villeChoisie, onProfil, onRdv }) {
   const tarif = tarifDe(m);
   const autreVille = idVilleMedecin(m) !== villeChoisie;
+  // Abonnement de présence : RDV en ligne fermé si le serveur le refuse.
+  const rdvEnLigne = m.droits?.prise_rdv_en_ligne !== false;
   return (
     <div className="rg-card">
       <button type="button" className="rg-card-h" onClick={onProfil} style={{ border: 0, background: 'none', padding: 0, width: '100%', textAlign: 'left' }}>
@@ -555,17 +549,17 @@ function CarteMedecin({ m, villeChoisie, onProfil, onRdv }) {
           </div>
         </div>
       </button>
-      <div className="rg-card-f">
+      {/* Tarif sur sa ligne, puis les deux boutons (« Prendre un rendez-vous » est long). */}
+      <div className="mm-card-prix">
         {tarif
-          ? <span><span className="rg-price-lbl">Consultation</span><span className="rg-price">{montant(tarif)}</span></span>
+          ? <><span className="rg-price-lbl">Consultation</span><span className="rg-price">{montant(tarif)}</span></>
           : <span className="rg-adr">Tarif communiqué par le médecin</span>}
-        <span className="mm-card-btns">
-          <button type="button" className="rg-btn-sm is-ghost" onClick={onProfil}>Profil</button>
-          {/* Abonnement de présence : RDV en ligne fermé si le serveur le refuse. */}
-          {m.droits?.prise_rdv_en_ligne !== false && (
-            <button type="button" className="rg-btn-sm" onClick={onRdv}><i className="fa-solid fa-calendar-check" />RDV</button>
-          )}
-        </span>
+      </div>
+      <div className={`mm-card-actions ${rdvEnLigne ? '' : 'is-seul'}`}>
+        <button type="button" className="rg-btn-sm is-ghost" onClick={onProfil}>Profil</button>
+        {rdvEnLigne && (
+          <button type="button" className="rg-btn-sm" onClick={onRdv}><i className="fa-solid fa-calendar-check" />Prendre un rendez-vous</button>
+        )}
       </div>
     </div>
   );

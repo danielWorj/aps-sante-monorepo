@@ -11,7 +11,7 @@ import OnboardingLogo from './OnboardingLogo';
  * Contrairement à la spécialité médecin (référentiel chargé depuis
  * l'API), le type d'acteur est une énumération fixe côté serveur —
  * voir `type_acteur` dans assurance.routes.js / assuranceService.js
- * (`listerServicesAssurance`) : uniquement 'compagnie' ou 'courtier'.
+ * (`listerServicesAssurance`) : 'compagnie', 'courtier' ou 'agent_general'.
  * Aucun appel réseau n'est donc nécessaire ici, la liste est statique
  * et reprend les libellés déjà utilisés dans pages/Assurance.jsx
  * (LABEL_TYPE_ACTEUR).
@@ -29,6 +29,7 @@ const TYPES_ACTEUR = [
   { valeur: '', label: 'Tous les acteurs', icone: 'fa-shield-heart' },
   { valeur: 'compagnie', label: "Compagnie d'assurance", icone: 'fa-building-shield' },
   { valeur: 'courtier', label: 'Courtier', icone: 'fa-handshake' },
+  { valeur: 'agent_general', label: 'Agent général', icone: 'fa-user-tie' },
 ];
 
 export default function OnboardingAssuranceType() {

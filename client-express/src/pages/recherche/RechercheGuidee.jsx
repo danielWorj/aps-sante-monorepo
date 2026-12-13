@@ -12,11 +12,18 @@
 //                            navigateur revient à la question précédente.
 //
 // Parcours de l'annuaire (generalistes, specialistes, centres, pharmacies,
-// compagnies, courtiers) : Ville (détectée automatiquement, comme le pays)
-// [-> Spécialité pour les spécialistes] -> liste. Si la ville choisie n'a
-// aucun professionnel, la liste montre ceux des autres villes du même
-// ARRONDISSEMENT (bandeau d'information), et chaque carte affiche sa ville.
-// Les parcours rdv, medecins et labos restent ouverts par leur adresse.
+// compagnies, courtiers, agents) : Ville (détectée automatiquement, comme le
+// pays ; si la détection échoue, pop-up pays + ville, ModaleLieu) [->
+// Spécialité pour les spécialistes] -> liste (barre de recherche + liste,
+// sans rappel du lieu). Si la ville choisie n'a aucun professionnel, la liste
+// montre ceux des autres villes du même ARRONDISSEMENT (bandeau
+// d'information), et chaque carte affiche sa ville.
+// Médecins (généralistes, spécialistes) : après les questions, les écrans de
+// la page Médecins mobile (pages/medecins) : liste avec cartes « Profil » /
+// « Prendre un rendez-vous », profil sur place, prise de RDV.
+// Laboratoires : parcours labos (examen, lieu, liste). Les parcours rdv et
+// medecins restent ouverts par leur adresse.
+// Maquette : mobile/modifications-client-express.html.
 //
 // Les réponses vivent en sessionStorage (par parcours) : on peut ouvrir une
 // fiche (profil médecin, pharmacie…) et revenir sans tout ressaisir.
@@ -32,6 +39,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 
 import './recherche.css';
+import '../medecins/parcours-medecins.css';
 import { Choix, EnTete, Illustration, Photo, Squelettes } from './briques';
 import { useRetour } from './useRetour';
 import { useAuth } from '../../context/AuthContext';
@@ -49,6 +57,13 @@ import { dateHeureLisible, estCreneauPerdu } from '../../utils/creneaux';
 import InscriptionPatientExpress from '../../components/patient/InscriptionPatientExpress';
 import ChoixMoyenPaiement from '../../components/paiement/ChoixMoyenPaiement';
 import PaiementMobileMoney from '../../components/paiement/PaiementMobileMoney';
+import ModaleLieu from '../../components/geoloc/ModaleLieu';
+import { resumeVille } from '../../components/geoloc/resumeVille';
+import { EcranListe } from '../medecins/ParcoursMedecins';
+import { useSpecialitesVille } from '../medecins/specialitesVille';
+import ProfilEtape from '../medecins/ProfilEtape';
+import { CreneauEtape, EnvoyeEtape, InfosEtape, OtpEtape, TypeEtape } from '../medecins/EtapesRdv';
+import { resumeMedecin as resumeMedecinRdv } from '../medecins/outils';
 
 const PAR_PAGE = 3;
 const RAYON_KM = 20;
@@ -73,60 +88,95 @@ const PARCOURS = {
     questions: ['examen', 'ou'],
   },
   // ----- Annuaire (liste des professionnels) : ville, puis liste -----
+  // Médecins : la liste et la suite (profil, rendez-vous) sont les écrans de
+  // la page Médecins mobile.
   generalistes: {
     libelle: 'Médecins généralistes', unite: ['médecin généraliste', 'médecins généralistes'],
-    sous: 'Consultation, suivi, téléconsultation', icone: 'fa-stethoscope', teinte: 'vert', annuaire: true,
-    etapes: () => ['ville', 'resultats'],
+    sous: 'Rendez-vous, consultation en cabinet, téléconsultation, suivi…', icone: 'fa-stethoscope', teinte: 'vert', annuaire: true,
+    medecin: true, choix: 'generaliste',
+    etapes: (r) => ['ville', 'resultats', ...etapesRdvMedecin(r)],
     questions: ['ville'],
   },
   specialistes: {
     libelle: 'Médecins spécialistes', unite: ['médecin spécialiste', 'médecins spécialistes'],
-    sous: 'Cardiologue, pédiatre, gynécologue…', icone: 'fa-user-doctor', teinte: 'corail', annuaire: true,
-    etapes: () => ['ville', 'spec', 'resultats'],
+    sous: 'Rendez-vous, consultation en cabinet, téléconsultation, suivi…', icone: 'fa-user-doctor', teinte: 'corail', annuaire: true,
+    medecin: true, choix: 'specialiste',
+    etapes: (r) => ['ville', 'spec', 'resultats', ...etapesRdvMedecin(r)],
     questions: ['ville', 'spec'],
   },
   centres: {
     libelle: 'Centres de santé', unite: ['centre de santé', 'centres de santé'],
-    sous: 'Hôpitaux, cliniques, centres médicaux', icone: 'fa-hospital', teinte: 'bleu', annuaire: true,
+    sous: 'Hôpitaux, cliniques, centres médicaux…', icone: 'fa-hospital', teinte: 'bleu', annuaire: true,
     etapes: () => ['ville', 'resultats'],
     questions: ['ville'],
   },
   pharmacies: {
     libelle: 'Pharmacies', unite: ['pharmacie', 'pharmacies'],
-    sous: 'De garde ou proches de vous', icone: 'fa-prescription-bottle-medical', teinte: 'vert', annuaire: true,
+    sous: 'De garde, proches de chez vous…', icone: 'fa-prescription-bottle-medical', teinte: 'vert', annuaire: true,
     etapes: () => ['ville', 'resultats'],
     questions: ['ville'],
   },
   compagnies: {
-    libelle: "Compagnies d'assurance", unite: ["compagnie d'assurance", "compagnies d'assurance"],
-    sous: 'Santé, vie, automobile…', icone: 'fa-shield-heart', teinte: 'bleu', annuaire: true, typeActeur: 'compagnie',
+    libelle: "Compagnies d'assurances", unite: ["compagnie d'assurances", "compagnies d'assurances"],
+    sous: 'Tous produits (santé, vie…)', icone: 'fa-shield-heart', teinte: 'bleu', annuaire: true, typeActeur: 'compagnie',
     etapes: () => ['ville', 'resultats'],
     questions: ['ville'],
   },
   courtiers: {
     libelle: 'Courtiers', unite: ['courtier', 'courtiers'],
-    sous: 'Conseil et comparaison des offres', icone: 'fa-handshake', teinte: 'ambre', annuaire: true, typeActeur: 'courtier',
+    icone: 'fa-handshake', teinte: 'ambre', annuaire: true, typeActeur: 'courtier',
+    etapes: () => ['ville', 'resultats'],
+    questions: ['ville'],
+  },
+  agents: {
+    libelle: 'Agents généraux', unite: ['agent général', 'agents généraux'],
+    icone: 'fa-user-tie', teinte: 'violet', annuaire: true, typeActeur: 'agent_general',
     etapes: () => ['ville', 'resultats'],
     questions: ['ville'],
   },
 };
 
-// Auxiliaires de santé (infirmiers, sages-femmes, kinés…) : pas encore de
-// fiche côté serveur, affichés « Bientôt » dans la liste.
-const AUXILIAIRES = { libelle: 'Auxiliaires de santé', sous: 'Infirmiers, sages-femmes, kinés…', icone: 'fa-syringe', teinte: 'violet', bientot: true };
+// Étapes de la prise de RDV après la liste des médecins (écrans de
+// pages/medecins) ; « Consultation » seulement si le médecin fait de la vidéo.
+// Demande sans paiement (décisions du 13/12/2026) : code WhatsApp si le
+// patient n'était pas connecté, puis « demande envoyée ». Le paiement se fait
+// après la confirmation du médecin (lien WhatsApp, page /rdv/:id/paiement).
+function etapesDemande(r) {
+  return [...(r.demande?.otp ? ['otp'] : []), 'envoye'];
+}
+const ETAPES_RDV_MEDECIN = ['profil', 'type', 'creneau', 'infos', 'otp', 'envoye'];
+function etapesRdvMedecin(r) {
+  return ['profil', ...(r.medecin?.visio ? ['type'] : []), 'creneau', 'infos', ...etapesDemande(r)];
+}
+
+// Entrées du menu qui ne sont pas des parcours : « Bientôt » (pas encore de
+// fiche côté serveur) ou lien vers une page existante.
+const ENTREES_MENU = {
+  auxiliaires: { libelle: 'Auxiliaires de santé', sous: 'Sages-femmes, kinés, infirmiers…', icone: 'fa-syringe', teinte: 'violet', bientot: true },
+  laboratoires: { libelle: 'Laboratoires', sous: 'Analyses médicales, prélèvements, bilans de santé…', icone: 'fa-flask-vial', teinte: 'violet', to: '/recherche/labos', nombre: 'labos' },
+  autres: {
+    libelle: 'Autres services', sous: "Centres d'hémodialyse, centres de transfusion sanguine, opticiens, évacuations sanitaires…",
+    icone: 'fa-hand-holding-medical', teinte: 'ambre', bientot: true,
+  },
+  connexes: { libelle: 'Services connexes', sous: 'Ambulances, pompiers, urgences, SAMU…', icone: 'fa-truck-medical', teinte: 'corail', to: '/urgences' },
+};
 
 // Menus déroulants de « Voici la liste des professionnels : ».
 const CATEGORIES = [
-  { cle: 'sante', libelle: 'Santé', sous: 'Médecins, auxiliaires, centres, pharmacies', icone: 'fa-heart-pulse', teinte: 'vert',
-    services: ['generalistes', 'specialistes', 'auxiliaires', 'centres', 'pharmacies'] },
-  { cle: 'assurance', libelle: 'Assurance', sous: 'Compagnies et courtiers', icone: 'fa-shield-heart', teinte: 'bleu',
-    services: ['compagnies', 'courtiers'] },
+  { cle: 'sante', libelle: 'Santé', sous: 'Médecins, centres, pharmacies, laboratoires…', icone: 'fa-heart-pulse', teinte: 'vert',
+    services: ['generalistes', 'specialistes', 'auxiliaires', 'centres', 'pharmacies', 'laboratoires', 'autres', 'connexes'] },
+  { cle: 'assurance', libelle: 'Assurances', sous: 'Compagnies, courtiers, agents généraux…', icone: 'fa-shield-heart', teinte: 'bleu',
+    services: ['compagnies', 'courtiers', 'agents'] },
 ];
 
 const NOMS_ETAPES = {
   qui: 'Pour qui', type: 'Consultation', spec: 'Spécialité', ou: 'Lieu', quand: 'Créneau', resultats: 'Résultats',
-  infos: 'Infos patient', paiement: 'Paiement', mode: 'Consultation', examen: 'Examen', ville: 'Ville',
+  infos: 'Vos informations', paiement: 'Paiement', otp: 'Code WhatsApp', envoye: 'Demande envoyée', mode: 'Consultation', examen: 'Examen', ville: 'Ville',
+  profil: 'Profil du médecin', creneau: 'Créneau',
 };
+
+// Texte sans accents ni majuscules (barres de recherche).
+const sansAccents = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 // Spécialité des médecins généralistes (référentiel : « Médecine générale »).
 const GENERALISTE = /m[ée]decine\s+g[ée]n[ée]rale|g[ée]n[ée]raliste/i;
@@ -235,10 +285,12 @@ function useNombresServices(paysId, categorie) {
       listerCentresSante({ pays_id: paysId })
         .then((l) => maj({ centres: (l || []).filter((c) => c.type_structure !== 'laboratoire').length })).catch(ignorer);
       listerPharmacies({ pays_id: paysId }).then((d) => maj({ pharmacies: (d?.pharmacies || []).length })).catch(ignorer);
+      listerLaboratoires({ pays_id: paysId }).then((l) => maj({ labos: (Array.isArray(l) ? l : l?.laboratoires || []).length })).catch(ignorer);
     } else {
       listerServicesAssurance({ pays_id: paysId }).then((d) => {
         const l = d?.services_assurance || [];
-        maj({ compagnies: l.filter((x) => x.type_acteur === 'compagnie').length, courtiers: l.filter((x) => x.type_acteur === 'courtier').length });
+        const compter = (type) => l.filter((x) => x.type_acteur === type).length;
+        maj({ compagnies: compter('compagnie'), courtiers: compter('courtier'), agents: compter('agent_general') });
       }).catch(ignorer);
     }
     return () => { annule = true; };
@@ -275,11 +327,11 @@ function Hub() {
                   <div>
                     <div className="rg-dd-liste">
                       {c.services.map((cle) => {
-                        const s = cle === 'auxiliaires' ? AUXILIAIRES : PARCOURS[cle];
-                        const n = nombres[cle];
+                        const s = ENTREES_MENU[cle] ?? PARCOURS[cle];
+                        const n = nombres[s.nombre ?? cle];
                         return (
                           <Choix key={cle} petit icone={s.icone} teinte={s.teinte} titre={s.libelle} sous={s.sous}
-                            bientot={s.bientot} to={s.bientot ? undefined : `/recherche/${cle}`}
+                            bientot={s.bientot} to={s.bientot ? undefined : (s.to ?? `/recherche/${cle}`)}
                             fin={n === undefined ? null : <PastilleMedecins nombre={n} compact className="rg-nb-med" />} />
                         );
                       })}
@@ -306,14 +358,25 @@ function Parcours({ cle }) {
   const [rep, setRep] = useState(() => lireReponses(cleStockage));
   const [params, setParams] = useSearchParams();
   const retour = useRetour('/recherche');
+  const { paysId } = usePays();
 
   useEffect(() => {
     try { sessionStorage.setItem(cleStockage, JSON.stringify(rep)); } catch { /* navigation privée */ }
   }, [cleStockage, rep]);
 
+  const medecin = Boolean(def.medecin);
   const etapes = def.etapes(rep);
   const demandee = params.get('e');
-  const etape = etapes.includes(demandee) ? demandee : etapes[0];
+  let etape = etapes.includes(demandee) ? demandee : etapes[0];
+  // Médecins : étape ramenée à une étape possible avec les réponses actuelles.
+  if (medecin) {
+    const apresListe = ETAPES_RDV_MEDECIN.includes(etape);
+    if (etape !== 'ville' && !rep.ville?.ville_id) etape = 'ville';
+    else if (cle === 'specialistes' && etape !== 'ville' && etape !== 'spec' && !rep.spec) etape = 'spec';
+    else if (['otp', 'envoye'].includes(etape) && !rep.demande?.rdv_id) etape = 'creneau';
+    else if (apresListe && !rep.medecin?.medecin_id) etape = 'resultats';
+    else if (etape === 'infos' && !rep.creneau) etape = 'creneau';
+  }
   const questions = etapes.filter((e) => def.questions.includes(e));
   const estQuestion = questions.includes(etape);
 
@@ -338,9 +401,43 @@ function Parcours({ cle }) {
   let texte;
   if (estQuestion) texte = `Question ${questions.indexOf(etape) + 1} sur ${questions.length}`;
   else texte = etape === 'resultats' ? 'Résultats' : 'Réservation';
-  const largeur = Math.round(((etapes.indexOf(etape) + 1) / etapes.length) * 100);
+  let largeur = Math.round(((etapes.indexOf(etape) + 1) / etapes.length) * 100);
 
-  const ecran = {
+  // Médecins : écrans de la page Médecins mobile, avec leurs noms d'étapes
+  // (« lieu » = la question Ville, « liste » = les résultats).
+  const specialites = useSpecialitesVille(paysId, medecin ? rep.ville?.ville_id : null);
+  if (medecin) {
+    const recherche = etapes.slice(0, etapes.indexOf('resultats') + 1);
+    const rdv = etapes.filter((e) => e !== 'profil' && ETAPES_RDV_MEDECIN.includes(e));
+    if (recherche.includes(etape)) largeur = Math.round(((recherche.indexOf(etape) + 1) / recherche.length) * 100);
+    else if (etape === 'profil') { texte = 'Profil'; largeur = 100; } else {
+      texte = `Rendez-vous · ${rdv.indexOf(etape) + 1} sur ${rdv.length}`;
+      largeur = Math.round(((rdv.indexOf(etape) + 1) / rdv.length) * 100);
+    }
+  }
+  const ALIAS = { lieu: 'ville', liste: 'resultats' };
+  const allerMedecin = (e, o) => aller(ALIAS[e] ?? e, o);
+  const repMedecin = medecin ? { ...rep, choix: def.choix } : rep;
+  const demarrerRdv = (m, origine) => {
+    const choisi = resumeMedecinRdv(m);
+    maj({ medecin: choisi, origine, type: choisi.visio ? null : 'physique', jour: null, creneau: null, demande: null, erreurCreneau: null });
+    // L'étape « Consultation » n'existe qu'avec la nouvelle réponse : adresse posée directement.
+    setParams({ e: choisi.visio ? 'type' : 'creneau' });
+    window.scrollTo(0, 0);
+  };
+  const ouvrirProfil = (m) => { maj({ medecin: resumeMedecinRdv(m) }); aller('profil'); };
+  const propsMedecin = { rep: repMedecin, maj, aller: allerMedecin, specialites };
+  const ecransMedecin = medecin ? {
+    resultats: <EcranListe {...propsMedecin} ouvrirProfil={ouvrirProfil} demarrerRdv={demarrerRdv} />,
+    profil: <ProfilEtape {...propsMedecin} demarrerRdv={demarrerRdv} />,
+    type: <TypeEtape {...propsMedecin} />,
+    creneau: <CreneauEtape {...propsMedecin} />,
+    infos: <InfosEtape {...propsMedecin} />,
+    otp: <OtpEtape {...propsMedecin} />,
+    envoye: <EnvoyeEtape {...propsMedecin} />,
+  } : {};
+
+  const ecran = ecransMedecin[etape] ?? {
     qui: <QuestionQui rep={rep} repondre={repondre} aller={aller} maj={maj} />,
     type: <QuestionType rep={rep} repondre={repondre} />,
     spec: <QuestionSpecialite rep={rep} repondre={repondre} parcours={cle} />,
@@ -355,7 +452,7 @@ function Parcours({ cle }) {
   }[etape];
 
   return (
-    <div className="rg">
+    <div className={medecin ? 'rg mm' : 'rg'}>
       <div className="rg-app">
         <div className="rg-top">
           <button type="button" className="rg-icon-btn" aria-label="Retour" onClick={retour}><i className="fa-solid fa-chevron-left" /></button>
@@ -659,7 +756,9 @@ function QuestionVille({ rep, repondre, parcours }) {
   const villes = useMemo(() => villesComptees ?? villesPays ?? [], [villesComptees, villesPays]);
   const nombre = (v) => (villesComptees ? Number(villesComptees.find((x) => x.ville_id === v.ville_id)?.nombre_medecins) || 0 : undefined);
 
-  const choisir = (v) => repondre({ ville: { ville_id: v.ville_id, nom: v.nom, arrondissement_id: v.arrondissement_id ?? null } });
+  const choisir = (v) => repondre({ ville: resumeVille({ ...v, pays_id: v.pays_id ?? paysId }) });
+  // Détection impossible : pays + ville au choix dans le pop-up (comme la page Médecins).
+  const [modale, setModale] = useState(false);
 
   const liste = useMemo(() => {
     const f = filtre.trim().toLowerCase();
@@ -690,10 +789,20 @@ function QuestionVille({ rep, repondre, parcours }) {
           nombre={nombre(detectee)} onClick={() => choisir(detectee)} />
       )}
       {etatDetection === 'ko' && (
-        <button type="button" className="rg-choice rg-detect is-ko" onClick={reessayer}>
-          <span className="rg-ic"><i className="fa-solid fa-location-crosshairs" /></span>
-          <span><b>Ville non détectée</b><small>{pays?.nom ? `Pays détecté : ${pays.nom} · ` : ''}toucher pour réessayer</small></span>
-        </button>
+        <>
+          <button type="button" className="rg-choice rg-detect is-ko" onClick={reessayer}>
+            <span className="rg-ic"><i className="fa-solid fa-location-crosshairs" /></span>
+            <span><b>Ville non détectée</b><small>{pays?.nom ? `Pays détecté : ${pays.nom} · ` : ''}toucher pour réessayer</small></span>
+          </button>
+          <button type="button" className="rg-cta rg-choix-manuel" onClick={() => setModale(true)}>
+            <i className="fa-solid fa-earth-africa" /> Choisir mon pays et ma ville
+          </button>
+        </>
+      )}
+      {modale && (
+        <ModaleLieu ville={rep.ville} compterMedecins={medecins}
+          onFermer={() => setModale(false)}
+          onValider={(v) => { setModale(false); if (v) repondre({ ville: v }); }} />
       )}
       <div className="rg-lbl">Ou choisir une autre ville{pays?.nom ? ` (${pays.nom})` : ''}</div>
       <label className="rg-search"><i className="fa-solid fa-magnifying-glass" /><input placeholder="Rechercher une ville" value={filtre} onChange={(e) => setFiltre(e.target.value)} /></label>
@@ -834,14 +943,24 @@ function Resultats({ cle, rep, maj, aller }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- relance quand les réponses utiles changent
   }, [signature]);
 
+  // Annuaires (et laboratoires) : barre de recherche + liste, sans rappel du
+  // lieu (choisi avant). Filtre sur le nom, la ville et l'adresse.
+  const simple = Boolean(def.annuaire) || cle === 'labos';
+  const [filtre, setFiltre] = useState('');
   const chargement = etat.signature !== signature;
-  const liste = chargement ? [] : etat.liste;
+  const liste = useMemo(() => (chargement ? [] : etat.liste), [chargement, etat.liste]);
   const repli = !chargement && etat.repli;
   const erreur = chargement ? null : etat.erreur;
-  const pages = Math.max(1, Math.ceil(liste.length / PAR_PAGE));
+  const terme = sansAccents(filtre.trim());
+  const filtres = useMemo(
+    () => (terme ? liste.filter((x) => sansAccents(`${x.nom ?? nomMedecin(x)} ${nomVilleDe(x)} ${x.adresse ?? ''}`).includes(terme)) : liste),
+    [liste, terme],
+  );
+  const pages = Math.max(1, Math.ceil(filtres.length / PAR_PAGE));
   const page = Math.min(rep.page || 0, pages - 1);
-  const visibles = liste.slice(page * PAR_PAGE, page * PAR_PAGE + PAR_PAGE);
+  const visibles = filtres.slice(page * PAR_PAGE, page * PAR_PAGE + PAR_PAGE);
   const n = liste.length;
+  const chercherTexte = (t) => { setFiltre(t); if (rep.page) maj({ page: 0 }); };
 
   const nomVilleChoisie = rep.ville?.nom || '';
   const titres = {
@@ -887,14 +1006,25 @@ function Resultats({ cle, rep, maj, aller }) {
   return (
     <>
       <h1 className="rg-q is-sm">{chargement ? 'Recherche en cours…' : titre}</h1>
-      <p className="rg-sub" style={{ marginBottom: 10 }}>Touchez une puce pour la modifier.</p>
-      <div className="rg-summary">
-        {puces.map(([icone, texte, etape]) => (
-          <button type="button" key={etape ?? 'liste'} onClick={() => (etape ? aller(etape) : navigate('/recherche'))}>
-            <i className={`fa-solid ${icone}`} /><span>{texte}</span>
-          </button>
-        ))}
-      </div>
+      {simple ? (
+        <label className="rg-search mm-search-big">
+          <i className="fa-solid fa-magnifying-glass" />
+          <input type="search" placeholder="Rechercher par nom ou par ville…" aria-label="Rechercher dans la liste"
+            value={filtre} onChange={(e) => chercherTexte(e.target.value)} enterKeyHint="search" />
+          {filtre && <button type="button" className="mm-search-x" aria-label="Effacer la recherche" onClick={() => chercherTexte('')}><i className="fa-solid fa-xmark" /></button>}
+        </label>
+      ) : (
+        <>
+          <p className="rg-sub" style={{ marginBottom: 10 }}>Touchez une puce pour la modifier.</p>
+          <div className="rg-summary">
+            {puces.map(([icone, texte, etape]) => (
+              <button type="button" key={etape ?? 'liste'} onClick={() => (etape ? aller(etape) : navigate('/recherche'))}>
+                <i className={`fa-solid ${icone}`} /><span>{texte}</span>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
 
       {repli && (
         <div className="rg-repli" role="status">
@@ -912,6 +1042,12 @@ function Resultats({ cle, rep, maj, aller }) {
             <div className="rg-noresult">
               {messageVide}
               <button type="button" className="rg-cta is-ghost" onClick={() => aller(aElargir)}>{libelleElargir}</button>
+            </div>
+          )}
+          {n > 0 && !filtres.length && (
+            <div className="rg-noresult">
+              Aucun résultat pour « {filtre.trim()} ».
+              <button type="button" className="rg-cta is-ghost" onClick={() => chercherTexte('')}>Effacer la recherche</button>
             </div>
           )}
           {visibles.map((item) => (
@@ -978,7 +1114,7 @@ function Carte({ cle, item, rep, maj, aller, repli }) {
             ? <span><span className="rg-price-lbl">Consultation :</span><span className="rg-price">{montant(m.tarif_indicatif)}</span></span>
             : <span className="rg-adr">Tarif communiqué par le médecin</span>}
           {cle === 'rdv'
-            ? <button type="button" className="rg-btn-sm" onClick={() => { maj({ medecin: resumeMedecin(m), rdv: null }); aller('infos'); }}>Réserver<i className="fa-solid fa-arrow-right" /></button>
+            ? <button type="button" className="rg-btn-sm" onClick={() => { maj({ medecin: resumeMedecin(m), demande: null }); aller('infos'); }}>Réserver<i className="fa-solid fa-arrow-right" /></button>
             : voir(`/profil/${m.medecin_id}`)}
         </div>
       </div>
@@ -991,6 +1127,7 @@ function Carte({ cle, item, rep, maj, aller, repli }) {
     labos: { id: item.laboratoire_id, to: `/laboratoires/${item.laboratoire_id}`, icone: 'fa-flask' },
     compagnies: { id: item.service_assurance_id, to: `/assurances/${item.service_assurance_id}`, icone: 'fa-shield-heart' },
     courtiers: { id: item.service_assurance_id, to: `/assurances/${item.service_assurance_id}`, icone: 'fa-handshake' },
+    agents: { id: item.service_assurance_id, to: `/assurances/${item.service_assurance_id}`, icone: 'fa-user-tie' },
   }[cle];
   const typeCentre = cle === 'centres' ? TYPES_STRUCTURE.find((t) => t.valeur === item.type_structure)?.libelle : null;
   // Pied de carte : « adresse, ville » ; la ville seule en repli.

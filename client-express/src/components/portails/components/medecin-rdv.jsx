@@ -42,6 +42,7 @@ import ReprogrammationPanel from "./reprogrammation-panel";
 import TerminerRdvModal from "./terminer-rdv-modal";
 import AccepterRdvModal from "./accepter-rdv-modal";
 import ChangerTypeRdvModal from "./changer-type-rdv-modal";
+import DemandesAConfirmer from "./demandes-a-confirmer";
 import {
   listerRendezVousMedecinConnecte,
   MOTIFS_ANNULATION_MEDECIN,
@@ -228,6 +229,8 @@ const MedecinRdv = () => {
   const rdvParCategorie = useMemo(() => {
     const categories = { avenir: [], attente: [], passes: [], annules: [] };
     for (const rdv of rendezVous) {
+      // Demandes de la page /medecin à confirmer : bloc dédié au-dessus.
+      if (rdv.a_confirmer) continue;
       const cat = categoriserRdv(rdv);
       if (categories[cat]) categories[cat].push(rdv);
     }
@@ -905,6 +908,9 @@ const MedecinRdv = () => {
                 </div>
               ))}
             </div>
+
+            {/* Demandes à confirmer avant paiement (page /medecin, 4 h) */}
+            <DemandesAConfirmer rendezVous={rendezVous} onMaj={chargerRendezVous} />
 
             {/* Bandeau : RDV à reprogrammer (visible sans ouvrir le détail) */}
             {rdvParCategorie.avenir.some((r) => r.statut === "a_reprogrammer") && (

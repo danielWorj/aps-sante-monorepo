@@ -381,3 +381,26 @@ export default {
   obtenirProfilCourant,
   deconnecter,
 };
+/* ---------------------------------------------------------------------
+ * Page /medecin (décisions du 13/12/2026) : demande de RDV SANS compte,
+ * puis ouverture de l'espace par code OTP reçu sur WhatsApp.
+ * ------------------------------------------------------------------- */
+
+/**
+ * POST /auth/demande-rdv-express — compte trouvé ou créé (sans PIN), demande
+ * créée (le médecin est prévenu après l'OTP), code OTP envoyé sur WhatsApp.
+ * @returns {Promise<{ rendez_vous, echeance_confirmation, telephone, compte_cree, otp: { envoye, telephone_masque?, delai_renvoi_s?, message? } }>}
+ */
+export async function demanderRdvExpress(donnees) {
+  return apiFetch('/auth/demande-rdv-express', { method: 'POST', body: donnees, skipAuthRetry: true });
+}
+
+/** POST /auth/otp/connexion { telephone, code } — session (même forme que /auth/login-pin). */
+export async function connecterParOtp(telephone, code) {
+  return apiFetch('/auth/otp/connexion', { method: 'POST', body: { telephone, code }, skipAuthRetry: true });
+}
+
+/** Renvoie le code OTP de connexion sur WhatsApp. */
+export async function envoyerOtpConnexion(telephone, pays_iso2 = null) {
+  return envoyerCodeTelephone({ telephone, pays_iso2, objet: 'connexion', canal: 'whatsapp' });
+}

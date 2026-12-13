@@ -579,7 +579,8 @@ const PatientRdv = () => {
           <div className="rdv-modal-status">
             {categorie === "attente" && rdv.statut === "cree" && (
               <span className="chip chip-st-attente">
-                <i className="fa-solid fa-hourglass-half"></i> En attente de paiement
+                <i className="fa-solid fa-hourglass-half"></i>{" "}
+                {rdv.phase_demande && rdv.phase_demande !== "paiement" ? "En attente du médecin" : "En attente de paiement"}
               </span>
             )}
             {categorie === "avenir" && rdv.statut !== "a_reprogrammer" && (
@@ -704,7 +705,14 @@ const PatientRdv = () => {
           )}
 
           <div className="rdv-modal-actions">
-            {rdv.statut === "cree" && (
+            {/* Page /medecin : on paie seulement après la confirmation du médecin. */}
+            {rdv.statut === "cree" && rdv.phase_demande && rdv.phase_demande !== "paiement" && (
+              <span className="text-faint" style={{ fontSize: 13 }}>
+                <i className="fa-solid fa-hourglass-half me-1"></i>
+                Le médecin doit d&apos;abord confirmer : le lien de paiement vous sera envoyé sur WhatsApp.
+              </span>
+            )}
+            {rdv.statut === "cree" && (!rdv.phase_demande || rdv.phase_demande === "paiement") && (
               <>
                 <button
                   className="btn btn-primary btn-sm-aps"

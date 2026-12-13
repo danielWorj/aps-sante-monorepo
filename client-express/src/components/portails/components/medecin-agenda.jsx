@@ -1,23 +1,24 @@
 // medecin-agenda.jsx
 //
-// Agenda du médecin, en deux blocs :
+// Agenda du médecin, refonte « liste de dates + feuille du bas » (maquette
+// mobile/modifications-client-express.html, section A) :
 //
-// 1. « Ma semaine type » — le gabarit hebdomadaire (DisponibiliteMedecin).
-//    Pour chaque jour, le médecin coche des PÉRIODES (matin, après-midi,
-//    soirée : toutes leurs tranches sont sélectionnées) et peut affiner heure
-//    par heure (voir agenda/selecteur-periodes.jsx et utils/periodesAgenda.js).
-//    « Copier vers… » recopie un jour sur d'autres. Les changements sont
-//    enregistrés en une fois (PUT /medecins/:id/disponibilites) ; le serveur
-//    publie aussitôt les semaines à venir. Les rendez-vous déjà réservés sur
-//    une tranche décochée sont maintenus (rdv_maintenus) : on prévient.
+// 1. En arrivant : la LISTE DES DATES publiées (60 prochains jours, horizon
+//    AGENDA_HORIZON_JOURS côté serveur), groupées par mois. Chaque ligne :
+//    date, nombre d'heures ouvertes et de rendez-vous, périodes ouvertes,
+//    étiquettes « Personnalisé » / « Ajoutez des heures » (jour sans heure).
 //
-// 2. « Mes prochains jours » — les créneaux réels d'une semaine (CreneauAgenda),
-//    jour par jour : périodes ouvertes, nombre de créneaux libres, rendez-vous.
-//    « Modifier ce jour » crée une EXCEPTION pour cette date seulement (congé,
-//    demi-journée, ouverture exceptionnelle) via PUT /agenda/jours/:date ;
-//    « Revenir à la semaine type » l'annule (DELETE /agenda/jours/:date).
-//    Un jour est « personnalisé » dès qu'une de ses tranches a été modifiée à
-//    la main (origine « manuel »).
+// 2. Toucher une date ouvre une FEUILLE en bas de l'écran (dialogue centré
+//    sur grand écran) : en haut le formulaire « Ajouter une heure » (début,
+//    durée) et les raccourcis « + Matin / + Après-midi / + Soirée » ; dessous
+//    les heures déjà définies, par période (libre : croix pour la retirer ;
+//    réservée : cadenas). Chaque changement est ENREGISTRÉ AUSSITÔT : la date
+//    devient une exception (PUT /agenda/jours/:date) ; « Semaine type » la
+//    rétablit (DELETE /agenda/jours/:date). Les RDV réservés sont maintenus.
+//
+// 3. « Ma semaine type » (carte en haut) s'ouvre dans la même feuille : le
+//    gabarit hebdomadaire par périodes (SelecteurPeriodes, « Copier vers… »),
+//    enregistré en une fois (PUT /medecins/:id/disponibilites).
 //
 // Conventions de dates (inchangées) : creneau.date et horaire.heure_* sont des
 // heures MURALES du médecin épinglées en UTC, lues par découpage de chaîne ;
@@ -31,7 +32,7 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
 import PortailSidebar from "./../layouts/portail-sidebar";
 import { estRdvNonPaye, estConsultationTerminee } from "./../../../utils/rdv";
-import { formatHeure, grouperParPeriode, periodeDeHeure, resumeJournee } from "../../../utils/periodesAgenda";
+import { formatHeure, grouperParPeriode, periodeDeHeure, resumeJournee, PERIODES_AGENDA } from "../../../utils/periodesAgenda";
 import SelecteurPeriodes from "./agenda/selecteur-periodes";
 import "./medecin-agenda.css";
 import { useConfirmation, useToast } from "../../feedback";
@@ -48,17 +49,28 @@ import {
 } from "../../../services/medecinService";
 import { NOM_MARQUE } from '../../../lib/marque';
 
-const DOW_LABELS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
 const JOURS_OUVRES = ["lundi", "mardi", "mercredi", "jeudi", "vendredi"];
+const JOURS_COURTS = ["dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."];
+const JOURS_LONGS = ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"];
 const MOIS_LABELS = [
   "janvier", "février", "mars", "avril", "mai", "juin",
   "juillet", "août", "septembre", "octobre", "novembre", "décembre",
 ];
+const MOIS_COURTS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
 // L'agenda est publié sur 60 jours (AGENDA_HORIZON_JOURS côté serveur) :
 // au-delà, rien à afficher ni à modifier.
-const SEMAINES_MAX = 8;
+const NB_JOURS = 60;
+const DUREES = [
+  { minutes: 30, libelle: "30 min" },
+  { minutes: 60, libelle: "1 h" },
+  { minutes: 120, libelle: "2 h" },
+];
 
 const cle = (jour, horaireId) => `${jour}|${horaireId}`;
+const enMinutes = (heure) => {
+  const [h, m] = formatHeure(heure).split(":").map(Number);
+  return h * 60 + m;
+};
 
 function cleInstant(valeurISO) {
   const t = new Date(valeurISO).getTime();
@@ -70,16 +82,6 @@ function versDateISO(date) {
   const m = String(date.getMonth() + 1).padStart(2, "0");
   const d = String(date.getDate()).padStart(2, "0");
   return `${y}-${m}-${d}`;
-}
-
-function lundiSemaine(decalageSemaines) {
-  const auj = new Date();
-  const jourAuj = auj.getDay();
-  const offsetVersLundi = jourAuj === 0 ? -6 : 1 - jourAuj;
-  const lundi = new Date(auj);
-  lundi.setHours(0, 0, 0, 0);
-  lundi.setDate(auj.getDate() + offsetVersLundi + decalageSemaines * 7);
-  return lundi;
 }
 
 function nomPatient(rdv) {
@@ -157,6 +159,41 @@ const CopieVers = ({ source, onAppliquer, onFermer }) => {
   );
 };
 
+
+/* ------------------------------------------------------------------ */
+/* Feuille du bas (dialogue centré sur grand écran)                     */
+/* ------------------------------------------------------------------ */
+const Feuille = ({ titre, sousTitre, onFermer, pied, children }) => {
+  useEffect(() => {
+    const echap = (e) => { if (e.key === "Escape") onFermer(); };
+    window.addEventListener("keydown", echap);
+    const debordement = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", echap);
+      document.body.style.overflow = debordement;
+    };
+  }, [onFermer]);
+  return (
+    <div className="agl-fond" role="presentation" onClick={(e) => { if (e.target === e.currentTarget) onFermer(); }}>
+      <div className="agl-feuille" role="dialog" aria-modal="true" aria-labelledby="agl-feuille-titre">
+        <div className="agl-poignee" aria-hidden="true" />
+        <div className="agl-feuille-tete">
+          <div>
+            <h2 id="agl-feuille-titre">{titre}</h2>
+            {sousTitre && <small>{sousTitre}</small>}
+          </div>
+          <button type="button" className="agl-fermer" aria-label="Fermer" onClick={onFermer}>
+            <i className="fa-solid fa-xmark" aria-hidden="true"></i>
+          </button>
+        </div>
+        <div className="agl-feuille-corps">{children}</div>
+        {pied && <div className="agl-feuille-pied">{pied}</div>}
+      </div>
+    </div>
+  );
+};
+
 const MedecinAgenda = () => {
   const toast = useToast();
   const confirmer = useConfirmation();
@@ -166,61 +203,48 @@ const MedecinAgenda = () => {
   const [gabaritServeur, setGabaritServeur] = useState(() => new Set());
   const [gabarit, setGabarit] = useState(() => new Set());
   const [copieOuverte, setCopieOuverte] = useState(null);
+  const [semaineTypeOuverte, setSemaineTypeOuverte] = useState(false);
 
-  const [semaineOffset, setSemaineOffset] = useState(0);
   const [creneaux, setCreneaux] = useState([]);
   const [rendezVous, setRendezVous] = useState([]);
-  const [jourEdite, setJourEdite] = useState(null); // { iso, selection: Set, verrouilles: Set }
+  const [creneauxCharges, setCreneauxCharges] = useState(false);
+  const [dateOuverte, setDateOuverte] = useState(null); // iso
+  const [ajout, setAjout] = useState({ debut: "", duree: 60 });
+  const [nouvelles, setNouvelles] = useState(() => new Set()); // horaire_id ajoutés à l'instant
 
   const [chargement, setChargement] = useState(true);
-  // Semaine dont les créneaux sont affichés : tant qu'elle diffère de la
-  // semaine demandée, la liste est en cours de chargement.
-  const [semaineChargee, setSemaineChargee] = useState(null);
   const [enregistrement, setEnregistrement] = useState(false);
   const [erreur, setErreur] = useState(null);
 
+  const horairesTries = useMemo(
+    () => [...horaires].sort((a, b) => formatHeure(a.heure_debut).localeCompare(formatHeure(b.heure_debut))),
+    [horaires]
+  );
   const groupes = useMemo(() => grouperParPeriode(horaires), [horaires]);
   const modifie = useMemo(
     () => gabarit.size !== gabaritServeur.size || [...gabarit].some((k) => !gabaritServeur.has(k)),
     [gabarit, gabaritServeur]
   );
 
-  // Jours de la semaine affichée (bloc 2).
+  // Dates publiées : aujourd'hui + 59 jours.
   const jours = useMemo(() => {
-    const lundi = lundiSemaine(semaineOffset);
-    const ajISO = versDateISO(new Date());
-    return Array.from({ length: 7 }).map((_, i) => {
-      const d = new Date(lundi);
-      d.setDate(lundi.getDate() + i);
-      const iso = versDateISO(d);
+    const auj = new Date();
+    auj.setHours(0, 0, 0, 0);
+    return Array.from({ length: NB_JOURS }).map((_, i) => {
+      const d = new Date(auj);
+      d.setDate(auj.getDate() + i);
       return {
-        dow: DOW_LABELS[i],
-        valeur: JOURS_SEMAINE_AGENDA[i].valeur,
-        libelle: JOURS_SEMAINE_AGENDA[i].libelle,
+        iso: versDateISO(d),
+        date: d,
         num: d.getDate(),
         mois: MOIS_LABELS[d.getMonth()],
-        iso,
-        today: iso === ajISO,
-        passe: iso < ajISO,
+        moisCourt: MOIS_COURTS[d.getMonth()],
+        jourCourt: JOURS_COURTS[d.getDay()],
+        libelle: JOURS_LONGS[d.getDay()],
+        today: i === 0,
       };
     });
-  }, [semaineOffset]);
-
-  const cleSemaine = `${medecinId}|${jours[0].iso}`;
-  const chargementSemaine = semaineChargee !== cleSemaine;
-
-  const changerSemaine = (offset) => {
-    setJourEdite(null);
-    setSemaineOffset(offset);
-  };
-
-  const libelleSemaine = useMemo(() => {
-    const debut = jours[0];
-    const fin = jours[6];
-    return debut.mois === fin.mois
-      ? `${debut.num} – ${fin.num} ${fin.mois}`
-      : `${debut.num} ${debut.mois} – ${fin.num} ${fin.mois}`;
-  }, [jours]);
+  }, []);
 
   // 1) Profil, référentiel et semaine type.
   const chargerGabarit = useCallback(async (id) => {
@@ -254,25 +278,25 @@ const MedecinAgenda = () => {
     };
   }, [chargerGabarit]);
 
-  // 2) Créneaux réels et rendez-vous de la semaine affichée.
+  // 2) Créneaux réels des 60 jours et rendez-vous.
   // Pas de setState synchrone : appelée depuis un effet (react-hooks/set-state-in-effect).
-  const chargerSemaine = useCallback(() => {
+  const chargerCreneaux = useCallback(() => {
     if (!medecinId) return Promise.resolve();
     return Promise.all([
-      listerCreneauxAgenda(medecinId, { date_debut: jours[0].iso, date_fin: jours[6].iso }),
+      listerCreneauxAgenda(medecinId, { date_debut: jours[0].iso, date_fin: jours[jours.length - 1].iso }),
       listerRendezVousMedecinConnecte(),
     ])
       .then(([creneauxData, rdvData]) => {
         setCreneaux(creneauxData || []);
         setRendezVous((rdvData || []).filter((r) => r.statut !== "annule"));
       })
-      .catch((err) => toast.erreur(err.message || "Impossible de charger les créneaux de la semaine."))
-      .finally(() => setSemaineChargee(`${medecinId}|${jours[0].iso}`));
+      .catch((err) => toast.erreur(err.message || "Impossible de charger vos créneaux."))
+      .finally(() => setCreneauxCharges(true));
   }, [medecinId, jours, toast]);
 
   useEffect(() => {
-    chargerSemaine();
-  }, [chargerSemaine]);
+    chargerCreneaux();
+  }, [chargerCreneaux]);
 
   const rdvParInstant = useMemo(() => {
     const carte = new Map();
@@ -339,7 +363,8 @@ const MedecinAgenda = () => {
             ` (${apercu}${maintenus.length > 3 ? "…" : ""}). Annulez-les depuis vos rendez-vous si besoin.`
         );
       }
-      await chargerSemaine();
+      setSemaineTypeOuverte(false);
+      await chargerCreneaux();
     } catch (err) {
       toast.erreur(err.message || "Impossible d'enregistrer votre semaine type.");
     } finally {
@@ -347,28 +372,59 @@ const MedecinAgenda = () => {
     }
   };
 
-  /* --------------------------- Exceptions datées --------------------------- */
+  // Fermer sans enregistrer garde les changements en cours (« Annuler » les efface).
+  const fermerSemaineType = useCallback(() => {
+    setSemaineTypeOuverte(false);
+    setCopieOuverte(null);
+  }, []);
 
-  const ouvrirEditionJour = (jour) => {
-    const liste = creneauxParJour.get(jour.iso) ?? [];
-    setJourEdite({
-      iso: jour.iso,
-      selection: new Set(liste.filter((c) => c.statut !== "bloque").map((c) => c.horaire_id)),
-      verrouilles: new Set(liste.filter((c) => c.statut === "reserve").map((c) => c.horaire_id)),
-    });
+  const resumeSemaineType = useMemo(() => {
+    const ouverts = JOURS_SEMAINE_AGENDA.filter((j) => horaires.some((h) => gabaritServeur.has(cle(j.valeur, h.horaire_id))));
+    if (!ouverts.length) return "Aucun jour ouvert : ajoutez vos horaires habituels.";
+    return `${ouverts.map((j) => j.libelle.slice(0, 3) + ".").join(" ")} · ${ouverts.length} jour${ouverts.length > 1 ? "s" : ""} ouvert${ouverts.length > 1 ? "s" : ""} par semaine`;
+  }, [horaires, gabaritServeur]);
+
+  /* --------------------------- Une date précise --------------------------- */
+
+  const resumeDate = useCallback((iso) => {
+    const liste = creneauxParJour.get(iso) ?? [];
+    const ouverts = liste.filter((c) => c.statut !== "bloque");
+    return {
+      liste,
+      ouverts,
+      rdv: liste.filter((c) => c.statut === "reserve").length,
+      periodes: PERIODES_AGENDA.filter((p) => ouverts.some((c) => periodeDeHeure(c.horaire?.heure_debut) === p.cle)),
+      personnalise: liste.some((c) => c.origine === "manuel"),
+    };
+  }, [creneauxParJour]);
+
+  const jourOuvert = dateOuverte ? jours.find((j) => j.iso === dateOuverte) : null;
+  const resumeOuvert = dateOuverte ? resumeDate(dateOuverte) : null;
+  const selectionOuverte = useMemo(
+    () => new Set((resumeOuvert?.ouverts ?? []).map((c) => c.horaire_id)),
+    [resumeOuvert]
+  );
+  // Heures du référentiel encore fermées ce jour-là (choix « Début »).
+  const debutsPossibles = horairesTries.filter((h) => !selectionOuverte.has(h.horaire_id));
+  const debutChoisi = debutsPossibles.some((h) => h.horaire_id === ajout.debut) ? ajout.debut : debutsPossibles[0]?.horaire_id ?? "";
+
+  const ouvrirDate = (iso) => {
+    setNouvelles(new Set());
+    setAjout((a) => ({ ...a, debut: "" }));
+    setDateOuverte(iso);
   };
+  const fermerDate = useCallback(() => setDateOuverte(null), []);
 
-  const enregistrerJour = async (jour) => {
-    if (!medecinId || !jourEdite || enregistrement) return;
+  // Enregistre aussitôt la nouvelle sélection d'heures de la date ouverte.
+  const enregistrerDate = async (selection, messageSucces, ajoutees = []) => {
+    if (!medecinId || !jourOuvert || enregistrement) return;
     setEnregistrement(true);
     try {
-      const r = await definirJourAgenda(medecinId, jour.iso, [...jourEdite.selection]);
-      toast.succes(`${jour.libelle} ${jour.num} ${jour.mois} : horaires mis à jour pour cette date.`);
-      if (r?.maintenus > 0) {
-        toast.avertissement(`${r.maintenus} rendez-vous déjà réservé(s) ce jour-là sont maintenus.`);
-      }
-      setJourEdite(null);
-      await chargerSemaine();
+      const r = await definirJourAgenda(medecinId, jourOuvert.iso, [...selection]);
+      await chargerCreneaux();
+      setNouvelles(new Set(ajoutees));
+      toast.succes(messageSucces);
+      if (r?.maintenus > 0) toast.avertissement(`${r.maintenus} rendez-vous déjà réservé(s) ce jour-là sont maintenus.`);
     } catch (err) {
       toast.erreur(err.message || "Impossible d'enregistrer cette journée.");
     } finally {
@@ -376,21 +432,45 @@ const MedecinAgenda = () => {
     }
   };
 
-  const retablirJour = async (jour) => {
-    if (!medecinId || enregistrement) return;
+  const ajouterHeures = (ids) => {
+    const neuves = ids.filter((id) => !selectionOuverte.has(id));
+    if (!neuves.length) {
+      toast.info("Ces heures sont déjà ouvertes.");
+      return;
+    }
+    const n = neuves.length;
+    enregistrerDate(new Set([...selectionOuverte, ...neuves]), `${n} heure${n > 1 ? "s" : ""} ajoutée${n > 1 ? "s" : ""} · enregistré`, neuves);
+  };
+
+  const ajouterDepuisFormulaire = () => {
+    const debut = horairesTries.find((h) => h.horaire_id === debutChoisi);
+    if (!debut) return;
+    const de = enMinutes(debut.heure_debut);
+    const a = de + Number(ajout.duree);
+    ajouterHeures(horairesTries.filter((h) => enMinutes(h.heure_debut) >= de && enMinutes(h.heure_debut) < a).map((h) => h.horaire_id));
+  };
+
+  const retirerHeure = (horaireId) => {
+    const suivante = new Set(selectionOuverte);
+    suivante.delete(horaireId);
+    enregistrerDate(suivante, "Heure retirée · enregistré");
+  };
+
+  const retablirDate = async () => {
+    if (!medecinId || !jourOuvert || enregistrement) return;
     const ok = await confirmer({
       titre: "Revenir à la semaine type",
-      message: `${jour.libelle} ${jour.num} ${jour.mois} reprendra les horaires de votre semaine type.\nLes rendez-vous déjà réservés sont conservés.`,
+      message: `${jourOuvert.libelle} ${jourOuvert.num} ${jourOuvert.mois} reprendra les horaires de votre semaine type.\nLes rendez-vous déjà réservés sont conservés.`,
       labelConfirmer: "Rétablir",
       variante: "avertissement",
     });
     if (!ok) return;
     setEnregistrement(true);
     try {
-      await retablirJourAgenda(medecinId, jour.iso);
-      toast.succes(`${jour.libelle} ${jour.num} ${jour.mois} suit de nouveau votre semaine type.`);
-      setJourEdite(null);
-      await chargerSemaine();
+      await retablirJourAgenda(medecinId, jourOuvert.iso);
+      await chargerCreneaux();
+      setNouvelles(new Set());
+      toast.succes(`${jourOuvert.libelle} ${jourOuvert.num} ${jourOuvert.mois} suit de nouveau votre semaine type.`);
     } catch (err) {
       toast.erreur(err.message || "Impossible de rétablir cette journée.");
     } finally {
@@ -398,44 +478,72 @@ const MedecinAgenda = () => {
     }
   };
 
+  const ligneHeure = (c) => {
+    const reserve = c.statut === "reserve";
+    const k = cleInstant(c.debut);
+    const rdv = reserve && k !== null ? rdvParInstant.get(k) : undefined;
+    const nonPaye = rdv ? estRdvNonPaye(rdv) : false;
+    let statut = { cls: "is-libre", texte: "Libre" };
+    if (reserve) statut = nonPaye ? { cls: "is-attente", texte: "En attente de paiement" } : { cls: "is-pris", texte: "Réservé" };
+    return (
+      <li key={c.creneau_id} className={`agl-heure ${nouvelles.has(c.horaire_id) ? "is-nouvelle" : ""}`}>
+        <b>{formatHeure(c.horaire?.heure_debut)} – {formatHeure(c.horaire?.heure_fin)}</b>
+        <span className={`agl-statut ${statut.cls}`}>{statut.texte}</span>
+        {reserve && !nonPaye && (
+          <span className="agl-qui">
+            {rdv?.type_rdv === "teleconsultation" && <i className="fa-solid fa-video" aria-hidden="true"></i>} {rdv ? nomPatient(rdv) : "Patient"}
+            {rdv && libelleRendezVous(rdv) !== "Téléconsultation" && ` · ${libelleRendezVous(rdv)}`}
+          </span>
+        )}
+        {reserve ? (
+          <span className="agl-cadenas" title="Heure réservée : non modifiable"><i className="fa-solid fa-lock" aria-hidden="true"></i></span>
+        ) : (
+          <button type="button" className="agl-retirer" aria-label={`Retirer ${formatHeure(c.horaire?.heure_debut)}`}
+            disabled={enregistrement} onClick={() => retirerHeure(c.horaire_id)}>
+            <i className="fa-solid fa-xmark" aria-hidden="true"></i>
+          </button>
+        )}
+      </li>
+    );
+  };
+
   /* -------------------------------- Rendu -------------------------------- */
 
-  const resumeDate = (jour) => {
-    const liste = creneauxParJour.get(jour.iso) ?? [];
-    const ouverts = new Set(liste.filter((c) => c.statut !== "bloque").map((c) => c.horaire_id));
-    const parPeriode = groupes.map((g) => {
-      const ids = new Set(g.horaires.map((h) => h.horaire_id));
-      const duGroupe = liste.filter((c) => ids.has(c.horaire_id));
-      return {
-        ...g,
-        libres: duGroupe.filter((c) => c.statut === "disponible").length,
-        rdv: duGroupe.filter((c) => c.statut === "reserve").length,
-      };
-    });
-    const rdvs = liste
-      .filter((c) => c.statut === "reserve")
-      .map((c) => {
-        const k = cleInstant(c.debut);
-        const rdv = k !== null ? rdvParInstant.get(k) : undefined;
-        const nonPaye = rdv ? estRdvNonPaye(rdv) : false;
-        return {
-          id: c.creneau_id,
-          heure: formatHeure(c.horaire?.heure_debut),
-          patient: nonPaye ? "En attente de paiement" : rdv ? nomPatient(rdv) : "Patient",
-          type: nonPaye ? "" : libelleRendezVous(rdv),
-          tele: !nonPaye && rdv?.type_rdv === "teleconsultation",
-          nonPaye,
-          periode: periodeDeHeure(c.horaire?.heure_debut),
-        };
-      });
-    return {
-      parPeriode,
-      rdvs,
-      ouverts,
-      personnalise: liste.some((c) => c.origine === "manuel"),
-      libres: liste.filter((c) => c.statut === "disponible").length,
-    };
-  };
+  let moisCourant = -1;
+  const lignes = [];
+  jours.forEach((jour) => {
+    if (jour.date.getMonth() !== moisCourant) {
+      moisCourant = jour.date.getMonth();
+      lignes.push(<li key={`m-${jour.iso}`} className="agl-mois">{jour.mois} {jour.date.getFullYear()}</li>);
+    }
+    const r = resumeDate(jour.iso);
+    const n = r.ouverts.length;
+    lignes.push(
+      <li key={jour.iso}>
+        <button type="button" className={`agl-date ${jour.today ? "is-today" : ""} ${n ? "" : "is-vide"}`} onClick={() => ouvrirDate(jour.iso)}>
+          <span className="agl-badge" aria-hidden="true">
+            <small>{jour.moisCourt}</small>
+            <b>{jour.num}</b>
+            <em>{jour.jourCourt}</em>
+          </span>
+          <span className="agl-info">
+            <b>{jour.today ? "Aujourd'hui" : `${jour.libelle} ${jour.num} ${jour.mois}`}</b>
+            <small>
+              {n ? `${n} heure${n > 1 ? "s" : ""} ouverte${n > 1 ? "s" : ""}${r.rdv ? ` · ${r.rdv} RDV` : ""}` : "Aucune heure ouverte"}
+            </small>
+            <span className="agl-pastilles">
+              {n
+                ? r.periodes.map((p) => <span key={p.cle} className="agl-pastille">{p.libelle}</span>)
+                : <span className="agl-pastille is-alerte"><i className="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Ajoutez des heures</span>}
+              {r.rdv > 0 && <span className="agl-pastille is-rdv">{r.rdv} RDV</span>}
+              {r.personnalise && <span className="agl-pastille is-perso">Personnalisé</span>}
+            </span>
+          </span>
+          <i className="fa-solid fa-chevron-right agl-chevron" aria-hidden="true"></i>
+        </button>
+      </li>
+    );
+  });
 
   return (
     <div className="container-aps">
@@ -444,8 +552,8 @@ const MedecinAgenda = () => {
           <header className="portail-head">
             <div>
               <span className="eyebrow">Espace médecin</span>
-              <h1>Agenda</h1>
-              <p>Cochez vos périodes de consultation : chaque créneau est ouvert automatiquement aux patients.</p>
+              <h1>Mon agenda</h1>
+              <p>Touchez une date pour ajouter ou retirer des heures. Chaque heure ouverte est proposée aux patients.</p>
             </div>
           </header>
 
@@ -459,243 +567,18 @@ const MedecinAgenda = () => {
             <div className="agd-carte agd-chargement">Chargement de votre agenda…</div>
           ) : (
             <>
-              {/* ===================== 1. SEMAINE TYPE ===================== */}
-              <section className="agd-carte">
-                <div className="agd-carte-tete">
-                  <div>
-                    <h2>
-                      <i className="fa-solid fa-repeat" aria-hidden="true"></i> Ma semaine type
-                    </h2>
-                    <p>
-                      Ces horaires se répètent chaque semaine. Cochez une période pour ouvrir toutes ses heures,
-                      puis affinez si besoin.
-                    </p>
-                  </div>
-                </div>
+              <button type="button" className="agl-type" onClick={() => setSemaineTypeOuverte(true)}>
+                <span className="agl-type-ic" aria-hidden="true"><i className="fa-solid fa-repeat"></i></span>
+                <span className="agl-type-texte">
+                  <b>Ma semaine type</b>
+                  <small>{resumeSemaineType}</small>
+                </span>
+                <span className="agl-type-lien">Modifier</span>
+              </button>
 
-                <div className="agd-semaine">
-                  {JOURS_SEMAINE_AGENDA.map((j) => {
-                    const selection = selectionDuJour(j.valeur);
-                    return (
-                      <div key={j.valeur} className={`agd-jour ${selection.size === 0 ? "is-ferme" : ""}`}>
-                        <div className="agd-jour-nom">
-                          <strong>{j.libelle}</strong>
-                          <small>{resumeJournee(groupes, selection)}</small>
-                        </div>
-                        <SelecteurPeriodes
-                          groupes={groupes}
-                          selection={selection}
-                          onChange={(s) => changerJourType(j.valeur, s)}
-                          disabled={enregistrement}
-                        />
-                        <div className="agd-jour-actions">
-                          <button
-                            type="button"
-                            className="agd-lien"
-                            disabled={enregistrement || selection.size === 0}
-                            onClick={() => setCopieOuverte((v) => (v === j.valeur ? null : j.valeur))}
-                            aria-expanded={copieOuverte === j.valeur}
-                          >
-                            <i className="fa-regular fa-copy" aria-hidden="true"></i> Copier vers…
-                          </button>
-                          {copieOuverte === j.valeur && (
-                            <CopieVers
-                              source={j.valeur}
-                              onAppliquer={(cibles) => copierJour(j.valeur, cibles)}
-                              onFermer={() => setCopieOuverte(null)}
-                            />
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                <div className={`agd-barre-enregistrer ${modifie ? "is-visible" : ""}`}>
-                  <span>
-                    <i className="fa-solid fa-circle-exclamation" aria-hidden="true"></i> Modifications non
-                    enregistrées
-                  </span>
-                  <div>
-                    <button
-                      type="button"
-                      className="btn btn-ghost btn-sm-aps"
-                      disabled={!modifie || enregistrement}
-                      onClick={() => setGabarit(new Set(gabaritServeur))}
-                    >
-                      Annuler
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-primary btn-sm-aps"
-                      disabled={!modifie || enregistrement}
-                      onClick={enregistrerSemaineType}
-                    >
-                      <i className="fa-solid fa-check" aria-hidden="true"></i>{" "}
-                      {enregistrement ? "Enregistrement…" : "Enregistrer ma semaine"}
-                    </button>
-                  </div>
-                </div>
-              </section>
-
-              {/* ===================== 2. PROCHAINS JOURS ===================== */}
-              <section className="agd-carte">
-                <div className="agd-carte-tete">
-                  <div>
-                    <h2>
-                      <i className="fa-regular fa-calendar" aria-hidden="true"></i> Mes prochains jours
-                    </h2>
-                    <p>Un imprévu ou un congé ? Modifiez une date précise sans toucher à votre semaine type.</p>
-                  </div>
-                  <div className="agd-nav-semaine">
-                    <button
-                      type="button"
-                      className="agd-nav-btn"
-                      aria-label="Semaine précédente"
-                      disabled={semaineOffset <= 0}
-                      onClick={() => changerSemaine(semaineOffset - 1)}
-                    >
-                      <i className="fa-solid fa-chevron-left"></i>
-                    </button>
-                    <strong>{libelleSemaine}</strong>
-                    <button
-                      type="button"
-                      className="agd-nav-btn"
-                      aria-label="Semaine suivante"
-                      disabled={semaineOffset >= SEMAINES_MAX}
-                      onClick={() => changerSemaine(semaineOffset + 1)}
-                    >
-                      <i className="fa-solid fa-chevron-right"></i>
-                    </button>
-                    {semaineOffset !== 0 && (
-                      <button type="button" className="agd-lien" onClick={() => changerSemaine(0)}>
-                        Cette semaine
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                <div className={`agd-dates ${chargementSemaine ? "is-chargement" : ""}`}>
-                  {jours.map((jour) => {
-                    const r = resumeDate(jour);
-                    const enEdition = jourEdite?.iso === jour.iso;
-                    return (
-                      <article
-                        key={jour.iso}
-                        className={`agd-date ${jour.today ? "is-today" : ""} ${jour.passe ? "is-passe" : ""} ${
-                          enEdition ? "is-edition" : ""
-                        }`}
-                      >
-                        <div className="agd-date-ligne">
-                          <div className="agd-date-badge">
-                            <span>{jour.dow}</span>
-                            <strong>{jour.num}</strong>
-                          </div>
-
-                          <div className="agd-date-corps">
-                            <div className="agd-date-titre">
-                              <span>
-                                {jour.libelle} {jour.num} {jour.mois}
-                              </span>
-                              {jour.today && <span className="agd-tag agd-tag-today">Aujourd'hui</span>}
-                              {r.personnalise && <span className="agd-tag agd-tag-perso">Personnalisé</span>}
-                            </div>
-
-                            {r.ouverts.size === 0 ? (
-                              <span className="agd-date-ferme">Fermé</span>
-                            ) : (
-                              <div className="agd-date-periodes">
-                                {r.parPeriode
-                                  .filter((p) => p.libres + p.rdv > 0)
-                                  .map((p) => (
-                                    <span key={p.cle} className="agd-pastille">
-                                      <i className={`fa-solid ${p.icone}`} aria-hidden="true"></i> {p.libelle}
-                                      <em>
-                                        {p.libres} libre{p.libres > 1 ? "s" : ""}
-                                        {p.rdv > 0 && ` · ${p.rdv} RDV`}
-                                      </em>
-                                    </span>
-                                  ))}
-                              </div>
-                            )}
-
-                            {r.rdvs.length > 0 && (
-                              <ul className="agd-rdvs">
-                                {r.rdvs.map((rdv) => (
-                                  <li key={rdv.id} className={rdv.nonPaye ? "is-non-paye" : ""}>
-                                    <span className="agd-rdv-heure">{rdv.heure}</span>
-                                    <span className="agd-rdv-patient">
-                                      {rdv.nonPaye && <i className="fa-solid fa-hourglass-half" aria-hidden="true"></i>}
-                                      {rdv.tele && <i className="fa-solid fa-video" aria-hidden="true"></i>}
-                                      {rdv.patient}
-                                    </span>
-                                    {rdv.type && <span className="agd-rdv-type">{rdv.type}</span>}
-                                  </li>
-                                ))}
-                              </ul>
-                            )}
-                          </div>
-
-                          {!jour.passe && !enEdition && (
-                            <div className="agd-date-actions">
-                              <button
-                                type="button"
-                                className="btn btn-outline-primary btn-sm-aps"
-                                disabled={enregistrement || chargementSemaine}
-                                onClick={() => ouvrirEditionJour(jour)}
-                              >
-                                <i className="fa-solid fa-pen" aria-hidden="true"></i> Modifier ce jour
-                              </button>
-                            </div>
-                          )}
-                        </div>
-
-                        {enEdition && (
-                          <div className="agd-date-edition">
-                            <SelecteurPeriodes
-                              groupes={groupes}
-                              selection={jourEdite.selection}
-                              verrouilles={jourEdite.verrouilles}
-                              onChange={(s) => setJourEdite((e) => ({ ...e, selection: s }))}
-                              disabled={enregistrement}
-                            />
-                            <div className="agd-date-edition-actions">
-                              {r.personnalise && (
-                                <button
-                                  type="button"
-                                  className="agd-lien"
-                                  disabled={enregistrement}
-                                  onClick={() => retablirJour(jour)}
-                                >
-                                  <i className="fa-solid fa-rotate-left" aria-hidden="true"></i> Revenir à la
-                                  semaine type
-                                </button>
-                              )}
-                              <span className="agd-espace"></span>
-                              <button
-                                type="button"
-                                className="btn btn-ghost btn-sm-aps"
-                                disabled={enregistrement}
-                                onClick={() => setJourEdite(null)}
-                              >
-                                Annuler
-                              </button>
-                              <button
-                                type="button"
-                                className="btn btn-primary btn-sm-aps"
-                                disabled={enregistrement}
-                                onClick={() => enregistrerJour(jour)}
-                              >
-                                <i className="fa-solid fa-check" aria-hidden="true"></i> Enregistrer ce jour
-                              </button>
-                            </div>
-                          </div>
-                        )}
-                      </article>
-                    );
-                  })}
-                </div>
-              </section>
+              <ul className={`agl-liste ${creneauxCharges ? "" : "is-chargement"}`} aria-busy={!creneauxCharges}>
+                {lignes}
+              </ul>
 
               <section className="agd-bon-a-savoir">
                 <h3>
@@ -713,6 +596,150 @@ const MedecinAgenda = () => {
 
         <PortailSidebar />
       </div>
+
+      {/* ===================== Feuille : une date ===================== */}
+      {jourOuvert && resumeOuvert && (
+        <Feuille
+          titre={`${jourOuvert.libelle} ${jourOuvert.num} ${jourOuvert.mois}`}
+          sousTitre={`${resumeOuvert.ouverts.length} heure${resumeOuvert.ouverts.length > 1 ? "s" : ""} ouverte${resumeOuvert.ouverts.length > 1 ? "s" : ""} · ${resumeOuvert.rdv} rendez-vous${resumeOuvert.personnalise ? " · personnalisé" : ""}`}
+          onFermer={fermerDate}
+          pied={
+            <>
+              {resumeOuvert.personnalise && (
+                <button type="button" className="btn btn-ghost btn-sm-aps" disabled={enregistrement} onClick={retablirDate}>
+                  <i className="fa-solid fa-rotate-left" aria-hidden="true"></i> Semaine type
+                </button>
+              )}
+              <span className="agd-espace"></span>
+              <button type="button" className="btn btn-primary btn-sm-aps" onClick={fermerDate}>Fermer</button>
+            </>
+          }
+        >
+          <div className="agl-form">
+            <div className="agl-form-titre"><i className="fa-solid fa-plus" aria-hidden="true"></i> Ajouter une heure</div>
+            {debutsPossibles.length ? (
+              <>
+                <div className="agl-form-ligne">
+                  <label>
+                    Début
+                    <select value={debutChoisi} disabled={enregistrement} onChange={(e) => setAjout((a) => ({ ...a, debut: e.target.value }))}>
+                      {debutsPossibles.map((h) => <option key={h.horaire_id} value={h.horaire_id}>{formatHeure(h.heure_debut)}</option>)}
+                    </select>
+                  </label>
+                  <label>
+                    Durée
+                    <select value={ajout.duree} disabled={enregistrement} onChange={(e) => setAjout((a) => ({ ...a, duree: Number(e.target.value) }))}>
+                      {DUREES.map((d) => <option key={d.minutes} value={d.minutes}>{d.libelle}</option>)}
+                    </select>
+                  </label>
+                  <button type="button" className="btn btn-primary btn-sm-aps" disabled={enregistrement || !debutChoisi} onClick={ajouterDepuisFormulaire}>
+                    <i className="fa-solid fa-plus" aria-hidden="true"></i> Ajouter
+                  </button>
+                </div>
+                <div className="agl-rapides">
+                  {groupes.map((g) => (
+                    <button key={g.cle} type="button" disabled={enregistrement} onClick={() => ajouterHeures(g.horaires.map((h) => h.horaire_id))}>
+                      <i className={`fa-solid ${g.icone}`} aria-hidden="true"></i> + {g.libelle}
+                    </button>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <p className="agl-plein">Toutes les heures de la journée sont déjà ouvertes.</p>
+            )}
+          </div>
+
+          <div className="agl-sous-titre">Heures de ce jour</div>
+          {resumeOuvert.ouverts.length ? (
+            PERIODES_AGENDA.map((p) => {
+              const duGroupe = resumeOuvert.ouverts.filter((c) => periodeDeHeure(c.horaire?.heure_debut) === p.cle);
+              if (!duGroupe.length) return null;
+              return (
+                <div key={p.cle}>
+                  <div className="agl-periode">
+                    <i className={`fa-solid ${p.icone}`} aria-hidden="true"></i> {p.libelle}
+                    <span>{duGroupe.length} heure{duGroupe.length > 1 ? "s" : ""}</span>
+                  </div>
+                  <ul className="agl-heures">{duGroupe.map(ligneHeure)}</ul>
+                </div>
+              );
+            })
+          ) : (
+            <div className="agl-vide">
+              <i className="fa-regular fa-calendar-xmark" aria-hidden="true"></i>
+              Aucune heure ce jour-là.<br />Ajoutez-en avec le formulaire ci-dessus.
+            </div>
+          )}
+        </Feuille>
+      )}
+
+      {/* ===================== Feuille : semaine type ===================== */}
+      {semaineTypeOuverte && (
+        <Feuille
+          titre="Ma semaine type"
+          sousTitre="Ces horaires se répètent chaque semaine. Cochez une période, puis affinez si besoin."
+          onFermer={fermerSemaineType}
+          pied={
+            <>
+              {modifie && (
+                <span className="agl-non-enregistre">
+                  <i className="fa-solid fa-circle-exclamation" aria-hidden="true"></i> Non enregistré
+                </span>
+              )}
+              <span className="agd-espace"></span>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm-aps"
+                disabled={enregistrement}
+                onClick={() => { setGabarit(new Set(gabaritServeur)); setSemaineTypeOuverte(false); }}
+              >
+                Annuler
+              </button>
+              <button type="button" className="btn btn-primary btn-sm-aps" disabled={!modifie || enregistrement} onClick={enregistrerSemaineType}>
+                <i className="fa-solid fa-check" aria-hidden="true"></i> {enregistrement ? "Enregistrement…" : "Enregistrer"}
+              </button>
+            </>
+          }
+        >
+          <div className="agd-semaine">
+            {JOURS_SEMAINE_AGENDA.map((j) => {
+              const selection = selectionDuJour(j.valeur);
+              return (
+                <div key={j.valeur} className={`agd-jour ${selection.size === 0 ? "is-ferme" : ""}`}>
+                  <div className="agd-jour-nom">
+                    <strong>{j.libelle}</strong>
+                    <small>{resumeJournee(groupes, selection)}</small>
+                  </div>
+                  <SelecteurPeriodes
+                    groupes={groupes}
+                    selection={selection}
+                    onChange={(s) => changerJourType(j.valeur, s)}
+                    disabled={enregistrement}
+                  />
+                  <div className="agd-jour-actions">
+                    <button
+                      type="button"
+                      className="agd-lien"
+                      disabled={enregistrement || selection.size === 0}
+                      onClick={() => setCopieOuverte((v) => (v === j.valeur ? null : j.valeur))}
+                      aria-expanded={copieOuverte === j.valeur}
+                    >
+                      <i className="fa-regular fa-copy" aria-hidden="true"></i> Copier vers…
+                    </button>
+                    {copieOuverte === j.valeur && (
+                      <CopieVers
+                        source={j.valeur}
+                        onAppliquer={(cibles) => copierJour(j.valeur, cibles)}
+                        onFermer={() => setCopieOuverte(null)}
+                      />
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </Feuille>
+      )}
     </div>
   );
 };

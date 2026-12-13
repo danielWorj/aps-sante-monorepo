@@ -80,6 +80,14 @@ export async function verifierRdvPayable(req, res, agregateur) {
     res.status(409).json({ message: `Ce rendez-vous ne peut plus être payé (statut : ${rdv.statut}).` });
     return null;
   }
+  // Page /medecin : le paiement n'ouvre qu'après la confirmation du médecin.
+  if (rdv.confirmation_medecin_requise && !rdv.confirme_medecin_le) {
+    res.status(409).json({
+      code: "RDV_ATTENTE_MEDECIN",
+      message: "Le médecin n'a pas encore confirmé ce rendez-vous : vous pourrez payer dès sa confirmation.",
+    });
+    return null;
+  }
   const escrowExistant = await prisma.compteEscrow.findUnique({ where: { rdv_id: rdv.rdv_id } });
   if (escrowExistant) {
     res.status(409).json({ message: "Un paiement existe déjà pour ce rendez-vous." });

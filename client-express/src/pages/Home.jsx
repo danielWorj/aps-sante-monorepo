@@ -24,7 +24,7 @@ const NB_MEDECINS_ACCUEIL = 4;
 const NB_ASSURANCES_ACCUEIL = 4;
 const NB_AVIS_ACCUEIL = 4;
 
-const LIBELLE_ACTEUR = { compagnie: 'Compagnie d’assurance', courtier: 'Courtier' };
+const LIBELLE_ACTEUR = { compagnie: 'Compagnie d’assurance', courtier: 'Courtier', agent_general: 'Agent général' };
 
 const SERVICES = [
   {

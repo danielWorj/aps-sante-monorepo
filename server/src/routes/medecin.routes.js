@@ -85,6 +85,8 @@ import {
   changerStatutRendezVous,
   terminerRendezVous,
   accepterRendezVous,
+  confirmerDemandeRendezVous,
+  refuserDemandeRendezVous,
   changerTypeRendezVous,
   forcerLiberationEscrow,
   supprimerRendezVous,
@@ -141,6 +143,7 @@ import {
   proposerReprogrammation,
   accepterReprogrammation,
 } from "../controllers/reprogrammation.controller.js";
+import { ajournerMesAlarmes, listerMesAlarmes, obtenirEtatMonAgenda } from "../controllers/espaceMedecinAlertes.controller.js";
 
 const router = Router();
 
@@ -191,6 +194,13 @@ router.get("/medecins/mon-profil", authentifier, obtenirMonProfil);
 //   - avis publiés + synthèse : ?note=&reponse=avec|sans&commentaire=avec&tri=&page=
 router.get("/medecins/mon-espace/tableau-de-bord", authentifier, obtenirTableauDeBordMedecin);
 router.get("/medecins/mon-espace/avis", authentifier, listerMesAvis);
+// Alertes de l'espace médecin (médecin connecté seulement, 403 sinon) :
+//   - alarmes : demandes à confirmer à faire sonner maintenant ; ajourner :
+//     sonnerie finie sans réponse, prochaine sonnerie dans 30 min ;
+//   - agenda-etat : aucun créneau libre sur les 7 prochains jours ?
+router.get("/medecins/mon-espace/alarmes", authentifier, listerMesAlarmes);
+router.post("/medecins/mon-espace/alarmes/ajourner", authentifier, ajournerMesAlarmes);
+router.get("/medecins/mon-espace/agenda-etat", authentifier, obtenirEtatMonAgenda);
 
 router.get("/medecins/:id", authentifierOptionnel, obtenirMedecin);
 
@@ -408,6 +418,10 @@ router.post("/rendez-vous/:id/terminer", authentifier, limiteurTerminer, termine
 // { lieu }), ou en change le lieu. Le patient est notifié (rdv_accepte).
 // Réservé au médecin du RDV (contrôlé dans acceptationRdv.service.js).
 router.post("/rendez-vous/:id/accepter", authentifier, accepterRendezVous);
+// Page /medecin : le médecin confirme (lieu pour un RDV physique) ou refuse
+// une demande dans les 4 h, AVANT le paiement (demandeRdvMedecin.service.js).
+router.post("/rendez-vous/:id/confirmer-demande", authentifier, confirmerDemandeRendezVous);
+router.post("/rendez-vous/:id/refuser-demande", authentifier, refuserDemandeRendezVous);
 
 // RDV payé (« confirme ») pas encore commencé : le médecin en change le type
 // (Body : { type_rdv: "physique" | "teleconsultation" }). Le patient est

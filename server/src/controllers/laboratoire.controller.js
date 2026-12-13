@@ -26,6 +26,7 @@ import { controlerTelephoneNouveauCompte, ErreurPin, identifiantsNouveauCompte }
 import prisma from "../lib/prisma.js";
 import { televerserFichier, supprimerFichier, construireUrl } from "../lib/cloudinaryService.js";
 import { analyserParametresProximite, creerAccesseurGeospatial } from "../lib/geo.js";
+import { lireFiltreArrondissement } from "../lib/filtreArrondissement.js";
 import {
   estAdminOuSuperadmin,
   estAgentDuLaboratoire,
@@ -176,7 +177,7 @@ async function idsAvecExamen(terme) {
 
 /**
  * GET /api/laboratoires — PUBLIQUE, fiches publiées seulement.
- * Filtres : ?pays_id=&ville_id=&recherche=(nom)&examen=(nom d'examen)
+ * Filtres : ?pays_id=&ville_id=&arrondissement_id=&recherche=(nom)&examen=(nom d'examen)
  * Proximité : ?lat=&lng=&rayon_km= (tri par distance, champ distance_km).
  */
 export async function listerLaboratoires(req, res, next) {
@@ -187,6 +188,10 @@ export async function listerLaboratoires(req, res, next) {
 
     const proximite = analyserParametresProximite(req.query);
     if (proximite.erreur) return res.status(400).json({ message: proximite.erreur });
+    // ?arrondissement_id : repli de la recherche guidée sur les villes voisines
+    // (filtre relationnel, requêtes Prisma seulement, pas PostGIS).
+    const arrondissement = lireFiltreArrondissement(req.query);
+    if (arrondissement.erreur) return res.status(400).json({ message: arrondissement.erreur });
 
     const where = { statut_verification: "publie" };
     if (pays_id) where.pays_id = pays_id;
@@ -203,14 +208,14 @@ export async function listerLaboratoires(req, res, next) {
       });
       if (!proches.length) return res.status(200).json({ laboratoires: [] });
       const ids = proches.map((p) => p.id);
-      const labos = await prisma.laboratoire.findMany({ where: { laboratoire_id: { in: ids } }, include: INCLUDE_FICHE });
+      const labos = await prisma.laboratoire.findMany({ where: { laboratoire_id: { in: ids }, ...arrondissement.where }, include: INCLUDE_FICHE });
       const parId = new Map(labos.map((l) => [l.laboratoire_id, l]));
       const ordonnes = ids.map((id) => parId.get(id)).filter(Boolean);
       const distances = new Map(proches.map((p) => [p.id, p.distance_km]));
       return res.status(200).json({ laboratoires: await presenterListe(ordonnes, { distances }) });
     }
 
-    const labos = await prisma.laboratoire.findMany({ where, include: INCLUDE_FICHE, orderBy: { nom: "asc" } });
+    const labos = await prisma.laboratoire.findMany({ where: { ...where, ...arrondissement.where }, include: INCLUDE_FICHE, orderBy: { nom: "asc" } });
     return res.status(200).json({ laboratoires: await presenterListe(labos) });
   } catch (err) {
     next(err);

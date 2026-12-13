@@ -43,6 +43,7 @@ export function heuresDelaiConfirmationValides(heures) {
  * @returns {Date}
  */
 export function echeanceConfirmation(rdv, delaiParDefaut = DELAI_CONFIRMATION_PAR_DEFAUT_H) {
+  if (rdv.confirmation_medecin_requise) return echeanceDemandeMedecin(rdv);
   const heures = rdv.delai_confirmation_heures ?? delaiParDefaut;
   const creation = new Date(rdv.date_creation).getTime();
   const creneau = new Date(rdv.date_creneau).getTime();
@@ -61,4 +62,73 @@ export function echeanceConfirmation(rdv, delaiParDefaut = DELAI_CONFIRMATION_PA
  */
 export function confirmationExpiree(rdv, maintenant = new Date(), delaiParDefaut = DELAI_CONFIRMATION_PAR_DEFAUT_H) {
   return echeanceConfirmation(rdv, delaiParDefaut).getTime() <= maintenant.getTime();
+}
+
+/* =====================================================================
+ * Page /medecin (décisions du 13/12/2026) : le MÉDECIN confirme la demande
+ * AVANT le paiement. Trois phases successives, chacune bornée par l'heure
+ * du rendez-vous :
+ *   1. « identite » : demande créée, le patient doit ouvrir son espace par
+ *      OTP sous DELAI_IDENTITE_MIN (30 min) ;
+ *   2. « medecin »  : OTP validé, le médecin a DELAI_REPONSE_MEDECIN_H (4 h)
+ *      pour confirmer ou refuser ;
+ *   3. « paiement » : confirmé, le patient a T heures pour payer, T figé à la
+ *      confirmation (delai_confirmation_heures) selon delaiPaiementHeures.
+ * ===================================================================== */
+export const DELAI_IDENTITE_MIN = 30;
+export const DELAI_REPONSE_MEDECIN_H = 4;
+export const DELAI_PAIEMENT_MAX_H = 24;
+
+// [temps restant avant le RDV (h, borne exclue), délai T (h)]
+const PALIERS_PAIEMENT = [
+  [6, 2],
+  [12, 6],
+  [24, 8],
+  [48, 12],
+];
+
+/**
+ * Délai de paiement T (heures) selon le temps restant avant le RDV au moment
+ * de la confirmation du médecin : < 6 h -> 2 h, < 12 h -> 6 h, < 24 h -> 8 h,
+ * < 48 h -> 12 h, au-delà -> 24 h (le lien de paiement vaut au plus 24 h).
+ * @param {Date|string} dateCreneau
+ * @param {Date} [maintenant]
+ * @returns {number}
+ */
+export function delaiPaiementHeures(dateCreneau, maintenant = new Date()) {
+  const restantH = (new Date(dateCreneau).getTime() - maintenant.getTime()) / MS_PAR_HEURE;
+  for (const [seuil, delai] of PALIERS_PAIEMENT) if (restantH < seuil) return delai;
+  return DELAI_PAIEMENT_MAX_H;
+}
+
+/**
+ * Phase d'un RDV du parcours « confirmation par le médecin ».
+ * @returns {"identite"|"medecin"|"paiement"}
+ */
+export function phaseDemandeMedecin(rdv) {
+  if (rdv.confirme_medecin_le) return "paiement";
+  if (rdv.identite_verifiee_le) return "medecin";
+  return "identite";
+}
+
+/** Échéance de la phase en cours (voir plus haut). */
+export function echeanceDemandeMedecin(rdv) {
+  const creneau = new Date(rdv.date_creneau).getTime();
+  let fin;
+  switch (phaseDemandeMedecin(rdv)) {
+    case "paiement": {
+      const heures = Math.min(rdv.delai_confirmation_heures ?? DELAI_PAIEMENT_MAX_H, DELAI_PAIEMENT_MAX_H);
+      fin = new Date(rdv.confirme_medecin_le).getTime() + heures * MS_PAR_HEURE;
+      break;
+    }
+    case "medecin":
+      fin = new Date(rdv.identite_verifiee_le).getTime() + DELAI_REPONSE_MEDECIN_H * MS_PAR_HEURE;
+      break;
+    default:
+      fin = new Date(rdv.date_creation).getTime() + DELAI_IDENTITE_MIN * 60_000;
+  }
+  if (Number.isNaN(fin) || Number.isNaN(creneau)) {
+    throw new Error(`RDV ${rdv.rdv_id ?? "?"} : dates de la demande invalides.`);
+  }
+  return new Date(Math.min(fin, creneau));
 }

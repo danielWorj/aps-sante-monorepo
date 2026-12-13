@@ -1,0 +1,1360 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AZA SANTE — Maquette des modifications client-express (13/12/2026)</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<style>
+:root{
+  --g9:#0B4A35;--g8:#0F6B4C;--g7:#13845D;--g6:#16996C;--g3:#9FDCC1;--g1:#E7F6EE;--g0:#F3FAF6;
+  --co:#EE6847;--co1:#FDEBE5;--vi:#6B5CF0;--vi1:#EDEBFE;--am:#E59E2E;--am1:#FCF2DF;--am7:#9A6100;
+  --sk:#2F80ED;--sk1:#E6F0FD;--rd:#B42318;--rd1:#FEF3F2;
+  --ink:#0D1B16;--ink2:#4A5A53;--ink3:#8A9992;--ink4:#BAC6C0;
+  --bg:#F5F7F6;--sf:#FFFFFF;--ln:#E3EAE6;--ln2:#D2DDD7;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;background:#EEF2F0;color:var(--ink);line-height:1.5}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:var(--g7)}
+
+/* ---------- document ---------- */
+.doc{max-width:1240px;margin:0 auto;padding:32px 24px 80px}
+.doc-head{background:var(--sf);border:1px solid var(--ln);border-radius:14px;padding:28px 30px;margin-bottom:28px}
+.doc-head h1{margin:0 0 6px;font-size:28px;letter-spacing:-.02em}
+.doc-head p{margin:0;color:var(--ink2);max-width:860px}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.tag{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:700}
+.tag.new{background:var(--g1);color:var(--g8)}
+.tag.chg{background:var(--sk1);color:var(--sk)}
+.tag.srv{background:var(--vi1);color:var(--vi)}
+.tag.val{background:var(--am1);color:var(--am7)}
+.tag.rm{background:var(--rd1);color:var(--rd)}
+.toc{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px 18px;margin-top:18px;font-size:14px}
+.toc a{text-decoration:none;color:var(--ink2)}
+.toc a b{color:var(--g7);margin-right:6px}
+
+.sec{background:var(--sf);border:1px solid var(--ln);border-radius:14px;padding:26px 28px;margin-bottom:22px}
+.sec-h{display:flex;align-items:flex-start;gap:14px;margin-bottom:16px}
+.num{flex:none;width:40px;height:40px;border-radius:11px;background:var(--g6);color:#fff;display:grid;place-items:center;font-weight:800}
+.sec-h h2{margin:0;font-size:21px;letter-spacing:-.02em}
+.sec-h p{margin:3px 0 0;color:var(--ink2);font-size:14px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:28px;align-items:start}
+.cols.wide{grid-template-columns:1fr}
+.notes h4{margin:14px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.07em;color:var(--ink3)}
+.notes h4:first-child{margin-top:0}
+.notes ul{margin:0;padding-left:18px;font-size:14px;color:var(--ink2)}
+.notes li{margin-bottom:5px}
+.notes code,.analyse code{font-family:Consolas,Menlo,monospace;font-size:12.5px;background:var(--bg);border:1px solid var(--ln);border-radius:5px;padding:0 4px;color:var(--ink)}
+.phones{display:flex;flex-wrap:wrap;gap:22px;justify-content:center}
+.cap{font-size:12px;font-weight:700;color:var(--ink3);text-align:center;margin-top:8px;max-width:340px}
+
+table.analyse{width:100%;border-collapse:collapse;font-size:13.5px}
+table.analyse th{text-align:left;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink3);padding:8px 10px;border-bottom:1px solid var(--ln2);background:var(--bg)}
+table.analyse td{padding:9px 10px;border-bottom:1px solid var(--ln);vertical-align:top;color:var(--ink2)}
+table.analyse td:first-child{font-weight:700;color:var(--ink);white-space:nowrap}
+
+.box-q{border:1px solid #F5D9A8;background:var(--am1);border-radius:12px;padding:14px 16px;font-size:14px;color:#5C3D00}
+.box-q b{color:#3E2900}
+.box-q ol{margin:6px 0 0;padding-left:20px}
+.box-q li{margin-bottom:6px}
+
+/* ---------- téléphone ---------- */
+.phone{width:360px;flex:none;border-radius:34px;background:#101614;padding:10px;box-shadow:0 1px 0 #0001}
+.screen{position:relative;border-radius:26px;background:var(--bg);overflow:hidden;height:720px;display:flex;flex-direction:column}
+.status{height:30px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 20px;font-size:12px;font-weight:700;color:var(--ink)}
+.status i{margin-left:4px;font-size:11px}
+.view{flex:1;overflow-y:auto;padding:6px 16px 22px;display:flex;flex-direction:column;scrollbar-width:thin}
+.top{display:flex;align-items:center;gap:10px;padding:4px 16px 10px;flex:none}
+.ibtn{width:38px;height:38px;flex:none;border-radius:12px;border:1px solid var(--ln);background:var(--sf);display:grid;place-items:center}
+.prog{flex:1}
+.prog-l{display:flex;justify-content:space-between;font-size:11px;color:var(--ink3);font-weight:600;margin-bottom:5px}
+.bar{height:6px;border-radius:99px;background:var(--ln);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--g6);border-radius:99px}
+
+.q{font-size:23px;line-height:1.15;letter-spacing:-.03em;font-weight:800;margin:6px 0 6px}
+.q.sm{font-size:20px}
+.sub{font-size:13.5px;color:var(--ink2);margin:0 0 14px;line-height:1.5}
+.lbl{font-size:11.5px;font-weight:700;color:var(--ink3);text-transform:uppercase;letter-spacing:.08em;margin:16px 0 8px}
+.lbl2{font-size:15px;font-weight:800;color:var(--ink);margin:16px 0 4px;letter-spacing:-.01em}
+.hint{font-size:12.5px;color:var(--g7);font-weight:700;margin:0 0 10px;display:flex;align-items:center;gap:6px}
+.spacer{flex:1;min-height:14px}
+
+.choice{display:flex;align-items:center;gap:12px;text-align:left;width:100%;padding:12px;border-radius:12px;border:1px solid var(--ln);background:var(--sf);color:var(--ink);text-decoration:none}
+.choice b{display:block;font-size:14.5px;letter-spacing:-.01em}
+.choice small{display:block;color:var(--ink3);font-size:12px;margin-top:2px;line-height:1.35}
+.choice .chev{margin-left:auto;color:var(--ink4);flex:none}
+.choice.sel{border-color:var(--g6);background:var(--g0)}
+.ic{width:42px;height:42px;flex:none;border-radius:12px;display:grid;place-items:center;font-size:17px}
+.ic.sm{width:36px;height:36px;font-size:15px;border-radius:10px}
+.t-vert{background:var(--g1);color:var(--g7)}.t-corail{background:var(--co1);color:var(--co)}
+.t-violet{background:var(--vi1);color:var(--vi)}.t-ambre{background:var(--am1);color:var(--am)}
+.t-bleu{background:var(--sk1);color:var(--sk)}.t-gris{background:var(--bg);color:var(--ink2)}
+.t-rouge{background:var(--rd1);color:var(--rd)}.t-plein{background:var(--g6);color:#fff}
+.nb{flex:none;margin-left:auto;min-width:26px;height:22px;padding:0 7px;border-radius:99px;background:var(--g1);color:var(--g8);font-size:11.5px;font-weight:800;display:grid;place-items:center}
+.nb + .chev{margin-left:8px}
+.bientot{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;background:var(--am1);color:var(--am7);font-size:10px;font-weight:800;vertical-align:1px;text-transform:none;letter-spacing:.02em}
+.is-new{position:relative}
+.is-new::after{content:"NOUVEAU";position:absolute;top:-7px;right:10px;background:var(--g6);color:#fff;font-size:9px;font-weight:800;letter-spacing:.06em;padding:1px 6px;border-radius:99px}
+.is-chg::after{content:"MODIFIÉ";background:var(--sk)}
+
+.dd{border:1px solid var(--ln);border-radius:12px;background:var(--sf);margin-bottom:10px;overflow:hidden}
+.dd > .choice{border:0;border-radius:0}
+.dd > .choice b{text-transform:uppercase;letter-spacing:.02em}
+.dd.open > .choice{background:var(--g0)}
+.dd.open > .choice .chev{transform:rotate(180deg);color:var(--g6)}
+.dd-l{display:none;gap:8px;padding:10px;border-top:1px solid var(--ln)}
+.dd.open .dd-l{display:grid}
+.dd-l .choice{background:var(--bg);padding:10px}
+.dd-l .choice b{font-size:13px;text-transform:uppercase;letter-spacing:.02em}
+
+.logo-v{display:block;width:150px;height:auto;margin:10px auto 2px}
+.ill{display:flex;justify-content:center;margin:2px 0 6px}
+.ill svg{width:150px;height:118px}
+.alerte{display:flex;gap:12px;padding:14px;border-radius:12px;background:var(--am1);border:1px solid #F5D9A8;text-align:left}
+.alerte .ic{background:#fff;color:var(--am7)}
+.alerte b{display:block;font-size:14px;color:#3E2900}
+.alerte p{margin:4px 0 0;font-size:12.5px;color:#5C3D00;line-height:1.45}
+
+.loc{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:9px 11px;border-radius:12px;border:1px solid var(--ln);background:var(--sf)}
+.loc-ic{width:38px;height:38px;flex:none;border-radius:11px;background:var(--g1);color:var(--g6);display:grid;place-items:center}
+.loc-t{flex:1;min-width:0}
+.loc-t small{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:var(--ink3)}
+.loc-t b{display:block;font-size:14.5px;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.loc-chg{flex:none;color:var(--g7);font-weight:700;font-size:12.5px;text-decoration:underline;text-underline-offset:3px}
+.gps{display:inline-flex;align-items:center;gap:4px;padding:1px 7px;border-radius:99px;background:var(--g1);color:var(--g8);font-size:10px;font-weight:700}
+.gps.wait{background:var(--am1);color:var(--am7)}
+
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}
+.chips span{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:99px;border:1px solid var(--ln);background:var(--sf);font-size:12px;font-weight:700;color:var(--ink2)}
+.chips i{color:var(--g6)}
+.search{display:flex;align-items:center;gap:10px;height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--ln);background:var(--sf);margin-bottom:12px;color:var(--ink3);font-size:13.5px}
+.search.focus{border-color:var(--g6)}
+.search.big{flex:none;height:56px;padding:0 16px;border-width:1.5px;border-color:var(--g3);font-size:15px;gap:12px;margin-bottom:14px}
+.search.big i{font-size:17px;color:var(--g6)}
+.search.big input::placeholder{color:var(--ink3)}
+.search input{border:0;outline:0;flex:1;font:inherit;background:transparent;color:var(--ink)}
+
+.card{border:1px solid var(--ln);border-radius:12px;background:var(--sf);padding:12px;margin-bottom:10px}
+.card-h{display:flex;gap:12px;align-items:flex-start}
+.ph{width:52px;height:52px;flex:none;border-radius:12px;background:var(--g1);color:var(--g7);display:grid;place-items:center;font-size:20px;overflow:hidden}
+.card-h b{display:block;font-size:14.5px}
+.card-h small{display:block;font-size:12px;color:var(--ink3)}
+.meta{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:5px;font-size:11.5px;color:var(--ink2)}
+.meta i{color:var(--ink3);margin-right:4px}
+.meta .fa-star{color:var(--am)}
+.ordre{color:var(--g6);font-size:12px;margin-left:5px}
+.card-p{display:flex;align-items:baseline;justify-content:space-between;margin-top:10px;padding-top:10px;border-top:1px solid var(--ln);font-size:12px;color:var(--ink3)}
+.price{font-weight:800;color:var(--ink);font-size:14px}
+.card-b{display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:10px}
+.btn{height:40px;border-radius:10px;border:1px solid var(--g6);background:var(--g6);color:#fff;font-weight:700;font-size:13px;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.btn.ghost{background:var(--sf);color:var(--g7);border-color:var(--g3)}
+.cta{height:48px;border-radius:12px;border:0;background:var(--g6);color:#fff;font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:center;gap:8px;width:100%}
+.cta.ghost{background:var(--sf);color:var(--g7);border:1px solid var(--g3)}
+.cta:disabled{background:var(--ln2);color:var(--ink3)}
+.pager{display:flex;justify-content:center;gap:6px;margin-top:4px}
+.pager span{width:34px;height:34px;border-radius:10px;border:1px solid var(--ln);background:var(--sf);display:grid;place-items:center;font-size:13px;font-weight:700}
+.pager span.sel{background:var(--g6);color:#fff;border-color:var(--g6)}
+
+/* chargement */
+.load{border:1px solid var(--g3);background:var(--sf);border-radius:14px;padding:22px 18px;text-align:center;margin:10px 0}
+.spin{width:54px;height:54px;border-radius:50%;border:5px solid var(--g1);border-top-color:var(--g6);margin:0 auto 14px;animation:tourne 1s linear infinite}
+@keyframes tourne{to{transform:rotate(360deg)}}
+.load b{display:block;font-size:16px}
+.load p{margin:4px 0 14px;font-size:13px;color:var(--ink2)}
+.steps{text-align:left;display:grid;gap:7px;font-size:12.5px;color:var(--ink2)}
+.steps div{display:flex;align-items:center;gap:8px}
+.steps .ok{color:var(--g6)}
+.steps .wait{color:var(--ink4)}
+.skel{height:12px;border-radius:6px;background:linear-gradient(90deg,var(--ln) 0%,#EEF3F0 50%,var(--ln) 100%);background-size:200% 100%;animation:shimmer 1.3s infinite;margin-bottom:8px}
+@keyframes shimmer{to{background-position:-200% 0}}
+
+/* profil */
+.hero{position:relative;height:170px;margin:-6px -16px 0;background:var(--g1);display:grid;place-items:center;color:var(--g7);font-size:64px}
+.hero .dots{position:absolute;bottom:10px;display:flex;gap:5px}
+.hero .dots i{width:7px;height:7px;border-radius:50%;background:#fff;opacity:.6}
+.hero .dots i:first-child{opacity:1;width:18px;border-radius:99px}
+.badge-ordre{display:flex;align-items:center;gap:8px;padding:9px 11px;border-radius:12px;background:var(--g0);border:1px solid var(--g3);font-size:12.5px;font-weight:600;color:var(--g8);margin:10px 0 0}
+.kv{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.kv div{border:1px solid var(--ln);border-radius:12px;background:var(--sf);padding:9px 4px;text-align:center}
+.kv small{display:block;font-size:10.5px;color:var(--ink3);font-weight:600}
+.kv b{font-size:13.5px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:12px;background:var(--sf);border:1px solid var(--ln);margin-bottom:12px}
+.tabs button{border:0;background:transparent;padding:9px 4px;border-radius:9px;font-size:13px;font-weight:700;color:var(--ink2)}
+.tabs button.sel{background:var(--g1);color:var(--g8)}
+.info{border:1px solid var(--ln);border-radius:12px;background:var(--sf);padding:2px 12px;margin-bottom:6px}
+.row{display:flex;gap:11px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--ln);font-size:13px}
+.row:last-child{border-bottom:0}
+.row > i{color:var(--g6);margin-top:3px;width:16px;text-align:center}
+.row b{display:block;font-size:13.5px}
+.row small{color:var(--ink3);font-size:12px}
+.map{height:110px;border-radius:12px;border:1px solid var(--ln);background:
+  linear-gradient(0deg,transparent 48%,#DCE7E1 48%,#DCE7E1 52%,transparent 52%),
+  linear-gradient(90deg,transparent 30%,#DCE7E1 30%,#DCE7E1 34%,transparent 34%),
+  linear-gradient(120deg,transparent 60%,#E6EEE9 60%,#E6EEE9 64%,transparent 64%),#F1F5F3;position:relative;margin-bottom:6px}
+.map i{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);color:var(--co);font-size:26px}
+.gal{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:6px}
+.gal div{aspect-ratio:1;border-radius:10px;background:var(--g1);display:grid;place-items:center;color:var(--g3);font-size:20px}
+.sim{display:flex;gap:8px;overflow:hidden}
+.sim div{flex:none;width:120px;border:1px solid var(--ln);border-radius:12px;background:var(--sf);padding:10px;font-size:12px}
+.sim div .ph{width:36px;height:36px;font-size:14px;margin-bottom:6px}
+.sticky{position:sticky;bottom:-22px;margin:12px -16px -22px;padding:10px 16px 14px;background:var(--sf);border-top:1px solid var(--ln);display:flex;align-items:center;gap:10px}
+.sticky .cta{flex:1;height:44px;font-size:14px}
+.barre{text-decoration:line-through;color:var(--rd);font-size:12.5px;font-weight:700}
+.hrs div{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--ln);font-size:13px}
+.hrs div:last-child{border:0}
+.hrs .off{color:var(--ink4)}
+
+/* créneaux */
+.mini{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:12px;border:1px solid var(--ln);background:var(--sf);margin-bottom:12px}
+.mini .ph{width:38px;height:38px;font-size:15px}
+.mini b{display:block;font-size:13.5px}
+.mini small{font-size:11.5px;color:var(--ink3)}
+.days{display:flex;gap:7px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.days{flex:none;padding:4px 2px 8px;margin:0 -2px}
+.day{position:relative;flex:none;width:60px;height:80px;border-radius:14px;border:1px solid var(--ln);background:var(--sf);padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;transition:background .15s,border-color .15s}
+.day:hover{border-color:var(--g3)}
+.day small{font-size:10.5px;color:var(--ink3);font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.day b{font-size:22px;line-height:1.1;font-weight:800;letter-spacing:-.02em}
+.day em{font-style:normal;font-size:10.5px;color:var(--ink3);font-weight:600}
+.day::after{content:"";position:absolute;bottom:7px;width:5px;height:5px;border-radius:50%;background:var(--g6)}
+.day.sel{background:var(--g6);border-color:var(--g6);color:#fff}
+.day.sel small,.day.sel em{color:rgba(255,255,255,.85)}
+.day.sel::after{background:#fff}
+.day:disabled{background:var(--bg);border-style:dashed;border-color:var(--ln2);color:var(--ink4);cursor:default}
+.day:disabled small,.day:disabled em{color:var(--ink4)}
+.day:disabled::after{display:none}
+.reste{display:flex;align-items:center;gap:8px;margin:10px 0 4px;padding:9px 11px;border-radius:10px;background:var(--g0);border:1px solid var(--g3);font-size:13px;color:var(--g8);font-weight:600}
+.reste b{font-size:14px}
+.period{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--ink2);margin:12px 0 7px}
+.period i{color:var(--ink3)}
+.hours{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.hour{height:38px;border-radius:10px;border:1px solid var(--ln);background:var(--sf);font-weight:700;font-size:13px}
+.hour.sel{background:var(--g6);color:#fff;border-color:var(--g6)}
+.noslot{font-size:12px;color:var(--ink3)}
+
+/* footer */
+.ftr{background:#0D1B16;color:#C9D4CF;padding:16px;font-size:11.5px;margin:0 -16px -22px}
+.ftr b{color:#fff;display:block;margin-bottom:6px}
+.ftr .c{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px}
+
+/* notifications */
+.lock{background:linear-gradient(180deg,#22352E,#0D1B16);color:#fff}
+.lock .status{color:#fff}
+.clock{text-align:center;margin:30px 0 26px}
+.clock b{display:block;font-size:58px;font-weight:300;letter-spacing:-.02em;line-height:1}
+.clock small{font-size:14px;opacity:.8}
+.push{background:rgba(255,255,255,.93);color:var(--ink);border-radius:16px;padding:12px;margin:0 10px 10px;font-size:12.5px}
+.push-h{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--ink3);margin-bottom:5px;font-weight:600}
+.push-h .app{width:18px;height:18px;border-radius:5px;background:var(--g6);color:#fff;display:grid;place-items:center;font-size:9px}
+.push b{display:block;font-size:13.5px;margin-bottom:2px}
+.push-a{display:flex;gap:6px;margin-top:8px}
+.push-a span{flex:1;text-align:center;padding:6px;border-radius:9px;background:var(--bg);font-weight:700;font-size:12px;color:var(--g7)}
+.bandeau{display:flex;gap:10px;padding:12px;border-radius:12px;background:var(--am1);border:1px solid #F5D9A8;font-size:12.5px;color:#5C3D00}
+.bandeau b{display:block;color:#3E2900;font-size:13.5px}
+.bandeau .btn{height:34px;margin-top:8px;padding:0 12px;width:max-content}
+
+/* alarme */
+.alarm{position:absolute;inset:0;background:rgba(13,27,22,.72);display:flex;align-items:center;justify-content:center;padding:16px;z-index:5}
+.alarm-c{width:100%;background:var(--sf);border-radius:18px;padding:20px 18px;text-align:center}
+.ring{width:84px;height:84px;margin:0 auto 12px;border-radius:50%;background:var(--co1);color:var(--co);display:grid;place-items:center;font-size:34px;position:relative}
+.ring::before,.ring::after{content:"";position:absolute;inset:-8px;border-radius:50%;border:3px solid var(--co);opacity:0;animation:onde 1.6s infinite}
+.ring::after{animation-delay:.8s}
+@keyframes onde{0%{transform:scale(.85);opacity:.7}100%{transform:scale(1.35);opacity:0}}
+.ring i{animation:secoue .9s infinite}
+@keyframes secoue{0%,100%{transform:rotate(0)}20%{transform:rotate(-16deg)}40%{transform:rotate(14deg)}60%{transform:rotate(-10deg)}80%{transform:rotate(6deg)}}
+.alarm-c h3{margin:0 0 4px;font-size:19px;letter-spacing:-.02em}
+.alarm-c .who{font-size:13px;color:var(--ink2);margin-bottom:12px}
+.alarm-c .det{border:1px solid var(--ln);border-radius:12px;text-align:left;padding:2px 12px;margin-bottom:12px}
+.count{font-size:12px;color:var(--co);font-weight:700;margin-bottom:12px;display:flex;align-items:center;justify-content:center;gap:6px}
+.minut{border:1px solid #F8C9BB;background:#FFF7F4;border-radius:12px;padding:10px 12px;margin-bottom:12px;text-align:left}
+.minut-l{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12.5px;font-weight:700;color:var(--co)}
+.minut-l span{display:inline-flex;align-items:center;gap:7px}
+.minut-l b{font-size:20px;font-variant-numeric:tabular-nums;letter-spacing:.02em;color:var(--ink);min-width:48px;text-align:right}
+.minut-bar{height:6px;border-radius:99px;background:#FAD9CF;overflow:hidden;margin:8px 0}
+.minut-bar i{display:block;height:100%;width:100%;background:var(--co);border-radius:99px;transition:width 1s linear}
+.minut p{margin:0;font-size:12px;color:var(--ink2);display:flex;align-items:center;gap:7px;line-height:1.35}
+.minut p i{color:var(--ink3)}
+/* agenda */
+.ag-head{display:flex;align-items:center;justify-content:space-between;margin:2px 0 12px}
+.ag-head b{font-size:20px;letter-spacing:-.02em}
+.ag-type{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;border:1px solid var(--ln);background:var(--sf);margin-bottom:12px;font-size:12.5px;color:var(--ink2)}
+.ag-type b{display:block;font-size:13.5px;color:var(--ink)}
+.ag-type .lien{margin-left:auto;color:var(--g7);font-weight:700;font-size:12.5px;white-space:nowrap}
+.ag-mois{font-size:11.5px;font-weight:800;color:var(--ink3);text-transform:uppercase;letter-spacing:.08em;margin:6px 0 8px}
+.ag-list{display:grid;gap:8px}
+.ag-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 12px;border-radius:12px;border:1px solid var(--ln);background:var(--sf)}
+.ag-row:hover{border-color:var(--g3)}
+.ag-date{flex:none;width:48px;height:54px;border-radius:11px;background:var(--g1);color:var(--g8);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.ag-date small{font-size:9.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.ag-date b{font-size:20px;font-weight:800;margin:3px 0 2px}
+.ag-date em{font-style:normal;font-size:9.5px;font-weight:700;text-transform:capitalize;opacity:.8}
+.ag-row.vide .ag-date{background:var(--am1);color:var(--am7)}
+.ag-row.auj .ag-date{background:var(--g6);color:#fff}
+.ag-info{flex:1;min-width:0}
+.ag-info b{display:block;font-size:14px}
+.ag-info small{display:block;font-size:12px;color:var(--ink3);margin-top:1px}
+.ag-pills{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.ag-pill{display:inline-flex;align-items:center;gap:4px;padding:1px 7px;border-radius:99px;font-size:10.5px;font-weight:700;background:var(--bg);color:var(--ink2);border:1px solid var(--ln)}
+.ag-pill.rdv{background:var(--sk1);color:var(--sk);border-color:transparent}
+.ag-pill.perso{background:var(--vi1);color:var(--vi);border-color:transparent}
+.ag-pill.warn{background:var(--am1);color:var(--am7);border-color:transparent}
+.ag-row .chev{color:var(--ink4)}
+.sheet-bg{position:absolute;inset:0;background:rgba(13,27,22,.5);z-index:6;display:flex;align-items:flex-end;animation:fondu .2s ease}
+@keyframes fondu{from{opacity:0}to{opacity:1}}
+.sheet{width:100%;max-height:88%;background:var(--sf);border-radius:20px 20px 0 0;display:flex;flex-direction:column;animation:monte .25s ease}
+@keyframes monte{from{transform:translateY(40px)}to{transform:none}}
+.sheet-grip{width:40px;height:4px;border-radius:99px;background:var(--ln2);margin:8px auto 4px}
+.sheet-h{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:6px 16px 10px;border-bottom:1px solid var(--ln)}
+.sheet-h b{display:block;font-size:17px;letter-spacing:-.02em}
+.sheet-h small{font-size:12px;color:var(--ink3)}
+.sheet-b{overflow-y:auto;padding:12px 16px 16px;scrollbar-width:thin}
+.ag-form{border:1px solid var(--g3);background:var(--g0);border-radius:12px;padding:12px;margin-bottom:12px}
+.ag-form-t{font-size:12px;font-weight:800;color:var(--g8);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.ag-form-r{display:grid;grid-template-columns:1fr 1fr auto;gap:6px;align-items:end}
+.ag-form label{font-size:10.5px;font-weight:700;color:var(--ink3)}
+.ag-form select{display:block;width:100%;height:40px;margin-top:3px;border:1px solid var(--ln);border-radius:10px;padding:0 6px;font:inherit;font-size:13.5px;background:#fff;color:var(--ink)}
+.ag-form .btn{height:40px;padding:0 12px}
+.ag-rapide{display:flex;gap:6px;margin-top:8px}
+.ag-rapide button{flex:1;height:32px;border-radius:9px;border:1px dashed var(--g3);background:#fff;color:var(--g7);font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:4px}
+.ag-per{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800;color:var(--ink2);margin:12px 0 6px}
+.ag-per i{color:var(--ink3)}
+.ag-per span{margin-left:auto;font-weight:600;color:var(--ink3);font-size:11.5px}
+.ag-h{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:10px;border:1px solid var(--ln);background:var(--sf);margin-bottom:6px;font-size:13px}
+.ag-h b{font-variant-numeric:tabular-nums;font-size:13.5px}
+.ag-h .st{font-size:11.5px;font-weight:700;padding:1px 8px;border-radius:99px}
+.ag-h .st.libre{background:var(--g1);color:var(--g8)}
+.ag-h .st.pris{background:var(--sk1);color:var(--sk)}
+.ag-h .st.att{background:var(--am1);color:var(--am7)}
+.ag-h .who{font-size:12px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ag-h .x{margin-left:auto;flex:none;width:30px;height:30px;border-radius:9px;border:1px solid var(--ln);background:#fff;color:var(--rd);display:grid;place-items:center;font-size:12px}
+.ag-h .lock{margin-left:auto;flex:none;color:var(--ink4);font-size:12px;width:30px;text-align:center}
+.ag-h.nouv{border-color:var(--g6);background:var(--g0)}
+.ag-vide{text-align:center;padding:14px 8px;border:1px dashed var(--ln2);border-radius:12px;color:var(--ink3);font-size:12.5px}
+.sheet-f{display:flex;gap:8px;padding:10px 16px 14px;border-top:1px solid var(--ln)}
+.sheet-f .cta{height:42px;font-size:13.5px}
+.toast{position:absolute;left:16px;right:16px;bottom:16px;z-index:8;background:var(--ink);color:#fff;border-radius:12px;padding:10px 12px;font-size:12.5px;display:flex;gap:8px;align-items:center;opacity:0;transform:translateY(10px);transition:.2s;pointer-events:none}
+.toast.on{opacity:1;transform:none}
+.toast i{color:var(--g3)}
+.alarm-c .cta{margin-bottom:8px}
+.alarm-c .lnk{background:none;border:0;color:var(--ink3);font-size:12.5px;font-weight:600;text-decoration:underline}
+.desk{width:100%;max-width:760px;border-radius:12px;border:1px solid var(--ln2);overflow:hidden;background:var(--bg);position:relative;height:430px}
+.desk-bar{height:34px;background:#E6ECE9;display:flex;align-items:center;gap:6px;padding:0 12px}
+.desk-bar i{width:10px;height:10px;border-radius:50%;background:#C9D4CF}
+.desk-bar span{margin-left:12px;flex:1;height:20px;border-radius:6px;background:#fff;font-size:11px;color:var(--ink3);display:flex;align-items:center;padding:0 8px}
+.desk-body{display:grid;grid-template-columns:180px 1fr;height:calc(100% - 34px)}
+.desk-side{background:var(--sf);border-right:1px solid var(--ln);padding:14px;font-size:12.5px;color:var(--ink2)}
+.desk-side div{padding:7px 8px;border-radius:8px}
+.desk-side div.sel{background:var(--g1);color:var(--g8);font-weight:700}
+.desk-main{padding:18px}
+.desk .alarm-c{max-width:380px}
+.timeline{display:grid;grid-template-columns:repeat(5,1fr);gap:0;margin:16px 0 4px;font-size:12px;color:var(--ink2)}
+.tl{position:relative;padding:28px 6px 0;text-align:center}
+.tl::before{content:"";position:absolute;top:10px;left:0;right:0;height:3px;background:var(--ln2)}
+.tl:first-child::before{left:50%}.tl:last-child::before{right:50%}
+.tl span{position:absolute;top:2px;left:50%;transform:translateX(-50%);width:20px;height:20px;border-radius:50%;background:var(--sf);border:3px solid var(--co);display:grid;place-items:center;font-size:8px;color:var(--co)}
+.tl.ok span{border-color:var(--g6);background:var(--g6);color:#fff}
+.tl.mute span{border-color:var(--ink4)}
+.tl b{display:block;color:var(--ink);font-size:12.5px}
+
+@media (max-width:900px){.cols{grid-template-columns:1fr}.doc{padding:16px 10px 60px}.sec{padding:18px 14px}}
+</style>
+</head>
+<body>
+<div class="doc">
+
+<header class="doc-head">
+  <h1>Maquette des modifications : client-express</h1>
+  <p>Analyse du code actuel de <code>client-express</code> et écrans redessinés pour les 10 modifications demandées, plus le profil médecin et la prise de rendez-vous.
+  Les écrans reprennent les styles déjà en place dans le parcours mobile (préfixes <code>rg-</code> et <code>mm-</code> : vert #16996C, cartes rayon 12, bordure fine, sans ombre). Les écrans sont cliquables à certains endroits (menus, onglets, jours, pop-up).</p>
+  <div class="legend">
+    <span class="tag new"><i class="fa-solid fa-plus"></i>Nouveau</span>
+    <span class="tag chg"><i class="fa-solid fa-pen"></i>Modifié</span>
+    <span class="tag rm"><i class="fa-solid fa-minus"></i>Retiré</span>
+    <span class="tag srv"><i class="fa-solid fa-server"></i>Serveur / migration</span>
+    <span class="tag val"><i class="fa-solid fa-circle-question"></i>À valider</span>
+  </div>
+  <nav class="toc">
+    <a href="#analyse"><b>0</b>Analyse de l'existant</a>
+    <a href="#m1"><b>1</b>Texte de mise en garde</a>
+    <a href="#m2"><b>2</b>« Je recherche un professionnel »</a>
+    <a href="#m3"><b>3</b>Pays et ville si le GPS échoue</a>
+    <a href="#m4"><b>4-5-10</b>Liste des médecins</a>
+    <a href="#m6"><b>6</b>Chargement du profil</a>
+    <a href="#profil"><b>P</b>Profil du médecin complet</a>
+    <a href="#rdv"><b>R</b>Prendre rendez-vous</a>
+    <a href="#m7"><b>7</b>Footer limité aux pages principales</a>
+    <a href="#agenda"><b>A</b>Agenda du médecin (refonte)</a>
+    <a href="#m8"><b>8</b>Notification « disponibilités vides »</a>
+    <a href="#m9"><b>9</b>Alarme de demande de RDV</a>
+    <a href="#valider"><b>✓</b>Décisions validées</a>
+  </nav>
+</header>
+
+<!-- ================================================================ -->
+<section class="sec" id="analyse">
+  <div class="sec-h"><div class="num">0</div><div><h2>Analyse de l'existant</h2><p>Ce que fait le code aujourd'hui, et ce que chaque modification implique.</p></div></div>
+  <table class="analyse">
+    <thead><tr><th>Point</th><th>État actuel du code</th><th>Ce qui change</th><th>Portée</th></tr></thead>
+    <tbody>
+      <tr><td>1. Mise en garde</td><td><code>pages/onboarding/OnboardingAccueil.jsx</code> : carte « {NOM_MARQUE} est un annuaire / Nous vous mettons en relation avec des professionnels de santé et d'assurance. » NOM_MARQUE vaut « AZA SANTE » par défaut.</td><td>Nouveau texte en deux phrases, mention explicite « aucune prestation médicale, aucun produit d'assurance ». Le nom devient « AZA SANTE ASSURANCES » partout (valeur par défaut de NOM_MARQUE dans toutes les apps). Accroche réduite à « L'application pluridisciplinaire de santé et d'assurance ».</td><td><span class="tag chg">Web + Flutter + BO</span></td></tr>
+      <tr><td>2. Liste des pros</td><td><code>pages/recherche/RechercheGuidee.jsx</code>, composant <code>Hub</code> : SANTÉ = généralistes, spécialistes, auxiliaires (« Bientôt »), centres, pharmacies ; ASSURANCE = compagnies, courtiers. Laboratoires absents du menu (le parcours <code>labos</code> existe pourtant). Pas d'« Autres services », de « Services connexes » ni d'« Agents généraux ».</td><td>Nouveaux sous-titres avec « … », ajout Laboratoires, Autres services, Services connexes, Agents généraux.</td><td><span class="tag chg">Web</span> <span class="tag srv">Enum <code>agent_general</code></span></td></tr>
+      <tr><td>3. Pays / ville</td><td>Deux systèmes différents. <b>Recherche guidée</b> (<code>QuestionVille</code>) : question « Dans quelle ville ? » ; si le GPS échoue, seulement « Ville non détectée, toucher pour réessayer » et les villes du pays courant : <b>impossible de changer de pays</b>. <b>Page Médecins mobile</b> (<code>ParcoursMedecins.jsx</code>, <code>EcranLieu</code> + <code>ModaleLieu</code>) : barre « Votre position » + badge GPS + pop-up Pays/Ville + « Utiliser ma position actuelle », repli sur la ville la plus fournie.</td><td>Le choix du lieu reste avant la liste, comme aujourd'hui. Seul changement : si le GPS échoue, on peut choisir son pays et sa ville à la main, avec la fenêtre « Changer de lieu » de la page Médecins (extraite dans un composant partagé). Les pages d'annuaire n'affichent ensuite que la barre de recherche et la liste.</td><td><span class="tag chg">Web</span> <span class="tag new">Composant</span></td></tr>
+      <tr><td>4. Carte médecin</td><td>La recherche guidée utilise <code>Carte</code> : un seul bouton « Voir le profil » qui ouvre la page complète <code>/profil/:id</code>. La page Médecins utilise <code>CarteMedecin</code> : badge Ordre, ville, vidéo, boutons « Profil » et « RDV », profil intégré au parcours.</td><td>Les listes de médecins de la recherche guidée passent sur <code>CarteMedecin</code> et sur le même enchaînement profil → créneau → infos → paiement que la page Médecins.</td><td><span class="tag chg">Web</span></td></tr>
+      <tr><td>5. Bouton RDV</td><td><code>CarteMedecin</code> : bouton « RDV » à côté de « Profil », tarif sur la même ligne.</td><td>« Prendre un rendez-vous ». Le libellé est long : le tarif passe sur sa ligne, les deux boutons dessous (1/3 – 2/3).</td><td><span class="tag chg">Web</span></td></tr>
+      <tr><td>6. Chargement profil</td><td><code>ProfilEtape</code> : icône + une barre grise pendant le chargement. <code>ProfilMedecin.jsx</code> : simple texte « Chargement de la fiche médecin... ».</td><td>Carte de chargement bien visible (roue, texte, étapes) + squelette.</td><td><span class="tag chg">Web</span></td></tr>
+      <tr><td>Profil médecin</td><td><code>ProfilEtape</code> (onglets Bio / Avis / Horaires) renvoie vers la fiche complète par « Voir la fiche complète ». La fiche complète affiche en plus : galerie photos, numéro d'ordre, carte de localisation, téléphone, médecins similaires, partage.</td><td>Retirer le lien ; rapatrier ces éléments dans l'onglet Bio. Onglets inchangés.</td><td><span class="tag chg">Web</span> <span class="tag rm">Lien</span></td></tr>
+      <tr><td>Prendre RDV</td><td><code>pages/medecins/EtapesRdv.jsx</code>, <code>CreneauEtape</code> : titre « Choisissez un créneau », libellé « Jour », cartes jour avec « X libres » / « complet », puis Matin / Après-midi / Soirée.</td><td>Titre « Voici les disponibilités du médecin », « Choisissez votre jour : », « Il reste X créneaux pour ce jour » sous ce texte, plus de compteur dans les cartes, « Choisissez votre horaire : ».</td><td><span class="tag chg">Web</span></td></tr>
+      <tr><td>7. Footer</td><td><code>App.jsx</code> affiche <code>Footer</code> sur toutes les pages publiques (annuaires, fiches, profil, RDV, paiement, connexion…). L'onboarding et la recherche guidée n'en ont pas.</td><td>Footer seulement sur les pages principales du menu ; les annuaires le gardent sur PC. Mise en œuvre : <code>handle: { footer: … }</code> sur ces routes, lu dans <code>App.jsx</code> par <code>useMatches()</code>.</td><td><span class="tag chg">Web</span></td></tr>
+      <tr><td>8. Dispos vides</td><td>Aucune relance du médecin. Le planificateur (<code>server/src/lib/scheduler.js</code>) a déjà les rappels de RDV ; les push passent par <code>creerNotifications</code> (FCM) ; les créneaux sont générés à partir de la semaine type (<code>agendaCreneau.service.js</code>).</td><td>Nouvelle tâche quotidienne : si un médecin n'a aucun créneau libre sur les 7 prochains jours, notification push + cloche + WhatsApp + bandeau dans son espace. Au plus une fois par semaine.</td><td><span class="tag srv">Job + migration</span> <span class="tag chg">Web + Flutter</span></td></tr>
+      <tr><td>9. Alarme RDV</td><td>Le médecin voit les demandes (RDV au statut <code>cree</code>, délai de confirmation de 4 h par pays) dans la cloche et l'agenda, sans alerte sonore. Une mécanique proche existe déjà pour le patient : <code>components/visio/AppelVisioEntrant.jsx</code> (carte plein écran, sonnerie, relecture toutes les 8 s) et callkit côté Flutter.</td><td>Alarme superposée (son + vibration) sur web et mobile. Sans réponse après 1 min, elle s'arrête et reprend 30 min plus tard, jusqu'à la confirmation ou la fin du délai.</td><td><span class="tag srv">Endpoint + migration</span> <span class="tag new">Web + Flutter</span></td></tr>
+      <tr><td>10. Recherche</td><td>Aucune barre de recherche sur la liste des médecins (seulement sur l'écran des spécialités).</td><td>Barre toujours visible en haut de la liste : nom du médecin, spécialité, ville.</td><td><span class="tag chg">Web</span></td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ================================================================ -->
+<section class="sec" id="m1">
+  <div class="sec-h"><div class="num">1</div><div><h2>Texte de mise en garde</h2><p>Écran d'accueil de l'onboarding (<code>OnboardingAccueil.jsx</code>).</p></div></div>
+  <div class="cols">
+    <div class="notes">
+      <h4>Nouveau texte</h4>
+      <ul>
+        <li><b>Titre :</b> « AZA SANTE ASSURANCES est un annuaire. »</li>
+        <li><b>Texte :</b> « AZA SANTE ASSURANCES est une plateforme qui vous met en relation avec des professionnels de santé et des assurances rigoureusement sélectionnés. Elle ne fournit aucune prestation médicale et ne commercialise aucun produit d'assurance. »</li>
+      </ul>
+      <h4>Présentation</h4>
+      <ul>
+        <li>Carte en ambre (couleur d'avertissement) au lieu du vert, icône <i class="fa-solid fa-circle-info"></i>, pour qu'on la lise comme une mise en garde et pas comme une publicité.</li>
+        <li>Même texte à reprendre sous la recherche, dans le footer et dans l'app Flutter, pour rester cohérent.</li>
+      </ul>
+      <h4>Nom affiché</h4>
+      <ul>
+        <li>Validé : le nom devient « AZA SANTE ASSURANCES » <b>partout</b> (valeur par défaut de <code>NOM_MARQUE</code> dans client-express, client-plateform, le back-office, le serveur et l'app Flutter).</li>
+        <li>Le vrai logo AZA SANTE (<code>/logo-aza-sante-vertical.svg</code>, charte du 7 décembre) est conservé tel quel.</li>
+        <li>L'accroche « Bienvenue sur AZA SANTE, l'application pluridisciplinaire de santé et d'assurance » est réduite à <b>« L'application pluridisciplinaire de santé et d'assurance »</b>.</li>
+      </ul>
+    </div>
+    <div class="phones">
+      <div>
+        <div class="phone"><div class="screen">
+          <div class="status"><span>9:41</span><span><i class="fa-solid fa-signal"></i><i class="fa-solid fa-wifi"></i><i class="fa-solid fa-battery-three-quarters"></i></span></div>
+          <div class="view" style="text-align:center">
+            <img class="logo-v" src="../client-express/public/logo-aza-sante-vertical.svg" alt="Logo AZA SANTE">
+            <p style="font-size:12.5px;font-weight:700;color:var(--g7);margin:6px 0 2px">L'application pluridisciplinaire de santé et d'assurance</p>
+            <p class="sub" style="font-size:13px">Trouvez en un clic un professionnel (médecin, assurance, pharmacien…)</p>
+            <div class="alerte is-new is-chg" role="note">
+              <span class="ic sm"><i class="fa-solid fa-circle-info"></i></span>
+              <span><b>AZA SANTE ASSURANCES est un annuaire.</b>
+              <p>AZA SANTE ASSURANCES est une plateforme qui vous met en relation avec des professionnels de santé et des assurances rigoureusement sélectionnés. Elle ne fournit aucune prestation médicale et ne commercialise aucun produit d'assurance.</p></span>
+            </div>
+            <h2 class="q sm" style="margin-top:16px">Que souhaitez-vous faire ?</h2>
+            <div style="display:grid;gap:10px;margin-top:6px">
+              <div class="choice"><span class="ic t-plein"><i class="fa-solid fa-magnifying-glass"></i></span><span><b>Je recherche un professionnel</b><small>Médecins, pharmacies, structures de santé…</small></span><i class="fa-solid fa-chevron-right chev"></i></div>
+              <div class="choice"><span class="ic t-violet"><i class="fa-solid fa-user-doctor"></i></span><span><b>Êtes-vous professionnel ?</b><small>Se connecter ou s'inscrire</small></span><i class="fa-solid fa-chevron-right chev"></i></div>
+            </div>
+            <div class="spacer"></div>
+            <div style="font-size:13px;font-weight:700;color:var(--g7)">Passer <i class="fa-solid fa-arrow-right"></i></div>
+          </div>
+        </div></div>
+        <div class="cap">Accueil : vrai logo, accroche réduite, nouvelle mise en garde</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ -->
+<section class="sec" id="m2">
+  <div class="sec-h"><div class="num">2</div><div><h2>Page « Je recherche un professionnel »</h2><p><code>/recherche</code> (composant <code>Hub</code>) : menus SANTÉ et ASSURANCE <b>fermés à l'ouverture</b>, un seul ouvert à la fois. Touchez un en-tête pour l'ouvrir.</p></div></div>
+  <div class="cols">
+    <div class="notes">
+      <h4>SANTÉ (8 lignes)</h4>
+      <ul>
+        <li><b>Médecins généralistes</b> : Rendez-vous, consultation en cabinet, téléconsultation, suivi…</li>
+        <li><b>Médecins spécialistes</b> : Rendez-vous, consultation en cabinet, téléconsultation, suivi…</li>
+        <li><b>Auxiliaires de santé</b> : Sages-femmes, kinés, infirmiers… <span class="tag val">« Bientôt » (validé)</span></li>
+        <li><b>Centres de santé</b> : Hôpitaux, cliniques, centres médicaux…</li>
+        <li><b>Pharmacies</b> : De garde, proches de chez vous…</li>
+        <li><b>Laboratoires</b> <span class="tag new">Ajout</span> : Analyses médicales, prélèvements, bilans de santé… (branché sur le parcours <code>labos</code> existant).</li>
+        <li><b>Autres services</b> <span class="tag new">Ajout</span> : Centres d'hémodialyse, centres de transfusion sanguine, opticiens, évacuations sanitaires… <span class="tag val">« Bientôt » (validé)</span></li>
+        <li><b>Services connexes</b> <span class="tag new">Ajout</span> : Ambulances, pompiers, urgences, SAMU… (renvoie vers <code>/urgences</code>, qui existe déjà : numéros officiels et ambulances par type d'urgence).</li>
+      </ul>
+      <h4>ASSURANCES (3 lignes)</h4>
+      <ul>
+        <li><b>Compagnies d'assurances</b> : Tous produits (santé, vie…)</li>
+        <li><b>Courtiers</b> : sans sous-titre</li>
+        <li><b>Agents généraux</b> <span class="tag new">Ajout</span> : sans sous-titre. <span class="tag srv">Migration</span> ajouter <code>agent_general</code> à l'enum <code>TypeActeurAssurance</code> (aujourd'hui <code>compagnie</code> | <code>courtier</code>), au formulaire d'inscription et au back-office.</li>
+      </ul>
+      <h4>Règles</h4>
+      <ul>
+        <li>« … » à la fin de chaque liste de sous-titres (sauf Courtiers et Agents généraux, sans sous-titre).</li>
+        <li>Les sous-titres vont à la ligne au lieu d'être coupés : ils sont plus longs qu'aujourd'hui.</li>
+        <li>Les pastilles de nombre restent (nombre de fiches du pays).</li>
+        <li>Les sous-titres de l'en-tête SANTÉ et ASSURANCE sont mis à jour en conséquence.</li>
+        <li>À l'ouverture de la page, les deux menus sont <b>fermés</b> ; l'illustration reste au-dessus de « Bonjour / Voici la liste des professionnels : ».</li>
+      </ul>
+    </div>
+    <div class="phones">
+      <div>
+        <div class="phone"><div class="screen">
+          <div class="status"><span>9:41</span><span><i class="fa-solid fa-signal"></i><i class="fa-solid fa-battery-three-quarters"></i></span></div>
+          <div class="top"><span class="ibtn"><i class="fa-solid fa-chevron-left"></i></span><div class="prog"><div class="prog-l"><span>Choix de la recherche</span></div><div class="bar"><i style="width:0"></i></div></div></div>
+          <div class="view">
+            <div class="ill"><svg viewBox="0 0 190 150" aria-hidden="true"><circle cx="95" cy="78" r="66" fill="#E7F6EE"/><rect x="55" y="38" width="80" height="80" rx="40" fill="#fff" stroke="#16996C" stroke-width="3"/><path d="M95 56v44M73 78h44" stroke="#16996C" stroke-width="10" stroke-linecap="round"/><circle cx="142" cy="44" r="10" fill="#EE6847"/><circle cx="46" cy="112" r="7" fill="#6B5CF0"/><circle cx="148" cy="116" r="5" fill="#E59E2E"/></svg></div>
+            <p style="font-size:12.5px;color:var(--ink3);font-weight:600;margin:0">Bonjour</p>
+            <h1 class="q">Voici la liste des professionnels :</h1>
+            <p class="sub">Ouvrez une catégorie, puis choisissez le professionnel recherché.</p>
+            <div class="dd" data-dd>
+              <button type="button" class="choice" data-dd-btn><span class="ic t-vert"><i class="fa-solid fa-heart-pulse"></i></span><span><b>Santé</b><small>Médecins, auxiliaires, centres, pharmacies, laboratoires…</small></span><i class="fa-solid fa-chevron-down chev"></i></button>
+              <div class="dd-l">
+                <div class="choice"><span class="ic sm t-vert"><i class="fa-solid fa-stethoscope"></i></span><span><b>Médecins généralistes</b><small>Rendez-vous, consultation en cabinet, téléconsultation, suivi…</small></span><span class="nb">18</span></div>
+                <div class="choice"><span class="ic sm t-corail"><i class="fa-solid fa-user-doctor"></i></span><span><b>Médecins spécialistes</b><small>Rendez-vous, consultation en cabinet, téléconsultation, suivi…</small></span><span class="nb">32</span></div>
+                <div class="choice" style="opacity:.65"><span class="ic sm t-violet"><i class="fa-solid fa-syringe"></i></span><span><b>Auxiliaires de santé<span class="bientot">Bientôt</span></b><small>Sages-femmes, kinés, infirmiers…</small></span></div>
+                <div class="choice"><span class="ic sm t-bleu"><i class="fa-solid fa-hospital"></i></span><span><b>Centres de santé</b><small>Hôpitaux, cliniques, centres médicaux…</small></span><span class="nb">41</span></div>
+                <div class="choice"><span class="ic sm t-vert"><i class="fa-solid fa-prescription-bottle-medical"></i></span><span><b>Pharmacies</b><small>De garde, proches de chez vous…</small></span><span class="nb">27</span></div>
+                <div class="choice is-new"><span class="ic sm t-violet"><i class="fa-solid fa-flask-vial"></i></span><span><b>Laboratoires</b><small>Analyses médicales, prélèvements, bilans de santé…</small></span><span class="nb">12</span></div>
+                <div class="choice is-new" style="opacity:.65"><span class="ic sm t-ambre"><i class="fa-solid fa-hand-holding-medical"></i></span><span><b>Autres services<span class="bientot">Bientôt</span></b><small>Centres d'hémodialyse, centres de transfusion sanguine, opticiens, évacuations sanitaires…</small></span></div>
+                <div class="choice is-new"><span class="ic sm t-rouge"><i class="fa-solid fa-truck-medical"></i></span><span><b>Services connexes</b><small>Ambulances, pompiers, urgences, SAMU…</small></span></div>
+              </div>
+            </div>
+            <div class="dd" data-dd>
+              <button type="button" class="choice" data-dd-btn><span class="ic t-bleu"><i class="fa-solid fa-shield-heart"></i></span><span><b>Assurances</b><small>Compagnies, courtiers, agents généraux</small></span><i class="fa-solid fa-chevron-down chev"></i></button>
+              <div class="dd-l">
+                <div class="choice"><span class="ic sm t-bleu"><i class="fa-solid fa-shield-heart"></i></span><span><b>Compagnies d'assurances</b><small>Tous produits (santé, vie…)</small></span><span class="nb">9</span></div>
+                <div class="choice"><span class="ic sm t-ambre"><i class="fa-solid fa-handshake"></i></span><span><b>Courtiers</b></span><span class="nb">6</span></div>
+                <div class="choice is-new"><span class="ic sm t-violet"><i class="fa-solid fa-user-tie"></i></span><span><b>Agents généraux</b></span><span class="nb">4</span></div>
+              </div>
+            </div>
+            <div class="spacer"></div>
+            <div style="text-align:center;font-size:13px;font-weight:700;color:var(--g7)">Passer et aller au site</div>
+          </div>
+        </div></div>
+        <div class="cap">À l'ouverture : illustration, puis les deux menus fermés. Touchez SANTÉ ou ASSURANCES.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ -->
+<section class="sec" id="m3">
+  <div class="sec-h"><div class="num">3</div><div><h2>Choix du pays et de la ville : possible à la main si le GPS échoue</h2><p>Le choix du lieu reste <b>avant</b> la liste, comme aujourd'hui (question « Dans quelle ville ? »). On ajoute seulement le choix manuel du pays et de la ville quand le GPS échoue, avec la fenêtre de la page Médecins.</p></div></div>
+  <div class="cols">
+    <div class="notes">
+      <h4>GPS réussi : inchangé</h4>
+      <ul>
+        <li>Après le choix du professionnel, l'écran « Dans quelle ville ? » propose la ville détectée en premier, puis les autres villes du pays avec leur nombre de professionnels.</li>
+      </ul>
+      <h4>GPS en échec : nouveau</h4>
+      <ul>
+        <li>Carte ambre « Position non détectée » avec deux actions : <b>« Choisir mon pays et ma ville »</b> (bouton principal) et « Réessayer la localisation ».</li>
+        <li>« Choisir mon pays et ma ville » ouvre la fenêtre <b>« Changer de lieu »</b> de la page Médecins : liste Pays, liste Ville (avec le nombre de professionnels), « Utiliser ma position actuelle », Annuler / Valider. Rien ne change avant « Valider ».</li>
+        <li>Après « Valider », la liste s'ouvre sur ce pays et cette ville. Changer de pays change aussi le pays de tout le site (<code>changerPays</code> de <code>PaysContext</code>).</li>
+        <li>Même chose sur l'écran Lieu de la page Médecins, qui a déjà cette fenêtre.</li>
+      </ul>
+      <h4>Pages d'annuaire (les listes)</h4>
+      <ul>
+        <li><b>Pas de choix de pays ni de ville</b> sur les listes : seulement le titre, la barre de recherche et la liste (voir point 4·5·10).</li>
+      </ul>
+      <h4>Mise en œuvre</h4>
+      <ul>
+        <li>Extraire <code>ModaleLieu</code> de <code>ParcoursMedecins.jsx</code> dans <code>components/geoloc/ModaleLieu.jsx</code> (comptage par type de professionnel en paramètre) et l'ouvrir depuis <code>QuestionVille</code> de la recherche guidée quand la détection échoue.</li>
+        <li>Le repli par arrondissement (« Aucun professionnel à X, voici ceux des villes voisines ») est conservé.</li>
+      </ul>
+    </div>
+    <div class="phones">
+      <div>
+        <div class="phone"><div class="screen">
+          <div class="status"><span>9:41</span><span><i class="fa-solid fa-location-arrow"></i><i class="fa-solid fa-battery-three-quarters"></i></span></div>
+          <div class="top"><span class="ibtn"><i class="fa-solid fa-chevron-left"></i></span><div class="prog"><div class="prog-l"><span>Question 1 sur 1</span><span>Ville</span></div><div class="bar"><i style="width:50%"></i></div></div><span class="ibtn"><i class="fa-solid fa-xmark"></i></span></div>
+          <div class="view">
+            <div class="ill"><svg viewBox="0 0 190 150" aria-hidden="true"><circle cx="95" cy="78" r="66" fill="#FCF2DF"/><path d="M40 112l30-14 40 12 40-14v-46l-40 14-40-12-30 14z" fill="#fff" stroke="#E59E2E" stroke-width="3" stroke-linejoin="round"/><path d="M70 52v46M110 64v46" stroke="#E59E2E" stroke-width="2" stroke-dasharray="4 4"/><path d="M95 92s-20-17-20-32a20 20 0 0 1 40 0c0 15-20 32-20 32z" fill="#16996C"/><circle cx="95" cy="60" r="7.5" fill="#fff"/></svg></div>
+            <h1 class="q">Dans quelle ville ?</h1>
+            <p class="sub">Votre ville est détectée automatiquement, comme votre pays. On vous montre les pharmacies de cette ville.</p>
+            <div class="choice sel"><span class="ic t-plein"><i class="fa-solid fa-location-crosshairs"></i></span><span><b>Yaoundé</b><small>Ville détectée · Cameroun</small></span><span class="nb">27</span></div>
+            <div class="lbl">Ou choisir une autre ville (Cameroun)</div>
+            <div class="search"><i class="fa-solid fa-magnifying-glass"></i><span>Rechercher une ville</span></div>
+            <div style="display:grid;gap:8px">
+              <div class="choice" style="padding:10px"><span class="ic sm t-gris"><i class="fa-solid fa-location-dot"></i></span><span><b>Douala</b></span><span class="nb">34</span></div>
+              <div class="choice" style="padding:10px"><span class="ic sm t-gris"><i class="fa-solid fa-location-dot"></i></span><span><b>Bafoussam</b></span><span class="nb">9</span></div>
+            </div>
+          </div>
+        </div></div>
+        <div class="cap">GPS réussi : écran actuel, inchangé</div>
+      </div>
+      <div>
+        <div class="phone"><div class="screen">
+          <div class="status"><span>9:41</span><span><i class="fa-solid fa-battery-three-quarters"></i></span></div>
+          <div class="top"><span class="ibtn"><i class="fa-solid fa-chevron-left"></i></span><div class="prog"><div class="prog-l"><span>Question 1 sur 1</span><span>Ville</span></div><div class="bar"><i style="width:50%"></i></div></div><span class="ibtn"><i class="fa-solid fa-xmark"></i></span></div>
+          <div class="view">
+            <div class="ill"><svg viewBox="0 0 190 150" aria-hidden="true"><circle cx="95" cy="78" r="66" fill="#FCF2DF"/><path d="M40 112l30-14 40 12 40-14v-46l-40 14-40-12-30 14z" fill="#fff" stroke="#E59E2E" stroke-width="3" stroke-linejoin="round"/><path d="M70 52v46M110 64v46" stroke="#E59E2E" stroke-width="2" stroke-dasharray="4 4"/><path d="M95 92s-20-17-20-32a20 20 0 0 1 40 0c0 15-20 32-20 32z" fill="#16996C"/><circle cx="95" cy="60" r="7.5" fill="#fff"/></svg></div>
+            <h1 class="q">Dans quelle ville ?</h1>
+            <p class="sub">Position indisponible : choisissez votre pays et la ville où chercher les pharmacies.</p>
+            <div class="alerte is-new" style="display:block">
+              <div style="display:flex;gap:12px;align-items:center"><span class="ic sm"><i class="fa-solid fa-location-crosshairs"></i></span><span><b>Position non détectée</b><p style="margin:2px 0 0" data-lieu-out>Le GPS n'a pas pu trouver votre ville.</p></span></div>
+              <button type="button" class="cta" data-open-modal style="margin-top:12px;height:44px;font-size:14px"><i class="fa-solid fa-globe"></i>Choisir mon pays et ma ville</button>
+              <button type="button" class="cta ghost" style="margin-top:8px;height:40px;font-size:13px;background:#fff"><i class="fa-solid fa-rotate-right"></i>Réessayer la localisation</button>
+            </div>
+          </div>
+        </div></div>
+        <div class="cap">GPS en échec : touchez « Choisir mon pays et ma ville »</div>
+      </div>
+    </div>
+  </div>
+  <!-- pop-up interactif -->
+  <div id="modalLieu" style="display:none;position:fixed;inset:0;background:rgba(13,27,22,.55);z-index:50;align-items:center;justify-content:center;padding:16px">
+    <div style="width:100%;max-width:380px;background:var(--sf);border-radius:14px;padding:16px;display:grid;gap:12px">
+      <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:17px">Changer de lieu</b><button type="button" class="ibtn" data-close-modal style="width:32px;height:32px"><i class="fa-solid fa-xmark"></i></button></div>
+      <label style="font-size:11px;font-weight:700;color:var(--ink3)">Pays
+        <select id="selPays" style="display:block;width:100%;height:44px;margin-top:4px;border:1px solid var(--ln);border-radius:12px;padding:0 10px;font:inherit;font-size:14px;color:var(--ink)">
+          <option>Cameroun</option><option>Côte d'Ivoire</option><option>Sénégal</option><option>Gabon</option></select></label>
+      <label style="font-size:11px;font-weight:700;color:var(--ink3)">Ville
+        <select id="selVille" style="display:block;width:100%;height:44px;margin-top:4px;border:1px solid var(--ln);border-radius:12px;padding:0 10px;font:inherit;font-size:14px;color:var(--ink)"></select></label>
+      <button type="button" class="cta ghost" style="height:42px;font-size:13.5px"><i class="fa-solid fa-location-crosshairs"></i>Utiliser ma position actuelle</button>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button type="button" class="cta ghost" data-close-modal style="height:44px">Annuler</button><button type="button" class="cta" data-valider-modal style="height:44px">Valider</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ -->
+<section class="sec" id="m4">
+  <div class="sec-h"><div class="num">4·5·10</div><div><h2>Liste des médecins</h2><p>Même carte partout (<code>CarteMedecin</code> de la page Médecins), nouveau libellé du bouton, barre de recherche toujours visible.</p></div></div>
+  <div class="cols">
+    <div class="notes">
+      <h4>4. Un seul modèle de carte</h4>
+      <ul>
+        <li>Après « Je recherche un professionnel » → Médecins généralistes / spécialistes, la liste utilise la carte de la page Médecins : photo, nom, badge de l'Ordre <i class="fa-solid fa-shield-halved" style="color:var(--g6)"></i>, spécialité, note et avis, ville, « Vidéo », tarif, boutons <b>Profil</b> et <b>Prendre un rendez-vous</b>.</li>
+        <li>« Profil » ouvre le profil intégré au parcours (onglets Bio / Avis / Horaires) et non plus la page complète <code>/profil/:id</code>.</li>
+        <li>Recommandé : faire pointer « Médecins généralistes » et « Médecins spécialistes » vers le parcours de la page Médecins (<code>/medecin?e=liste</code> et <code>/medecin?e=spec</code>) au lieu de garder deux parcours parallèles. Un seul code à maintenir.</li>
+      </ul>
+      <h4>5. « RDV » devient « Prendre un rendez-vous »</h4>
+      <ul>
+        <li>Le libellé ne tient pas à côté du tarif sur un écran de 360 px : le tarif passe sur sa propre ligne et les deux boutons dessous, « Profil » (1/3) et « Prendre un rendez-vous » (2/3).</li>
+        <li>Si le médecin n'a pas la prise de RDV en ligne (abonnement), seul « Profil » reste, sur toute la largeur.</li>
+      </ul>
+      <h4>10. Barre de recherche</h4>
+      <ul>
+        <li>Toujours visible en haut de la liste, sous le titre, <b>plus haute que les autres champs (56 px)</b>, bordure verte et grande loupe pour qu'on la voie tout de suite. Filtre en direct sur le nom du médecin, la spécialité et la ville. La pagination (5 par page) s'applique au résultat filtré.</li>
+        <li>Aucun résultat : « Aucun médecin ne correspond à « … » » + bouton « Effacer la recherche ».</li>
+        <li>Même barre sur les autres listes de l'annuaire (pharmacies, centres, labos, assurances) pour rester cohérent.</li>
+        <li>La liste n'a <b>pas de choix de pays ni de ville</b> : le lieu est choisi avant (point 3). Seuls le titre, la barre de recherche et la liste restent.</li>
+      </ul>
+    </div>
+    <div class="phones">
+      <div>
+        <div class="phone"><div class="screen">
+          <div class="status"><span>9:41</span><span><i class="fa-solid fa-battery-three-quarters"></i></span></div>
+          <div class="top"><span class="ibtn"><i class="fa-solid fa-chevron-left"></i></span><div class="prog"><div class="prog-l"><span>Médecins</span><span>Généralistes</span></div><div class="bar"><i style="width:40%"></i></div></div><span class="ibtn"><i class="fa-solid fa-xmark"></i></span></div>
+          <div class="view">
+            <h1 class="q sm" style="margin-top:4px" id="titreListe">3 médecins à Yaoundé</h1>
+            <label class="search big is-new" style="margin-top:2px"><i class="fa-solid fa-magnifying-glass"></i><input id="rechMed" placeholder="Rechercher un médecin…"></label>
+            <div id="listeMed">
+              <div class="card" data-txt="dr aminata ngo bassa médecine générale yaoundé">
+                <div class="card-h"><span class="ph"><i class="fa-solid fa-user"></i></span><div><b>Dr Aminata Ngo Bassa<i class="fa-solid fa-shield-halved ordre"></i></b><small>Médecine générale</small><div class="meta"><span><i class="fa-solid fa-star"></i><b>4,8</b> (52)</span><span><i class="fa-solid fa-location-dot"></i>Yaoundé</span><span><i class="fa-solid fa-video"></i>Vidéo</span></div></div></div>
+                <div class="card-p"><span>Consultation</span><span class="price">10 000 FCFA</span></div>
+                <div class="card-b"><button type="button" class="btn ghost">Profil</button><button type="button" class="btn is-new is-chg"><i class="fa-solid fa-calendar-check"></i>Prendre un rendez-vous</button></div>
+              </div>
+              <div class="card" data-txt="dr paul essomba médecine générale yaoundé">
+                <div class="card-h"><span class="ph"><i class="fa-solid fa-user"></i></span><div><b>Dr Paul Essomba<i class="fa-solid fa-shield-halved ordre"></i></b><small>Médecine générale</small><div class="meta"><span><i class="fa-solid fa-star"></i><b>4,5</b> (18)</span><span><i class="fa-solid fa-location-dot"></i>Yaoundé</span></div></div></div>
+                <div class="card-p"><span>Consultation</span><span class="price">8 000 FCFA</span></div>
+                <div class="card-b"><button type="button" class="btn ghost">Profil</button><button type="button" class="btn"><i class="fa-solid fa-calendar-check"></i>Prendre un rendez-vous</button></div>
+              </div>
+              <div class="card" data-txt="dr carine fotso médecine générale yaoundé">
+                <div class="card-h"><span class="ph"><i class="fa-solid fa-user"></i></span><div><b>Dr Carine Fotso</b><small>Médecine générale</small><div class="meta"><span><i class="fa-solid fa-location-dot"></i>Yaoundé</span><span><i class="fa-solid fa-video"></i>Vidéo</span></div></div></div>
+                <div class="card-p"><span>Tarif communiqué par le médecin</span><span></span></div>
+                <div class="card-b"><button type="button" class="btn ghost">Profil</button><button type="button" class="btn"><i class="fa-solid fa-calendar-check"></i>Prendre un rendez-vous</button></div>
+              </div>
+            </div>
+            <div id="videMed" style="display:none;text-align:center;font-size:13px;color:var(--ink2);padding:18px 6px">Aucun médecin ne correspond à « <b id="termeMed"></b> ».<br><button type="button" class="cta ghost" style="margin-top:10px;height:42px" id="effacerMed">Effacer la recherche</button></div>
+            <div class="pager"><span class="sel">1</span></div>
+          </div>
+        </div></div>
+        <div class="cap">Essayez la barre de recherche (ex. « Paul »)</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ -->
+<section class="sec" id="m6">
+  <div class="sec-h"><div class="num">6</div><div><h2>Chargement du profil</h2><p>Une carte bien visible tant que les données du médecin ne sont pas arrivées (réseau lent).</p></div></div>
+  <div class="cols">
+    <div class="notes">
+      <h4>Contenu de la carte</h4>
+      <ul>
+        <li>Grande roue verte animée, titre « Chargement du profil du médecin… », phrase rassurante « Merci de patienter, cela peut prendre quelques secondes. »</li>
+        <li>Trois étapes qui se cochent au fur et à mesure des réponses du serveur : informations du médecin (<code>obtenirMedecin</code>), horaires (<code>listerDisponibilitesMedecin</code>), avis.</li>
+        <li>Sous la carte, le squelette du profil (photo, nom, chiffres) pour annoncer la mise en page.</li>
+        <li>Après 10 s sans réponse : « La connexion semble lente… » + bouton « Réessayer ». En erreur : message + « Réessayer » + « Retour à la liste ».</li>
+      </ul>
+      <h4>Où</h4>
+      <ul>
+        <li>Profil du parcours (<code>ProfilEtape</code>) et page complète <code>/profil/:id</code> (aujourd'hui un simple texte). Composant commun <code>CarteChargement</code>, réutilisable pour les fiches pharmacie, centre, labo et assurance.</li>
+      </ul>
+    </div>
+    <div class="phones">
+      <div>
+        <div class="phone"><div class="screen">
+          <div class="status"><span>9:41</span><span><i class="fa-solid fa-battery-three-quarters"></i></span></div>
+          <div class="top"><span class="ibtn"><i class="fa-solid fa-chevron-left"></i></span><div class="prog"><div class="prog-l"><span>Profil</span><span>Profil du médecin</span></div><div class="bar"><i style="width:50%"></i></div></div><span class="ibtn"><i class="fa-solid fa-xmark"></i></span></div>
+          <div class="view">
+            <div class="load is-new">
+              <div class="spin"></div>
+              <b>Chargement du profil du médecin…</b>
+              <p>Merci de patienter, cela peut prendre quelques secondes.</p>
+              <div class="steps">
+                <div><i class="fa-solid fa-circle-check ok"></i>Informations du médecin</div>
+                <div><i class="fa-solid fa-spinner fa-spin" style="color:var(--g6)"></i>Horaires de consultation</div>
+                <div><i class="fa-regular fa-circle wait"></i>Avis des patients</div>
+              </div>
+            </div>
+            <div style="height:110px;border-radius:12px;background:var(--ln);margin-bottom:12px" class="skel"></div>
+            <div class="skel" style="width:65%;height:16px"></div>
+            <div class="skel" style="width:40%"></div>
+            <div class="kv"><div><div class="skel" style="margin:4px 10px"></div></div><div><div class="skel" style="margin:4px 10px"></div></div><div><div class="skel" style="margin:4px 10px"></div></div></div>
+          </div>
+        </div></div>
+        <div class="cap">Carte de chargement + squelette</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ -->
+<section class="sec" id="profil">
+  <div class="sec-h"><div class="num">P</div><div><h2>Profil du médecin : tout sur une seule page</h2><p>Profil ouvert depuis <code>/medecin</code> et depuis les listes. Les onglets Bio / Avis / Horaires restent comme ils sont. Touchez les onglets.</p></div></div>
+  <div class="cols">
+    <div class="notes">
+      <h4>Retiré</h4>
+      <ul><li><span class="barre">Voir la fiche complète</span> : le lien disparaît, la page contient déjà tout.</li></ul>
+      <h4>Ajouté à l'onglet Bio (repris de la fiche complète)</h4>
+      <ul>
+        <li><b>Photos</b> en carrousel dans l'en-tête (points sous l'image), comme les fiches façon fiche produit.</li>
+        <li><b>Informations professionnelles</b> : spécialité, numéro d'ordre, inscription à l'Ordre, langues si renseignées.</li>
+        <li><b>Lieu d'exercice</b> : consultation au cabinet (ville, pays) avec la <b>carte</b> Google Maps quand le médecin a une position, téléconsultation si activée.</li>
+        <li><b>Contact</b> : bouton « Appeler » si le médecin a un numéro public, « Partager ce profil ».</li>
+        <li><b>Autres médecins en [spécialité]</b> : bandeau qui défile en bas.</li>
+      </ul>
+      <h4>Inchangé</h4>
+      <ul>
+        <li>Note, avis, tarif en trois cases ; onglets Avis et Horaires ; barre du bas « Consultation · tarif · Prendre rendez-vous ».</li>
+      </ul>
+    </div>
+    <div class="phones">
+      <div>
+        <div class="phone"><div class="screen">
+          <div class="status"><span>9:41</span><span><i class="fa-solid fa-battery-three-quarters"></i></span></div>
+          <div class="top"><span class="ibtn"><i class="fa-solid fa-chevron-left"></i></span><div class="prog"><div class="prog-l"><span>Profil</span><span>Profil du médecin</span></div><div class="bar"><i style="width:50%"></i></div></div><span class="ibtn"><i class="fa-solid fa-share-nodes"></i></span></div>
+          <div class="view">
+            <div class="hero"><i class="fa-solid fa-user"></i><div class="dots"><i></i><i></i><i></i></div></div>
+            <h1 class="q sm" style="margin-top:12px">Dr Aminata Ngo Bassa</h1>
+            <p class="sub" style="margin:0">Médecine générale · Yaoundé</p>
+            <div class="badge-ordre"><i class="fa-solid fa-shield-halved"></i>Inscrit au Tableau de l'Ordre des médecins</div>
+            <div class="kv"><div><small>Note</small><b>4,8 ★</b></div><div><small>Avis</small><b>52</b></div><div><small>Consultation</small><b>10 000</b></div></div>
+            <div class="tabs" id="tabs"><button type="button" class="sel" data-tab="bio">Bio</button><button type="button" data-tab="avis">Avis <span style="color:var(--ink3);font-weight:600">(52)</span></button><button type="button" data-tab="hrs">Horaires</button></div>
+
+            <div data-pane="bio">
+              <div class="lbl" style="margin-top:0">À propos</div>
+              <p style="font-size:13px;color:var(--ink2);margin:0 0 4px">Médecin généraliste depuis 12 ans, suivi des familles, maladies chroniques (diabète, hypertension) et santé de l'enfant.</p>
+              <div class="lbl is-new">Informations professionnelles</div>
+              <div class="info">
+                <div class="row"><i class="fa-solid fa-stethoscope"></i><span><b>Médecine générale</b><small>Spécialité</small></span></div>
+                <div class="row"><i class="fa-solid fa-id-card"></i><span><b>N° d'ordre : 4521</b><small>Ordre national des médecins du Cameroun</small></span></div>
+                <div class="row"><i class="fa-solid fa-language"></i><span><b>Français, anglais</b><small>Langues parlées</small></span></div>
+              </div>
+              <div class="lbl">Lieu d'exercice</div>
+              <div class="info">
+                <div class="row"><i class="fa-solid fa-house-medical"></i><span><b>Consultation au cabinet</b><small>Yaoundé, Cameroun</small></span></div>
+                <div class="row"><i class="fa-solid fa-video"></i><span><b>Téléconsultation</b><small>En vidéo, après une première consultation au cabinet</small></span></div>
+              </div>
+              <div class="map is-new"><i class="fa-solid fa-location-dot"></i></div>
+              <div style="font-size:12px;color:var(--ink3);margin-bottom:4px"><i class="fa-solid fa-circle-info"></i> Pour un RDV au cabinet, le médecin confirme le lieu exact après le paiement.</div>
+              <div class="lbl is-new">Photos du cabinet</div>
+              <div class="gal"><div><i class="fa-solid fa-image"></i></div><div><i class="fa-solid fa-image"></i></div><div><i class="fa-solid fa-image"></i></div></div>
+              <div class="lbl is-new">Contact</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><span class="btn ghost"><i class="fa-solid fa-phone"></i>Appeler</span><span class="btn ghost"><i class="fa-solid fa-share-nodes"></i>Partager</span></div>
+              <div class="lbl is-new">Autres médecins en médecine générale</div>
+              <div class="sim"><div><span class="ph"><i class="fa-solid fa-user"></i></span><b>Dr P. Essomba</b><br><span style="color:var(--ink3)">★ 4,5 · 8 000</span></div><div><span class="ph"><i class="fa-solid fa-user"></i></span><b>Dr C. Fotso</b><br><span style="color:var(--ink3)">Yaoundé</span></div><div><span class="ph"><i class="fa-solid fa-user"></i></span><b>Dr J. Mbida</b></div></div>
+              <p style="text-align:center;margin:12px 0 0"><span class="barre">Voir la fiche complète</span> <span class="tag rm">Retiré</span></p>
+            </div>
+            <div data-pane="avis" style="display:none">
+              <div class="info"><div class="row"><i class="fa-solid fa-star" style="color:var(--am)"></i><span><b>Très à l'écoute</b><small>Marie T. · avis vérifié · nov. 2026</small></span></div><div class="row"><i class="fa-solid fa-star" style="color:var(--am)"></i><span><b>Ponctuelle et claire</b><small>Jean K. · avis vérifié · oct. 2026</small></span></div></div>
+            </div>
+            <div data-pane="hrs" style="display:none">
+              <div class="info hrs"><div><span>Lundi</span><b>08:00 – 12:00 · 14:00 – 17:00</b></div><div><span>Mardi</span><b>08:00 – 12:00</b></div><div><span>Mercredi</span><b>08:00 – 12:00 · 14:00 – 17:00</b></div><div><span>Jeudi</span><b>14:00 – 18:00</b></div><div><span>Vendredi</span><b>08:00 – 12:00</b></div><div><span>Samedi</span><b class="off">Fermé</b></div><div><span>Dimanche</span><b class="off">Fermé</b></div></div>
+            </div>
+            <div class="sticky"><span style="font-size:11px;color:var(--ink3)">Consultation<br><b class="price">10 000 FCFA</b></span><button type="button" class="cta"><i class="fa-solid fa-calendar-check"></i>Prendre rendez-vous</button></div>
+          </div>
+        </div></div>
+        <div class="cap">Onglet Bio complété ; faites défiler l'écran</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ -->
+<section class="sec" id="rdv">
+  <div class="sec-h"><div class="num">R</div><div><h2>Prendre rendez-vous : jour et horaire</h2><p><code>CreneauEtape</code> dans <code>EtapesRdv.jsx</code>. Touchez un jour : le nombre de créneaux restants se met à jour.</p></div></div>
+  <div class="cols">
+    <div class="notes">
+      <h4>Textes</h4>
+      <ul>
+        <li>Titre : <b>« Voici les disponibilités du médecin »</b> (remplace « Choisissez un créneau »).</li>
+        <li>Au-dessus des jours : <b>« Choisissez votre jour : »</b>.</li>
+        <li>Juste en dessous de ce texte, en bandeau vert : <b>« Il reste X créneaux pour ce jour »</b>, selon le jour sélectionné (« Il reste 1 créneau pour ce jour » au singulier).</li>
+        <li>Avant les heures : <b>« Choisissez votre horaire : »</b>, puis Matin / Après-midi / Soirée comme aujourd'hui.</li>
+      </ul>
+      <h4>Cartes des jours</h4>
+      <ul>
+        <li>Le compteur « X libres » est retiré.</li>
+        <li>Les cartes s'affichent en entier (la rangée ne se tasse plus en hauteur). Cartes redessinées, toutes à la même hauteur (80 px, largeur 60 px, rayon 14) : jour en petites capitales, grand numéro, mois dessous, petit point vert pour signaler un jour disponible.</li>
+        <li>Jour sélectionné : fond vert plein, textes et point en blanc. Jour complet : fond gris, bordure en pointillés, non cliquable.</li>
+      </ul>
+      <h4>Orthographe</h4>
+      <ul><li>Écrit « Choisissez » (et non « Choississez ») et « disponibilités ».</li></ul>
+    </div>
+    <div class="phones">
+      <div>
+        <div class="phone"><div class="screen">
+          <div class="status"><span>9:41</span><span><i class="fa-solid fa-battery-three-quarters"></i></span></div>
+          <div class="top"><span class="ibtn"><i class="fa-solid fa-chevron-left"></i></span><div class="prog"><div class="prog-l"><span>Rendez-vous</span><span>Créneau</span></div><div class="bar"><i style="width:62%"></i></div></div><span class="ibtn"><i class="fa-solid fa-xmark"></i></span></div>
+          <div class="view">
+            <div class="mini"><span class="ph"><i class="fa-solid fa-user"></i></span><div><b>Dr Aminata Ngo Bassa</b><small>Médecine générale · Cabinet</small></div><span style="margin-left:auto;font-size:12.5px;font-weight:700;color:var(--g7)">Changer</span></div>
+            <h1 class="q sm is-new is-chg">Voici les disponibilités du médecin</h1>
+            <p class="sub" style="margin-bottom:4px">Seuls les créneaux libres sont affichés.</p>
+            <div class="lbl2">Choisissez votre jour :</div>
+            <div class="reste is-new"><i class="fa-solid fa-clock"></i><span>Il reste <b id="nbReste">5 créneaux</b> pour ce jour</span></div>
+            <div class="days" id="jours" style="margin-top:8px">
+              <button type="button" class="day sel" data-n="5" data-am="08:00,08:30,09:00" data-pm="14:30,16:00" data-so=""><small>Auj.</small><b>13</b><em>déc.</em></button>
+              <button type="button" class="day" data-n="2" data-am="10:00" data-pm="" data-so="17:30"><small>Dem.</small><b>14</b><em>déc.</em></button>
+              <button type="button" class="day" disabled><small>mar.</small><b>15</b><em>déc.</em></button>
+              <button type="button" class="day" data-n="7" data-am="08:00,08:30,09:30,10:00" data-pm="14:00,15:00" data-so="18:00"><small>mer.</small><b>16</b><em>déc.</em></button>
+              <button type="button" class="day" data-n="1" data-am="" data-pm="15:30" data-so=""><small>jeu.</small><b>17</b><em>déc.</em></button>
+              <button type="button" class="day" disabled><small>ven.</small><b>18</b><em>déc.</em></button>
+              <button type="button" class="day" data-n="4" data-am="08:00,09:00" data-pm="15:00" data-so="18:30"><small>sam.</small><b>19</b><em>déc.</em></button>
+            </div>
+            <div class="lbl2" style="margin-top:14px">Choisissez votre horaire :</div>
+            <div id="heures"></div>
+            <div class="spacer"></div>
+            <button type="button" class="cta" id="continuer" disabled style="margin-top:14px">Choisissez une heure</button>
+          </div>
+        </div></div>
+        <div class="cap">Jour sélectionné : bandeau « Il reste X créneaux »</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ -->
+<section class="sec" id="m7">
+  <div class="sec-h"><div class="num">7</div><div><h2>Footer uniquement sur les pages principales du menu</h2><p>Téléphone et PC : moins d'éléments à l'écran pendant une démarche, pour les personnes peu habituées au numérique.</p></div></div>
+  <div class="cols">
+    <div class="notes">
+      <h4>Proposition</h4>
+      <table class="analyse" style="margin-bottom:10px">
+        <thead><tr><th>Garde le footer</th><th>Perd le footer</th></tr></thead>
+        <tbody><tr>
+          <td style="font-weight:400;white-space:normal">Accueil (<code>/home</code>)<br>À propos<br>Contactez-nous<br>CGU, Confidentialité (liens du footer)<br>Sur PC : les annuaires du menu</td>
+          <td style="white-space:normal">Sur téléphone seulement : Médecins, Pharmacies, Centres de santé, Laboratoires, Assurances (annuaires du menu)<br>Partout : parcours Médecins, profil et fiche médecin, prise de RDV, demande rapide, urgences<br>Fiches pharmacie, centre, laboratoire, assurance<br>Connexion, PIN, inscription, paiement, publicité, annonces, pages d'erreur</td>
+        </tr></tbody>
+      </table>
+      <ul>
+        <li>Mise en œuvre : <code>handle: { footer: true }</code> sur ces routes dans <code>router.jsx</code>, <code>App.jsx</code> n'affiche <code>&lt;Footer /&gt;</code> que si la route courante le demande (<code>useMatches()</code>). Rien à changer dans les pages.</li>
+        <li>Les liens utiles du footer (CGU, Contact) restent joignables par le menu.</li>
+        <li>Validé : les annuaires du menu (Médecins, Assurances, Centres de santé, Pharmacies, Laboratoires) <b>gardent le footer sur PC</b> et le perdent sur téléphone (sous 768 px).</li>
+      </ul>
+    </div>
+    <div class="phones">
+      <div>
+        <div class="phone"><div class="screen">
+          <div class="status"><span>9:41</span><span><i class="fa-solid fa-battery-three-quarters"></i></span></div>
+          <div class="view">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><b style="color:var(--g8)">AZA SANTE</b><i class="fa-solid fa-bars"></i></div>
+            <h1 class="q sm">Accueil</h1>
+            <div class="card"><div class="skel" style="width:70%"></div><div class="skel" style="width:45%"></div></div>
+            <div class="card"><div class="skel" style="width:60%"></div><div class="skel" style="width:35%"></div></div>
+            <div class="spacer"></div>
+            <div class="ftr"><b>AZA SANTE</b><div class="c"><span>À propos</span><span>Contact</span><span>CGU</span><span>Confidentialité</span></div><div style="margin-top:8px;opacity:.7">© 2026 AZA SANTE</div></div>
+          </div>
+        </div></div>
+        <div class="cap">Page principale (Accueil) : footer conservé</div>
+      </div>
+      <div>
+        <div class="phone"><div class="screen">
+          <div class="status"><span>9:41</span><span><i class="fa-solid fa-battery-three-quarters"></i></span></div>
+          <div class="top"><span class="ibtn"><i class="fa-solid fa-chevron-left"></i></span><div class="prog"><div class="prog-l"><span>Rendez-vous</span><span>Paiement</span></div><div class="bar"><i style="width:100%"></i></div></div></div>
+          <div class="view">
+            <h1 class="q sm">Paiement</h1>
+            <div class="card"><div class="skel" style="width:70%"></div><div class="skel" style="width:45%"></div></div>
+            <div class="card"><div class="skel" style="width:60%"></div><div class="skel" style="width:35%"></div></div>
+            <div class="spacer"></div>
+            <button type="button" class="cta">Payer 10 000 FCFA</button>
+            <div style="text-align:center;margin-top:12px"><span class="tag rm"><i class="fa-solid fa-minus"></i>Pas de footer</span></div>
+          </div>
+        </div></div>
+        <div class="cap">Page de démarche (paiement) : footer retiré</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ -->
+<section class="sec" id="agenda">
+  <div class="sec-h"><div class="num">A</div><div><h2>Agenda du médecin : refonte plus fluide</h2><p>Espace médecin, rubrique Agenda (<code>medecin-agenda.jsx</code>), web responsive et app. Touchez une date : la feuille du bas s'ouvre ; ajoutez ou retirez des heures.</p></div></div>
+  <div class="cols">
+    <div class="notes">
+      <h4>Aujourd'hui</h4>
+      <ul>
+        <li>Une longue page en deux blocs : « Ma semaine type » (grille jours × périodes à cocher, bouton Enregistrer) puis « Mes prochains jours » (semaine par semaine, « Modifier ce jour »). Beaucoup d'éléments à l'écran sur téléphone.</li>
+      </ul>
+      <h4>Nouvelle page</h4>
+      <ul>
+        <li>En arrivant : la <b>liste des dates</b> des 60 prochains jours (horizon actuel de publication), groupées par mois. Chaque ligne : la date (« DÉC. 13 dim. »), le nombre d'heures ouvertes et de rendez-vous, les périodes ouvertes, et les étiquettes « Personnalisé » ou « Aucune heure ».</li>
+        <li>Les dates sans aucune heure sont en ambre, pour sauter aux yeux (lien avec la notification « disponibilités vides »).</li>
+        <li>Toucher une date ouvre une <b>feuille en bas de l'écran</b> (bottom sheet) :
+          <ul>
+            <li>en haut, le <b>formulaire « Ajouter une heure »</b> : heure de début, durée (30 min, 1 h, 2 h), bouton « Ajouter » ; et trois raccourcis « + Matin », « + Après-midi », « + Soirée » qui ouvrent toute la période ;</li>
+            <li>dessous, la <b>liste des heures déjà définies</b>, rangées par période : « Libre » avec une croix pour la retirer, « Réservé · nom du patient » ou « En attente de paiement » avec un cadenas (on ne retire pas une heure réservée) ;</li>
+            <li>en bas : « Revenir à la semaine type » (si la date est personnalisée) et « Fermer ».</li>
+          </ul>
+        </li>
+        <li>Chaque ajout ou retrait est <b>enregistré tout de suite</b> (petit message « Enregistré »), plus de bouton Enregistrer à chercher.</li>
+        <li>« Ma semaine type » reste accessible par la carte en haut de la page : elle s'ouvre dans la même feuille, avec les 7 jours au lieu d'une date.</li>
+      </ul>
+      <h4>Serveur</h4>
+      <ul>
+        <li>Rien de nouveau : une date modifiée devient une exception (<code>PUT /agenda/jours/:date</code>), « Revenir à la semaine type » l'annule (<code>DELETE /agenda/jours/:date</code>), la semaine type passe par <code>PUT /medecins/:id/disponibilites</code>. Les heures proposées sont celles du référentiel des horaires (tranches de 30 min).</li>
+      </ul>
+    </div>
+    <div class="phones">
+      <div>
+        <div class="phone"><div class="screen" data-agenda>
+          <div class="status"><span>9:41</span><span><i class="fa-solid fa-battery-three-quarters"></i></span></div>
+          <div class="view">
+            <div class="ag-head"><b>Mon agenda</b><span class="ibtn"><i class="fa-solid fa-bell"></i></span></div>
+            <div class="ag-type"><span class="ic sm t-vert"><i class="fa-solid fa-repeat"></i></span><span><b>Ma semaine type</b>Lun. à ven. · 08:00 – 12:00, 14:00 – 17:00</span><span class="lien">Modifier</span></div>
+            <div class="ag-list" data-ag-liste></div>
+          </div>
+          <div class="toast" data-toast><i class="fa-solid fa-circle-check"></i><span>Enregistré</span></div>
+        </div></div>
+        <div class="cap">Liste des dates : touchez une date</div>
+      </div>
+      <div>
+        <div class="phone"><div class="screen" data-agenda data-ouvrir="2026-12-14">
+          <div class="status"><span>9:41</span><span><i class="fa-solid fa-battery-three-quarters"></i></span></div>
+          <div class="view">
+            <div class="ag-head"><b>Mon agenda</b><span class="ibtn"><i class="fa-solid fa-bell"></i></span></div>
+            <div class="ag-type"><span class="ic sm t-vert"><i class="fa-solid fa-repeat"></i></span><span><b>Ma semaine type</b>Lun. à ven. · 08:00 – 12:00, 14:00 – 17:00</span><span class="lien">Modifier</span></div>
+            <div class="ag-list" data-ag-liste></div>
+          </div>
+          <div class="toast" data-toast><i class="fa-solid fa-circle-check"></i><span>Enregistré</span></div>
+        </div></div>
+        <div class="cap">Feuille du bas ouverte : formulaire + heures du jour</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ -->
+<section class="sec" id="m8">
+  <div class="sec-h"><div class="num">8</div><div><h2>Notification : « Pensez à mettre à jour vos disponibilités »</h2><p>Push mobile + cloche + bandeau dans l'espace médecin dès que la semaine à venir n'a plus aucun créneau libre.</p></div></div>
+  <div class="cols">
+    <div class="notes">
+      <h4>Règle</h4>
+      <ul>
+        <li>Tâche quotidienne (planificateur serveur, vers 8 h, heure du pays) : pour chaque médecin <b>activé</b> avec la prise de RDV en ligne, compter les créneaux libres sur les <b>7 prochains jours</b>. Zéro → notification.</li>
+        <li>Pas plus d'une relance tous les 7 jours par médecin (sinon il la reçoit chaque matin). Elle repart dès qu'il a de nouveau des créneaux puis retombe à zéro.</li>
+        <li>Message : « Vos disponibilités sont vides pour les 7 prochains jours. Les patients ne peuvent pas prendre rendez-vous avec vous. Ajoutez des créneaux. » Lien direct vers l'agenda.</li>
+      </ul>
+      <h4>Canaux</h4>
+      <ul>
+        <li>Push FCM (app Flutter) et cloche, via <code>creerNotifications</code>, type <code>agenda_vide</code>.</li>
+        <li>Bandeau ambre en haut de l'espace médecin web et mobile, tant que la semaine reste vide.</li>
+        <li>WhatsApp aussi (validé), via le socle existant <code>whatsapp.service.js</code>, pour les médecins qui n'ouvrent pas l'app.</li>
+      </ul>
+      <h4>Serveur</h4>
+      <ul>
+        <li><span class="tag srv">Migration</span> champ <code>rappel_agenda_vide_le</code> sur le médecin (ou table de suivi), nouveau type de notification, nouvelle entrée dans <code>scheduler.js</code>, tests.</li>
+      </ul>
+    </div>
+    <div class="phones">
+      <div>
+        <div class="phone"><div class="screen lock">
+          <div class="status"><span>8:02</span><span><i class="fa-solid fa-signal"></i><i class="fa-solid fa-battery-three-quarters"></i></span></div>
+          <div class="clock"><b>8:02</b><small>lundi 14 décembre</small></div>
+          <div class="push">
+            <div class="push-h"><span class="app"><i class="fa-solid fa-heart-pulse"></i></span>AZA SANTE · maintenant</div>
+            <b>Pensez à mettre à jour vos disponibilités</b>
+            Vos disponibilités sont vides pour les 7 prochains jours. Les patients ne peuvent pas prendre rendez-vous avec vous.
+            <div class="push-a"><span>Ajouter des créneaux</span><span>Plus tard</span></div>
+          </div>
+        </div></div>
+        <div class="cap">Notification push sur l'écran verrouillé</div>
+      </div>
+      <div>
+        <div class="phone"><div class="screen">
+          <div class="status"><span>9:41</span><span><i class="fa-solid fa-battery-three-quarters"></i></span></div>
+          <div class="view">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><b>Mon espace médecin</b><span style="position:relative"><i class="fa-solid fa-bell"></i><span style="position:absolute;top:-6px;right:-8px;background:var(--co);color:#fff;font-size:9px;font-weight:800;border-radius:99px;padding:0 5px">1</span></span></div>
+            <div class="bandeau is-new"><i class="fa-solid fa-calendar-xmark" style="color:var(--am7);margin-top:2px"></i><span><b>Aucune disponibilité cette semaine</b>Les patients ne peuvent pas réserver avec vous. Ajoutez vos créneaux pour les 7 prochains jours.<br><span class="btn">Mettre à jour mon agenda</span></span></div>
+            <div class="lbl">Mon agenda · semaine du 14 déc.</div>
+            <div class="info hrs"><div><span>Lundi 14</span><b class="off">Aucun créneau</b></div><div><span>Mardi 15</span><b class="off">Aucun créneau</b></div><div><span>Mercredi 16</span><b class="off">Aucun créneau</b></div><div><span>Jeudi 17</span><b class="off">Aucun créneau</b></div><div><span>Vendredi 18</span><b class="off">Aucun créneau</b></div></div>
+          </div>
+        </div></div>
+        <div class="cap">Bandeau dans l'espace médecin</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ -->
+<section class="sec" id="m9">
+  <div class="sec-h"><div class="num">9</div><div><h2>Alarme quand le médecin reçoit une demande de rendez-vous</h2><p>Carte superposée à l'écran, avec sonnerie et vibration, sur mobile et sur web (PC et téléphone).</p></div></div>
+  <div class="cols wide">
+    <div class="notes" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:4px 28px">
+      <div>
+        <h4>Déclenchement</h4>
+        <ul>
+          <li>Toute demande de RDV en attente de confirmation (statut <code>cree</code>) pour ce médecin.</li>
+          <li>La carte s'affiche sur <b>n'importe quelle page</b> où le médecin est connecté, au-dessus du contenu.</li>
+          <li>Plusieurs demandes : une seule alarme « 3 demandes en attente », avec la plus proche en avant.</li>
+        </ul>
+        <h4>Cycle</h4>
+        <ul>
+          <li>Sonne et vibre pendant <b>1 minute</b>. Un compte à rebours (1:00 → 0:00) et une barre qui se vide montrent le temps restant ; dessous : « Sans réponse, l'alarme se relancera dans 30 min ».</li>
+          <li>Sans réponse : l'alarme s'arrête, la demande reste dans la cloche, et <b>l'alarme reprend 30 minutes plus tard</b>.</li>
+          <li>Et ainsi de suite, <b>de jour comme de nuit</b> (validé), jusqu'à la confirmation, le refus, ou la fin du délai de confirmation (4 h selon le pays), où le RDV expire comme aujourd'hui.</li>
+          <li>« Plus tard » coupe le son tout de suite et reprend aussi 30 min plus tard.</li>
+        </ul>
+      </div>
+      <div>
+        <h4>Web (PC et téléphone)</h4>
+        <ul>
+          <li>Même mécanique que l'appel visio entrant du patient (<code>AppelVisioEntrant.jsx</code>) : relecture toutes les 8 s d'un nouvel endpoint <code>GET /medecin/demandes-a-sonner</code>, son en boucle, <code>navigator.vibrate</code> sur téléphone.</li>
+          <li>Limite des navigateurs : le son ne peut démarrer qu'après un premier clic sur la page. On affiche donc une fois « Activer le son des alertes » à l'ouverture de l'espace médecin.</li>
+          <li>Onglet en arrière-plan : titre de l'onglet qui clignote (« (1) Nouvelle demande ») + notification du navigateur si autorisée.</li>
+        </ul>
+      </div>
+      <div>
+        <h4>App mobile (Flutter)</h4>
+        <ul>
+          <li>Push FCM prioritaire avec son et vibration, et écran plein (Android : <code>USE_FULL_SCREEN_INTENT</code>, comme l'appel visio via callkit) même téléphone verrouillé.</li>
+          <li>iOS : pas d'écran plein possible pour ce cas ; notification avec son personnalisé, puis la carte d'alarme à l'ouverture de l'app.</li>
+          <li>La relance à 30 min est décidée par le serveur (champ <code>alarme_relance_le</code> sur le RDV) : elle sonne sur tous les appareils du médecin, et s'arrête partout dès qu'il confirme sur l'un d'eux. <span class="tag srv">Migration</span></li>
+        </ul>
+      </div>
+    </div>
+    <div class="timeline">
+      <div class="tl"><span><i class="fa-solid fa-bell"></i></span><b>14:00</b>Demande reçue<br>sonne 1 min</div>
+      <div class="tl mute"><span></span><b>14:01</b>Sans réponse<br>alarme coupée</div>
+      <div class="tl"><span><i class="fa-solid fa-bell"></i></span><b>14:31</b>Relance<br>sonne 1 min</div>
+      <div class="tl"><span><i class="fa-solid fa-bell"></i></span><b>15:01, 15:31…</b>Relances toutes<br>les 30 min</div>
+      <div class="tl ok"><span><i class="fa-solid fa-check"></i></span><b>Confirmation</b>ou fin du délai :<br>plus d'alarme</div>
+    </div>
+    <div class="phones" style="margin-top:20px;align-items:flex-start">
+      <div>
+        <div class="phone"><div class="screen">
+          <div class="status"><span>14:00</span><span><i class="fa-solid fa-battery-three-quarters"></i></span></div>
+          <div class="view"><b>Mon espace médecin</b><div class="card" style="margin-top:12px"><div class="skel" style="width:70%"></div><div class="skel" style="width:40%"></div></div></div>
+          <div class="alarm">
+            <div class="alarm-c">
+              <div class="ring"><i class="fa-solid fa-bell"></i></div>
+              <h3>Nouvelle demande de rendez-vous</h3>
+              <div class="who">Un patient attend votre confirmation</div>
+              <div class="det">
+                <div class="row"><i class="fa-solid fa-user"></i><span><b>Marie Tchoua</b><small>Patiente</small></span></div>
+                <div class="row"><i class="fa-solid fa-calendar"></i><span><b>Mer. 16 déc. · 09:30</b><small>Au cabinet</small></span></div>
+                <div class="row"><i class="fa-solid fa-hourglass-half"></i><span><b>À confirmer avant 18:00</b><small>Sinon la demande expire</small></span></div>
+              </div>
+              <div class="minut">
+                <div class="minut-l"><span><i class="fa-solid fa-volume-high"></i>Sonnerie en cours</span><b id="cpt">1:00</b></div>
+                <div class="minut-bar"><i id="cptBar"></i></div>
+                <p><i class="fa-solid fa-rotate-right"></i>Sans réponse, l'alarme se relancera dans 30 min.</p>
+              </div>
+              <button type="button" class="cta"><i class="fa-solid fa-check"></i>Confirmer le rendez-vous</button>
+              <button type="button" class="cta ghost">Voir la demande</button>
+              <button type="button" class="lnk">Plus tard (rappel dans 30 min)</button>
+            </div>
+          </div>
+        </div></div>
+        <div class="cap">Mobile : carte plein écran, son + vibration</div>
+      </div>
+      <div style="flex:1;min-width:320px;max-width:760px">
+        <div class="desk">
+          <div class="desk-bar"><i></i><i></i><i></i><span>azasante.com/portail/medecin-agenda</span></div>
+          <div class="desk-body">
+            <div class="desk-side"><div class="sel">Agenda</div><div>Rendez-vous</div><div>Demandes</div><div>Avis</div><div>Paiements</div></div>
+            <div class="desk-main"><b>Agenda</b><div class="card" style="margin-top:12px"><div class="skel" style="width:60%"></div><div class="skel" style="width:30%"></div></div></div>
+          </div>
+          <div class="alarm" style="top:34px">
+            <div class="alarm-c">
+              <div class="ring" style="width:66px;height:66px;font-size:26px"><i class="fa-solid fa-bell"></i></div>
+              <h3>Nouvelle demande de rendez-vous</h3>
+              <div class="who">Marie Tchoua · mer. 16 déc. · 09:30 · au cabinet</div>
+              <div class="minut">
+                <div class="minut-l"><span><i class="fa-solid fa-volume-high"></i>Sonnerie en cours · à confirmer avant 18:00</span><b id="cpt2">1:00</b></div>
+                <div class="minut-bar"><i id="cptBar2"></i></div>
+                <p><i class="fa-solid fa-rotate-right"></i>Sans réponse, l'alarme se relancera dans 30 min.</p>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button type="button" class="cta"><i class="fa-solid fa-check"></i>Confirmer</button><button type="button" class="cta ghost">Voir la demande</button></div>
+              <button type="button" class="lnk" style="margin-top:8px">Plus tard (rappel dans 30 min)</button>
+            </div>
+          </div>
+        </div>
+        <div class="cap" style="max-width:none">PC : même carte au centre, sur toutes les pages de l'espace médecin</div>
+        <div style="text-align:center;margin-top:10px"><button type="button" class="cta ghost" id="demoSon" style="width:auto;padding:0 18px;height:40px;display:inline-flex;font-size:13.5px"><i class="fa-solid fa-play"></i>Écouter la sonnerie (3 s)</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ -->
+<section class="sec" id="valider">
+  <div class="sec-h"><div class="num"><i class="fa-solid fa-check"></i></div><div><h2>Décisions validées</h2><p>Réponses du 13 décembre 2026.</p></div></div>
+  <div class="box-q" style="background:var(--g0);border-color:var(--g3);color:var(--g9)">
+    <ol>
+      <li><b>Nom</b> : « AZA SANTE ASSURANCES » partout.</li>
+      <li><b>Autres services</b> : « Bientôt ».</li>
+      <li><b>Auxiliaires de santé</b> : « Bientôt ».</li>
+      <li><b>Agents généraux</b> : nouveau type d'acteur d'assurance, inscription et back-office comme les courtiers.</li>
+      <li><b>Footer</b> : gardé sur PC pour les annuaires du menu.</li>
+      <li><b>Disponibilités vides</b> : WhatsApp en plus du push et de la cloche.</li>
+      <li><b>Alarme</b> : relance toutes les 30 min jusqu'à la fin du délai de confirmation, la nuit comprise.</li>
+    </ol>
+  </div>
+</section>
+
+</div>
+
+<script>
+// Menus SANTÉ / ASSURANCE : un seul ouvert à la fois.
+document.querySelectorAll('[data-dd-btn]').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var dd = b.closest('[data-dd]');
+    var ouvrir = !dd.classList.contains('open');
+    dd.parentElement.querySelectorAll('[data-dd]').forEach(function (x) { x.classList.remove('open'); });
+    if (ouvrir) dd.classList.add('open');
+  });
+});
+
+// Pop-up « Changer de lieu ».
+var VILLES = { "Cameroun": [["Douala",34],["Yaoundé",27],["Bafoussam",9],["Garoua",6]], "Côte d'Ivoire": [["Abidjan",22],["Bouaké",5]], "Sénégal": [["Dakar",19],["Thiès",4]], "Gabon": [["Libreville",11],["Port-Gentil",3]] };
+var modal = document.getElementById('modalLieu'), selPays = document.getElementById('selPays'), selVille = document.getElementById('selVille'), btnCourant = null;
+function remplirVilles() { selVille.innerHTML = VILLES[selPays.value].map(function (v) { return '<option value="' + v[0] + '">' + v[0] + ' (' + v[1] + ')</option>'; }).join(''); }
+selPays.addEventListener('change', remplirVilles); remplirVilles();
+document.querySelectorAll('[data-open-modal]').forEach(function (b) { b.addEventListener('click', function () { btnCourant = b; modal.style.display = 'flex'; }); });
+document.querySelectorAll('[data-close-modal]').forEach(function (b) { b.addEventListener('click', function () { modal.style.display = 'none'; }); });
+document.querySelector('[data-valider-modal]').addEventListener('click', function () {
+  var sortie = btnCourant && btnCourant.closest('.screen') && btnCourant.closest('.screen').querySelector('[data-lieu-out]');
+  if (sortie) sortie.innerHTML = 'Lieu choisi : <b style="display:inline">' + selPays.value + ' (' + selVille.value + ')</b>. La liste s\'ouvre sur cette ville.';
+  modal.style.display = 'none';
+});
+
+// Recherche dans la liste des médecins.
+var rech = document.getElementById('rechMed');
+function filtrerMed() {
+  var t = rech.value.trim().toLowerCase(), n = 0;
+  document.querySelectorAll('#listeMed .card').forEach(function (c) { var ok = !t || c.dataset.txt.indexOf(t) !== -1; c.style.display = ok ? '' : 'none'; if (ok) n++; });
+  document.getElementById('titreListe').textContent = n + ' médecin' + (n > 1 ? 's' : '') + ' à Yaoundé';
+  document.getElementById('videMed').style.display = n ? 'none' : 'block';
+  document.getElementById('termeMed').textContent = rech.value.trim();
+}
+rech.addEventListener('input', filtrerMed);
+document.getElementById('effacerMed').addEventListener('click', function () { rech.value = ''; filtrerMed(); });
+
+// Onglets du profil.
+document.querySelectorAll('#tabs button').forEach(function (b) {
+  b.addEventListener('click', function () {
+    document.querySelectorAll('#tabs button').forEach(function (x) { x.classList.toggle('sel', x === b); });
+    document.querySelectorAll('[data-pane]').forEach(function (p) { p.style.display = p.dataset.pane === b.dataset.tab ? '' : 'none'; });
+  });
+});
+
+// Jours et horaires.
+var heures = document.getElementById('heures'), continuer = document.getElementById('continuer');
+var PERIODES = [['am', 'fa-sun', 'Matin'], ['pm', 'fa-cloud-sun', 'Après-midi'], ['so', 'fa-moon', 'Soirée']];
+function afficherJour(j) {
+  var n = Number(j.dataset.n);
+  document.getElementById('nbReste').textContent = n + (n > 1 ? ' créneaux' : ' créneau');
+  heures.innerHTML = PERIODES.map(function (p) {
+    var l = (j.dataset[p[0]] || '').split(',').filter(Boolean);
+    return '<div class="period"><i class="fa-solid ' + p[1] + '"></i>' + p[2] + '</div>' +
+      (l.length ? '<div class="hours">' + l.map(function (h) { return '<button type="button" class="hour">' + h + '</button>'; }).join('') + '</div>' : '<div class="noslot">Aucun créneau libre</div>');
+  }).join('');
+  continuer.disabled = true; continuer.textContent = 'Choisissez une heure';
+  heures.querySelectorAll('.hour').forEach(function (h) {
+    h.addEventListener('click', function () {
+      heures.querySelectorAll('.hour').forEach(function (x) { x.classList.toggle('sel', x === h); });
+      continuer.disabled = false;
+      continuer.textContent = 'Continuer · ' + j.querySelector('small').textContent + ' ' + j.querySelector('b').textContent + ' déc. à ' + h.textContent;
+    });
+  });
+}
+document.querySelectorAll('#jours .day:not([disabled])').forEach(function (j) {
+  j.addEventListener('click', function () {
+    document.querySelectorAll('#jours .day').forEach(function (x) { x.classList.toggle('sel', x === j); });
+    afficherJour(j);
+  });
+});
+afficherJour(document.querySelector('#jours .day.sel'));
+
+// Compte à rebours de l'alarme (1 min, en boucle pour la démo).
+// La sonnerie dure 60 s : affichage m:ss + barre qui se vide, puis on reprend (démo).
+var reste = 60;
+function majMinuterie() {
+  var txt = Math.floor(reste / 60) + ':' + String(reste % 60).padStart(2, '0'), pct = (reste / 60 * 100) + '%';
+  ['', '2'].forEach(function (k) {
+    var e = document.getElementById('cpt' + k), b = document.getElementById('cptBar' + k);
+    if (e) e.textContent = txt; if (b) b.style.width = pct;
+  });
+}
+majMinuterie();
+setInterval(function () { reste = reste <= 0 ? 60 : reste - 1; majMinuterie(); }, 1000);
+
+// Démo de sonnerie (Web Audio) + vibration si le navigateur le permet.
+document.getElementById('demoSon').addEventListener('click', function () {
+  try {
+    var ctx = new (window.AudioContext || window.webkitAudioContext)();
+    for (var i = 0; i < 6; i++) {
+      var o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + i * 0.5;
+      o.frequency.value = i % 2 ? 660 : 880; o.connect(g); g.connect(ctx.destination);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.4);
+      o.start(t); o.stop(t + 0.42);
+    }
+  } catch (e) { /* audio indisponible */ }
+  if (navigator.vibrate) navigator.vibrate([400, 150, 400, 150, 400]);
+});
+
+// ---------- Agenda du médecin (démo) ----------
+(function () {
+  var JOURS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
+  var JOURS_LONGS = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
+  var MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+  var MOIS_LONGS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+  var TYPE = ['08:00', '08:30', '09:00', '09:30', '10:00', '10:30', '11:00', '11:30', '14:00', '14:30', '15:00', '15:30', '16:00', '16:30'];
+  var PER = [['Matin', 'fa-sun', '07:00', '12:00'], ['Après-midi', 'fa-cloud-sun', '12:00', '17:00'], ['Soirée', 'fa-moon', '17:00', '21:00']];
+  var pad = function (n) { return String(n).padStart(2, '0'); };
+  var iso = function (d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+  var plus = function (h, m) { var t = Number(h.slice(0, 2)) * 60 + Number(h.slice(3)) + m; return pad(Math.floor(t / 60)) + ':' + pad(t % 60); };
+  var perDe = function (h) { return PER.findIndex(function (p) { return h >= p[2] && h < p[3]; }); };
+
+  function donnees() {
+    var jours = [], d = new Date(2026, 11, 13);
+    for (var i = 0; i < 12; i++) {
+      var j = new Date(d); j.setDate(d.getDate() + i);
+      var dow = j.getDay(), heures = {};
+      if (dow >= 1 && dow <= 5) TYPE.forEach(function (h) { heures[h] = { st: 'libre' }; });
+      jours.push({ iso: iso(j), date: j, heures: heures, perso: false });
+    }
+    var byIso = {}; jours.forEach(function (j) { byIso[j.iso] = j; });
+    byIso['2026-12-14'].heures['08:30'] = { st: 'pris', qui: 'Marie Tchoua' };
+    byIso['2026-12-14'].heures['10:00'] = { st: 'att', qui: 'En attente de paiement' };
+    byIso['2026-12-14'].heures['17:30'] = { st: 'libre' }; byIso['2026-12-14'].perso = true;
+    byIso['2026-12-15'].heures['09:00'] = { st: 'pris', qui: 'Jean Kamga' };
+    byIso['2026-12-16'].heures = {}; byIso['2026-12-16'].perso = true;
+    byIso['2026-12-19'].heures['09:00'] = { st: 'libre' }; byIso['2026-12-19'].heures['09:30'] = { st: 'libre' }; byIso['2026-12-19'].perso = true;
+    return { jours: jours, byIso: byIso };
+  }
+
+  document.querySelectorAll('[data-agenda]').forEach(function (ecran) {
+    var data = donnees(), liste = ecran.querySelector('[data-ag-liste]'), toast = ecran.querySelector('[data-toast]'), tt;
+    function notifier(t) { toast.querySelector('span').textContent = t; toast.classList.add('on'); clearTimeout(tt); tt = setTimeout(function () { toast.classList.remove('on'); }, 1600); }
+
+    function rendreListe() {
+      var html = '', moisCourant = -1;
+      data.jours.forEach(function (j, i) {
+        var hs = Object.keys(j.heures), n = hs.length, rdv = hs.filter(function (h) { return j.heures[h].st !== 'libre'; }).length;
+        if (j.date.getMonth() !== moisCourant) { moisCourant = j.date.getMonth(); html += '<div class="ag-mois">' + MOIS_LONGS[moisCourant] + ' ' + j.date.getFullYear() + '</div>'; }
+        var pers = PER.filter(function (p, k) { return hs.some(function (h) { return perDe(h) === k; }); }).map(function (p) { return '<span class="ag-pill">' + p[0] + '</span>'; }).join('');
+        html += '<button type="button" class="ag-row' + (i === 0 ? ' auj' : '') + (n ? '' : ' vide') + '" data-iso="' + j.iso + '">' +
+          '<span class="ag-date"><small>' + MOIS[j.date.getMonth()] + '</small><b>' + j.date.getDate() + '</b><em>' + JOURS[j.date.getDay()] + '</em></span>' +
+          '<span class="ag-info"><b>' + (i === 0 ? "Aujourd'hui" : JOURS_LONGS[j.date.getDay()] + ' ' + j.date.getDate() + ' ' + MOIS_LONGS[j.date.getMonth()]) + '</b>' +
+          '<small>' + (n ? n + ' heure' + (n > 1 ? 's' : '') + ' ouverte' + (n > 1 ? 's' : '') + (rdv ? ' · ' + rdv + ' RDV' : '') : 'Aucune heure ouverte') + '</small>' +
+          '<span class="ag-pills">' + (n ? pers : '<span class="ag-pill warn"><i class="fa-solid fa-triangle-exclamation"></i>Ajoutez des heures</span>') +
+          (rdv ? '<span class="ag-pill rdv">' + rdv + ' RDV</span>' : '') + (j.perso ? '<span class="ag-pill perso">Personnalisé</span>' : '') + '</span></span>' +
+          '<i class="fa-solid fa-chevron-right chev"></i></button>';
+      });
+      liste.innerHTML = html;
+      liste.querySelectorAll('[data-iso]').forEach(function (b) { b.addEventListener('click', function () { ouvrir(b.dataset.iso); }); });
+    }
+
+    function options(sel) {
+      var o = '';
+      for (var t = 7 * 60; t < 21 * 60; t += 30) { var h = pad(Math.floor(t / 60)) + ':' + pad(t % 60); o += '<option' + (h === sel ? ' selected' : '') + '>' + h + '</option>'; }
+      return o;
+    }
+
+    function ouvrir(cle, nouvelles) {
+      var j = data.byIso[cle], ancien = ecran.querySelector('.sheet-bg');
+      var scroll = ancien ? ancien.querySelector('.sheet-b').scrollTop : 0;
+      if (ancien) ancien.remove();
+      var hs = Object.keys(j.heures).sort(), n = hs.length, rdv = hs.filter(function (h) { return j.heures[h].st !== 'libre'; }).length;
+      var corps = PER.map(function (p, k) {
+        var l = hs.filter(function (h) { return perDe(h) === k; });
+        if (!l.length) return '';
+        return '<div class="ag-per"><i class="fa-solid ' + p[1] + '"></i>' + p[0] + '<span>' + l.length + ' heure' + (l.length > 1 ? 's' : '') + '</span></div>' +
+          l.map(function (h) {
+            var x = j.heures[h], st = { libre: ['libre', 'Libre'], pris: ['pris', 'Réservé'], att: ['att', 'En attente'] }[x.st];
+            return '<div class="ag-h' + (nouvelles && nouvelles.indexOf(h) !== -1 ? ' nouv' : '') + '"><b>' + h + ' – ' + plus(h, 30) + '</b><span class="st ' + st[0] + '">' + st[1] + '</span>' +
+              (x.qui && x.st === 'pris' ? '<span class="who">' + x.qui + '</span>' : '') +
+              (x.st === 'libre' ? '<button type="button" class="x" data-suppr="' + h + '" aria-label="Retirer"><i class="fa-solid fa-xmark"></i></button>' : '<span class="lock" title="Heure réservée : non modifiable"><i class="fa-solid fa-lock"></i></span>') + '</div>';
+          }).join('');
+      }).join('') || '<div class="ag-vide"><i class="fa-regular fa-calendar-xmark" style="font-size:20px;display:block;margin-bottom:6px"></i>Aucune heure ce jour-là.<br>Ajoutez-en avec le formulaire ci-dessus.</div>';
+
+      var bg = document.createElement('div');
+      bg.className = 'sheet-bg';
+      bg.innerHTML = '<div class="sheet" role="dialog" aria-modal="true">' +
+        '<div class="sheet-grip"></div>' +
+        '<div class="sheet-h"><span><b>' + JOURS_LONGS[j.date.getDay()] + ' ' + j.date.getDate() + ' ' + MOIS_LONGS[j.date.getMonth()] + '</b><small>' + n + ' heure' + (n > 1 ? 's' : '') + ' ouverte' + (n > 1 ? 's' : '') + ' · ' + rdv + ' rendez-vous' + (j.perso ? ' · personnalisé' : '') + '</small></span><button type="button" class="ibtn" data-fermer style="width:34px;height:34px"><i class="fa-solid fa-xmark"></i></button></div>' +
+        '<div class="sheet-b">' +
+          '<div class="ag-form"><div class="ag-form-t"><i class="fa-solid fa-plus"></i>Ajouter une heure</div>' +
+            '<div class="ag-form-r"><label>Début<select data-debut>' + options('15:00') + '</select></label>' +
+            '<label>Durée<select data-duree><option value="30">30 min</option><option value="60">1 h</option><option value="120">2 h</option></select></label>' +
+            '<button type="button" class="btn" data-ajouter><i class="fa-solid fa-plus"></i>Ajouter</button></div>' +
+            '<div class="ag-rapide"><button type="button" data-per="0"><i class="fa-solid fa-sun"></i>+ Matin</button><button type="button" data-per="1"><i class="fa-solid fa-cloud-sun"></i>+ Après-midi</button><button type="button" data-per="2"><i class="fa-solid fa-moon"></i>+ Soirée</button></div>' +
+          '</div>' +
+          '<div class="lbl" style="margin:4px 0 0">Heures de ce jour</div>' + corps +
+        '</div>' +
+        '<div class="sheet-f">' + (j.perso ? '<button type="button" class="cta ghost" data-retablir><i class="fa-solid fa-rotate-left"></i>Semaine type</button>' : '') + '<button type="button" class="cta" data-fermer>Fermer</button></div>' +
+        '</div>';
+      ecran.appendChild(bg);
+      bg.querySelector('.sheet-b').scrollTop = scroll;
+
+      var fermer = function () { bg.remove(); };
+      bg.addEventListener('click', function (e) { if (e.target === bg) fermer(); });
+      bg.querySelectorAll('[data-fermer]').forEach(function (b) { b.addEventListener('click', fermer); });
+      var ajouterHeures = function (liste) {
+        var ajout = liste.filter(function (h) { return !j.heures[h]; });
+        ajout.forEach(function (h) { j.heures[h] = { st: 'libre' }; });
+        if (ajout.length) { j.perso = true; rendreListe(); ouvrir(cle, ajout); notifier(ajout.length + ' heure' + (ajout.length > 1 ? 's' : '') + ' ajoutée' + (ajout.length > 1 ? 's' : '') + ' · enregistré'); }
+        else notifier('Ces heures sont déjà ouvertes');
+      };
+      bg.querySelector('[data-ajouter]').addEventListener('click', function () {
+        var deb = bg.querySelector('[data-debut]').value, dur = Number(bg.querySelector('[data-duree]').value), l = [];
+        for (var m = 0; m < dur; m += 30) l.push(plus(deb, m));
+        ajouterHeures(l);
+      });
+      bg.querySelectorAll('[data-per]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var p = PER[Number(b.dataset.per)], l = [];
+          for (var h = p[2]; h < p[3]; h = plus(h, 30)) l.push(h);
+          ajouterHeures(l);
+        });
+      });
+      bg.querySelectorAll('[data-suppr]').forEach(function (b) {
+        b.addEventListener('click', function () { delete j.heures[b.dataset.suppr]; j.perso = true; rendreListe(); ouvrir(cle); notifier('Heure retirée · enregistré'); });
+      });
+      var ret = bg.querySelector('[data-retablir]');
+      if (ret) ret.addEventListener('click', function () {
+        var garde = {}; Object.keys(j.heures).forEach(function (h) { if (j.heures[h].st !== 'libre') garde[h] = j.heures[h]; });
+        var dow = j.date.getDay(); if (dow >= 1 && dow <= 5) TYPE.forEach(function (h) { if (!garde[h]) garde[h] = { st: 'libre' }; });
+        j.heures = garde; j.perso = false; rendreListe(); ouvrir(cle); notifier('Semaine type rétablie · RDV conservés');
+      });
+    }
+
+    rendreListe();
+    if (ecran.dataset.ouvrir) ouvrir(ecran.dataset.ouvrir);
+  });
+})();
+</script>
+</body>
+</html>

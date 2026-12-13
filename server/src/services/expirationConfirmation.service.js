@@ -23,7 +23,8 @@
 // n'est pas touché.
 
 import prisma from "../lib/prisma.js";
-import { confirmationExpiree } from "../lib/delaiConfirmation.js";
+import { confirmationExpiree, phaseDemandeMedecin } from "../lib/delaiConfirmation.js";
+import { informerPatientRefus } from "./demandeRdvMedecin.service.js";
 import { fenetreEnAttenteMs } from "./antiDoublePaiement.service.js";
 import { neutraliserPaiementsEnCours } from "./annulation.service.js";
 import { libererCreneauxDuRdv, libererCreneauxOrphelins } from "./agendaCreneau.service.js";
@@ -53,6 +54,17 @@ async function paiementRecentEnCours(rdv_id, maintenant) {
 async function notifierPatient(rdv) {
   const destinataire = rdv.patient?.utilisateur_id;
   if (!destinataire) return;
+  // Page /medecin (13/12/2026) : selon la phase échue.
+  if (rdv.confirmation_medecin_requise) {
+    const phase = phaseDemandeMedecin(rdv);
+    // Code OTP jamais saisi : rien à dire (le numéro n'est même pas prouvé).
+    if (phase === "identite") return;
+    // Le médecin n'a pas répondu en 4 h : autres médecins proposés.
+    if (phase === "medecin") {
+      await informerPatientRefus(rdv.rdv_id, { silence: true });
+      return;
+    }
+  }
   await creerNotifications([
     {
       utilisateur_id: destinataire,
@@ -122,6 +134,9 @@ export async function expirerRdvNonConfirmes({ maintenant = new Date() } = {}) {
       date_creation: true,
       date_creneau: true,
       delai_confirmation_heures: true,
+      confirmation_medecin_requise: true,
+      identite_verifiee_le: true,
+      confirme_medecin_le: true,
       medecin: { select: { pays_exercice_id: true } },
       patient: { select: { utilisateur_id: true } },
     },

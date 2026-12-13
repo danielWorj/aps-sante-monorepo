@@ -41,6 +41,14 @@ import {
 } from "../services/agendaCreneau.service.js";
 import { resoudreDelaiConfirmationMedecin } from "../services/parametreDelaiConfirmation.service.js";
 import { echeanceConfirmation } from "../lib/delaiConfirmation.js";
+import {
+  ErreurDemande,
+  attendReponseMedecin,
+  confirmerDemande,
+  etatDemande,
+  refuserDemande,
+  signalerDemandeAuMedecin,
+} from "../services/demandeRdvMedecin.service.js";
 import { resoudreDroitsPresence } from "../lib/droitsPresence.js";
 import {
   CODE_TELECONSULTATION_SANS_RDV_PHYSIQUE,
@@ -395,10 +403,12 @@ export async function listerRendezVous(req, res, next) {
     // ni code, ni QR : ces données ne doivent pas figurer dans le JSON.
     // Pour tous : projection par rôle (jamais de qr_token_secret ; le médecin ne
     // reçoit jamais code_unique, secret du patient).
+    // Page /medecin : une demande qui attend SA confirmation est montrée au
+    // médecin avec le patient et le motif (il doit pouvoir décider).
     const visibles = rendezVous.map((r) =>
-      vueMedecin && r.statut === STATUT_RDV_NON_PAYE
+      vueMedecin && r.statut === STATUT_RDV_NON_PAYE && !attendReponseMedecin(r)
         ? projeterRdvNonPayePourMedecin(r)
-        : projeterRdvPourRole(r, roleListe)
+        : { ...projeterRdvPourRole(r, roleListe), ...etatDemande(r) }
     );
 
     return res.status(200).json({ rendez_vous: visibles });
@@ -421,12 +431,12 @@ export async function obtenirRendezVous(req, res, next) {
     }
 
     // D8 : données minimales pour le médecin tant que le RDV n'est pas payé.
-    if (rdv.statut === STATUT_RDV_NON_PAYE && (await agitEnTantQueMedecinDuRdv(rdv, req.utilisateur))) {
+    if (rdv.statut === STATUT_RDV_NON_PAYE && !attendReponseMedecin(rdv) && (await agitEnTantQueMedecinDuRdv(rdv, req.utilisateur))) {
       return res.status(200).json({ rendez_vous: projeterRdvNonPayePourMedecin(rdv) });
     }
 
     return res.status(200).json({
-      rendez_vous: projeterRdvPourRole(rdv, await roleDeVisibilite(rdv, req.utilisateur)),
+      rendez_vous: { ...projeterRdvPourRole(rdv, await roleDeVisibilite(rdv, req.utilisateur)), ...etatDemande(rdv) },
     });
   } catch (err) {
     next(err);
@@ -460,6 +470,12 @@ export async function creerRendezVous(req, res, next) {
     }
 
     const { medecin_id, structure_id, type_rdv, creneau_id, date_creneau, motif } = req.body;
+    // Page /medecin : le médecin confirme AVANT le paiement. Un patient
+    // connecté a déjà prouvé son identité ; la demande « express » (sans
+    // compte, demandeRdvExpress.controller.js) attend l'OTP. Ce dernier cas
+    // n'est jamais décidé par le client (req.demandeExpress, posé côté serveur).
+    const confirmationMedecin = req.body.confirmation_medecin === true || Boolean(req.demandeExpress);
+    const identiteVerifiee = confirmationMedecin && !req.demandeExpress;
 
     if (!medecin_id || !type_rdv || (!creneau_id && !date_creneau)) {
       return res.status(400).json({
@@ -541,21 +557,32 @@ export async function creerRendezVous(req, res, next) {
           motif: motifNettoye ? motifNettoye : null,
           code_unique,
           qr_token_secret,
-          delai_confirmation_heures: delai.heures,
+          // Parcours « confirmation par le médecin » : les délais sont ceux de
+          // lib/delaiConfirmation.js (T figé à la confirmation du médecin).
+          delai_confirmation_heures: confirmationMedecin ? null : delai.heures,
+          confirmation_medecin_requise: confirmationMedecin,
+          identite_verifiee_le: identiteVerifiee ? new Date() : null,
         },
       });
       await reserverCreneau(tx, creneau.creneau_id, cree.rdv_id);
       return cree;
     });
 
+    if (identiteVerifiee) {
+      await signalerDemandeAuMedecin(rdv.rdv_id).catch((err) =>
+        console.error(`[rendez-vous] Signalement au médecin impossible (${rdv.rdv_id}) :`, err.message));
+    }
+    const extra = req.demandeExpress?.apresCreation ? await req.demandeExpress.apresCreation(rdv) : {};
+
     // Réponse au PATIENT : il reçoit son code de consultation (secret à ne
     // donner au médecin qu'à la fin de la consultation) ; jamais le secret QR.
     return res.status(201).json({
       message: "Rendez-vous créé.",
-      rendez_vous: projeterRdvPourRole(rdv, ROLES_VISIBILITE.PATIENT),
+      rendez_vous: { ...projeterRdvPourRole(rdv, ROLES_VISIBILITE.PATIENT), ...etatDemande(rdv) },
       creneau_id: creneau.creneau_id,
-      delai_confirmation_heures: delai.heures,
+      delai_confirmation_heures: rdv.delai_confirmation_heures,
       echeance_confirmation: echeanceConfirmation(rdv).toISOString(),
+      ...extra,
     });
   } catch (err) {
     if (err instanceof ErreurCreneau) return repondreErreurCreneau(res, err);
@@ -1118,6 +1145,43 @@ export async function accepterRendezVous(req, res, next) {
   } catch (err) {
     next(err);
   }
+}
+
+/**
+ * POST /api/rendez-vous/:id/confirmer-demande   body: { lieu? }
+ * POST /api/rendez-vous/:id/refuser-demande     body: { commentaire? }
+ * Page /medecin : le médecin du RDV répond à une demande dans les 4 h, AVANT
+ * le paiement (demandeRdvMedecin.service.js). Lieu obligatoire pour un RDV
+ * physique (vaut acceptation).
+ */
+async function repondreDemande(req, res, next, action) {
+  try {
+    const medecin = await profilMedecinCourant(req.utilisateur);
+    if (!medecin) return res.status(403).json({ message: "Réservé au médecin du rendez-vous." });
+    const r = await action(medecin.medecin_id);
+    return res.status(200).json(r);
+  } catch (err) {
+    if (err instanceof ErreurDemande) return res.status(err.status).json({ message: err.message, code: err.code });
+    return next(err);
+  }
+}
+
+export function confirmerDemandeRendezVous(req, res, next) {
+  return repondreDemande(req, res, next, async (medecin_id) => {
+    const r = await confirmerDemande({ rdv_id: req.params.id, medecin_id, lieu: req.body?.lieu });
+    return {
+      message: "Rendez-vous confirmé. Le patient a reçu le lien de paiement.",
+      echeance_paiement: r.echeance_paiement,
+      delai_paiement_heures: r.delai_paiement_heures,
+    };
+  });
+}
+
+export function refuserDemandeRendezVous(req, res, next) {
+  return repondreDemande(req, res, next, async (medecin_id) => {
+    await refuserDemande({ rdv_id: req.params.id, medecin_id, commentaire: req.body?.commentaire });
+    return { message: "Demande refusée. Le patient a été prévenu." };
+  });
 }
 
 /**

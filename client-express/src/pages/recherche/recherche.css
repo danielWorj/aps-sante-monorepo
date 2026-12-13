@@ -191,6 +191,7 @@
 .rg-detect{border-color:var(--rg-g3);background:var(--rg-g0)}
 .rg-detect.is-ko{border-color:var(--rg-ln);background:var(--rg-sf)}
 .rg-detect.is-ko .rg-ic{background:var(--rg-ln);color:var(--rg-ink3)}
+.rg-choix-manuel{margin:2px 0 6px}
 
 /* ---------- résultats de l'annuaire ---------- */
 /* Ville du professionnel sur la carte. */

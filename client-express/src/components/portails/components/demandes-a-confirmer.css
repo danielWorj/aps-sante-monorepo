@@ -1,0 +1,16 @@
+/* Espace médecin : demandes de la page /medecin à confirmer avant paiement. */
+.dac{border:1px solid #F1D9A6;background:#FFFBF2;border-radius:12px;padding:14px;margin-bottom:16px}
+.dac h2{font-size:16px;font-weight:800;margin:0 0 2px;display:flex;align-items:center;gap:8px}
+.dac h2 i{color:#C98700}
+.dac-aide{font-size:12.5px;color:#6B6B6B;margin:0 0 10px}
+.dac-carte{background:#fff;border:1px solid #E3EAE6;border-radius:10px;padding:12px;margin-top:8px}
+.dac-tete{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.dac-tete h3{font-size:15px;font-weight:700;margin:0 0 4px}
+.dac-meta{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12.5px;color:#4A5A53}
+.dac-meta i{color:#16996C;margin-right:3px}
+.dac-delai{flex:none;display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:99px;background:#FCF2DF;color:#9A6100;font-size:12px;font-weight:700}
+.dac-motif{margin:8px 0 0;padding:8px 10px;border-radius:8px;background:#F5F7F6;font-size:13px;white-space:pre-line;color:#0D1B16}
+.dac-champ{margin-top:10px;display:grid;gap:4px}
+.dac-champ label{font-size:12.5px;font-weight:700}
+.dac-champ small{font-size:11.5px;color:#8A9992}
+.dac-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}

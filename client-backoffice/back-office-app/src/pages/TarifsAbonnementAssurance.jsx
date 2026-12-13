@@ -31,6 +31,7 @@ const TYPES_ACTEUR = [
   ['', 'Tous types (générique)'],
   ['compagnie', 'Compagnie'],
   ['courtier', 'Courtier'],
+  ['agent_general', 'Agent général'],
 ];
 
 const TARIF_VIDE = { niveau_id: '', pays_id: '', type_acteur: '', devise: 'xaf', prix_mensuel: '', prix_usd_indicatif: '', actif: true };

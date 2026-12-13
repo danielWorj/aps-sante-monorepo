@@ -26,7 +26,7 @@ import {
 import { MOTIF_PAIEMENT_TARDIF } from "../services/finalisationAbonnementAssurance.service.js";
 import { repondreSiBaremeAbsent } from "./paiement.controller.js";
 
-const TYPES_ACTEUR = ["compagnie", "courtier"];
+const TYPES_ACTEUR = ["compagnie", "courtier", "agent_general"];
 const STATUTS = ["en_attente_paiement", "actif", "expire", "annule", "suspendu", "remplace"];
 const REGEX_DEVISE = /^[a-z]{3}$/;
 

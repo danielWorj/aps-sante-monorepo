@@ -114,10 +114,45 @@
 .mm-link{background:none;border:0;padding:0;color:var(--rg-g7);font-weight:700;font-size:13px;flex:none}
 .rg-choice.is-off{opacity:.55;cursor:default}
 .rg-choice.is-off:hover{border-color:var(--rg-ln)}
-.mm-day em{display:block;font-style:normal;font-size:10.5px;color:var(--rg-g7);font-weight:700;margin-top:1px}
-.rg-day.is-sel.mm-day em{color:var(--rg-g1)}
-.rg-day.mm-day:disabled{opacity:.4;cursor:default}
-.rg-day.mm-day:disabled em{color:var(--rg-ink3)}
+/* Cartes des jours : toutes à la même hauteur, affichées en entier (la
+   rangée ne se tasse pas dans la colonne flex de l'écran). */
+.mm-jours{flex:none;padding:4px 2px 8px;margin:0 -2px}
+.rg-day.mm-day{position:relative;width:60px;height:80px;padding:0;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;transition:background .15s,border-color .15s}
+.rg-day.mm-day:hover{border-color:var(--rg-g3)}
+.rg-day.mm-day small{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.rg-day.mm-day b{font-size:22px;line-height:1.1;font-weight:800;letter-spacing:-.02em;margin:0}
+.mm-day em{display:block;font-style:normal;font-size:10.5px;color:var(--rg-ink3);font-weight:600}
+.rg-day.mm-day::after{content:"";position:absolute;bottom:7px;width:5px;height:5px;border-radius:50%;background:var(--rg-g6)}
+.rg-day.is-sel.mm-day small,.rg-day.is-sel.mm-day em{color:rgba(255,255,255,.85)}
+.rg-day.is-sel.mm-day::after{background:#fff}
+.rg-day.mm-day:disabled{background:var(--rg-bg);border-style:dashed;border-color:var(--rg-ln2);color:var(--rg-ink4);cursor:default}
+.rg-day.mm-day:disabled small,.rg-day.mm-day:disabled em{color:var(--rg-ink4)}
+.rg-day.mm-day:disabled::after{display:none}
+.mm-choix-lbl{font-size:15px;font-weight:800;color:var(--rg-ink);letter-spacing:-.01em;margin:16px 0 6px}
+.mm-reste{display:flex;align-items:center;gap:8px;margin:0 0 8px;padding:9px 12px;border-radius:10px;background:var(--rg-g0);border:1px solid var(--rg-g3);font-size:13px;font-weight:600;color:var(--rg-g8)}
+.mm-reste b{font-size:14px}
+
+/* Liste des médecins : barre de recherche bien visible, prix puis boutons. */
+.mm-search-big{flex:none;height:56px;padding:0 16px;border-width:1.5px;border-color:var(--rg-g3);gap:12px}
+.mm-search-big > i{font-size:17px;color:var(--rg-g6)}
+.mm-search-big input{font-size:15px}
+.mm-search-big:focus-within{border-color:var(--rg-g6)}
+.mm-search-big input::-webkit-search-cancel-button{display:none}
+.mm-search-x{flex:none;width:32px;height:32px;border-radius:9px;border:1px solid var(--rg-ln);background:var(--rg-sf);color:var(--rg-ink3);display:grid;place-items:center}
+.mm-card-prix{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid var(--rg-ln)}
+.mm-card-actions{display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:10px}
+.mm-card-actions.is-seul{grid-template-columns:1fr}
+.mm-card-actions .rg-btn-sm{height:42px;justify-content:center;font-size:13.5px;white-space:nowrap}
+
+/* Profil complet */
+.mm-carte{height:170px;border-radius:12px;overflow:hidden;border:1px solid var(--rg-ln);margin-bottom:6px}
+.mm-contact{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mm-contact .rg-btn-sm{height:42px;justify-content:center}
+.mm-similaires{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.mm-similaires::-webkit-scrollbar{display:none}
+.mm-similaires button{flex:none;width:132px;text-align:left;border:1px solid var(--rg-ln);border-radius:12px;background:var(--rg-sf);padding:10px;font-size:12px;color:var(--rg-ink2)}
+.mm-similaires button:hover{border-color:var(--rg-g3)}
+.mm-similaires b{display:block;font-size:13px;color:var(--rg-ink);margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mm-period{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--rg-ink2);margin:14px 0 8px}
 .mm-period i{font-size:13px;color:var(--rg-ink3)}
 .mm-no-slot{font-size:12.5px;color:var(--rg-ink3)}
@@ -135,3 +170,54 @@
 .mm-pin-ok{display:flex;gap:10px;padding:12px;border-radius:12px;background:var(--rg-g0);border:1px solid var(--rg-g3);font-size:12.5px;color:var(--rg-g8);line-height:1.45;margin-bottom:14px}
 .mm-pin-ok i{color:var(--rg-g6);margin-top:2px}
 .mm-pin-ok b{display:block;color:var(--rg-ink);font-size:13.5px}
+
+/* =====================================================================
+   Parcours du 13/12/2026 : Oui / Non, tuiles Généraliste / Spécialiste,
+   demande sans paiement, code WhatsApp, demande envoyée.
+   ===================================================================== */
+.mm-tuiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+.mm-tuile{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:18px 10px 14px;border-radius:14px;border:1.5px solid var(--rg-ln);background:var(--rg-sf);color:var(--rg-ink);font:inherit;cursor:pointer;transition:border-color .15s,background .15s}
+.mm-tuile:hover:not(:disabled){border-color:var(--rg-g3)}
+.mm-tuile.is-sel{border-color:var(--rg-g6);background:var(--rg-g0)}
+.mm-tuile:disabled{opacity:.55;cursor:default}
+.mm-tuile-ic{width:58px;height:58px;border-radius:16px;display:grid;place-items:center;font-size:25px;margin-bottom:2px}
+.mm-tuile b{font-size:17px;letter-spacing:-.01em}
+.mm-tuile small{font-size:12px;line-height:1.35;color:var(--rg-ink3)}
+.mm-tuile .rg-nb-med{margin-top:2px}
+
+.mm-intro{display:flex;flex-direction:column;align-items:center;text-align:center;margin-top:18px}
+.mm-intro-ic{width:72px;height:72px;border-radius:20px;background:var(--rg-g1);color:var(--rg-g7);display:grid;place-items:center;font-size:30px;margin-bottom:6px}
+.mm-intro-pas{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:8px;width:100%}
+.mm-intro-pas li{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;border:1px solid var(--rg-ln);background:var(--rg-sf);font-weight:600;font-size:14px;text-align:left}
+.mm-intro-pas li span{width:26px;height:26px;flex:none;border-radius:99px;background:var(--rg-g6);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:800}
+
+.mm-sans-paiement,.mm-demande-ok{display:flex;gap:10px;padding:12px;border-radius:12px;background:var(--rg-g0);border:1px solid var(--rg-g3);font-size:12.5px;color:var(--rg-g8);line-height:1.45;margin:4px 0 12px}
+.mm-sans-paiement i,.mm-demande-ok i{color:var(--rg-g6);margin-top:2px;font-size:16px}
+.mm-sans-paiement b,.mm-demande-ok b{display:block;color:var(--rg-ink);font-size:13.5px}
+
+.mm-envoye{display:flex;flex-direction:column;align-items:center;margin-top:10px}
+.mm-envoye-ic{width:72px;height:72px;border-radius:99px;background:var(--rg-g1);color:var(--rg-g7);display:grid;place-items:center;font-size:28px}
+.mm-suite{list-style:none;padding:0;margin:6px 0 12px;display:grid;gap:0}
+.mm-suite li{display:flex;gap:12px;padding:10px 0;position:relative;font-size:12.5px;color:var(--rg-ink2);line-height:1.4}
+.mm-suite li b{display:block;color:var(--rg-ink);font-size:14px}
+.mm-suite li>span{width:32px;height:32px;flex:none;border-radius:99px;display:grid;place-items:center;background:var(--rg-bg);border:1px solid var(--rg-ln);color:var(--rg-ink3);font-size:13px}
+.mm-suite li.is-fait>span{background:var(--rg-g6);border-color:var(--rg-g6);color:#fff}
+.mm-suite li.is-en-cours>span{background:var(--rg-am1);border-color:var(--rg-am);color:var(--rg-am7)}
+
+/* ---------- code WhatsApp (components/auth/SaisieCodeWhatsapp.jsx) ---------- */
+.otp-wa{display:grid;gap:10px}
+.otp-wa-tete{display:flex;align-items:center;gap:12px}
+.otp-wa-tete p{margin:0;font-size:14px;color:var(--rg-ink2);line-height:1.4}
+.otp-wa-ic{width:46px;height:46px;flex:none;border-radius:14px;background:#E8F8EE;color:#1FA855;display:grid;place-items:center;font-size:24px}
+.otp-wa-pas{list-style:none;padding:12px;margin:0;display:grid;gap:8px;border-radius:12px;border:1px solid var(--rg-ln);background:var(--rg-sf)}
+.otp-wa-pas li{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--rg-ink)}
+.otp-wa-pas li span{width:24px;height:24px;flex:none;border-radius:99px;background:var(--rg-g1);color:var(--rg-g8);display:grid;place-items:center;font-size:12px;font-weight:800}
+.otp-wa-ouvrir{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;border-radius:12px;border:1.5px solid #1FA855;color:#178A45;font-weight:700;text-decoration:none;font-size:14.5px}
+.otp-wa-ouvrir:hover{color:#178A45;background:#F1FBF5}
+.otp-wa-lbl{font-size:12px;font-weight:700;color:var(--rg-ink3);margin:4px 0 -4px 2px}
+.otp-wa-case{width:100%;height:64px;border-radius:14px;border:2px solid var(--rg-ln2);background:var(--rg-sf);text-align:center;font-size:30px;font-weight:800;letter-spacing:.35em;color:var(--rg-ink);outline:0;font-variant-numeric:tabular-nums}
+.otp-wa-case:focus{border-color:var(--rg-g6)}
+.otp-wa-case::placeholder{color:var(--rg-ink4);letter-spacing:.2em}
+.otp-wa-aide{margin:-4px 0 0;text-align:center;font-size:12px;color:var(--rg-ink3)}
+.otp-wa-renvoi{background:none;border:0;padding:6px;color:var(--rg-g7);font-weight:700;font-size:13px;text-decoration:underline;text-underline-offset:3px}
+.otp-wa-renvoi:disabled{color:var(--rg-ink3);text-decoration:none}

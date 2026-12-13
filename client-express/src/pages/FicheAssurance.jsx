@@ -23,6 +23,7 @@ import { useToast } from "../components/feedback";
 const LABEL_TYPE_ACTEUR = {
   compagnie: "Compagnie d'assurance",
   courtier: "Courtier",
+  agent_general: "Agent général",
 };
 
 /* Distance à vol d'oiseau (formule de Haversine), en kilomètres. */

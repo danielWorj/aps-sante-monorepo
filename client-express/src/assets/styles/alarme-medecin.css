@@ -1,0 +1,33 @@
+/* Alarme du médecin : carte superposée (sonnerie + vibration), sur toutes
+   les pages. Maquette mobile/modifications-client-express.html, point 9. */
+.am-fond{position:fixed;inset:0;z-index:2000;background:rgba(13,27,22,.72);display:flex;align-items:center;justify-content:center;padding:16px;animation:am-fondu .2s ease}
+@keyframes am-fondu{from{opacity:0}to{opacity:1}}
+.am-carte{width:100%;max-width:400px;max-height:calc(100dvh - 32px);overflow-y:auto;background:#fff;border-radius:18px;padding:22px 18px 16px;text-align:center;color:#0D1B16;font-family:inherit}
+.am-cloche{width:80px;height:80px;margin:0 auto 12px;border-radius:50%;background:#FDEBE5;color:#EE6847;display:grid;place-items:center;font-size:32px;position:relative}
+.am-cloche::before,.am-cloche::after{content:"";position:absolute;inset:-8px;border-radius:50%;border:3px solid #EE6847;opacity:0;animation:am-onde 1.6s infinite}
+.am-cloche::after{animation-delay:.8s}
+@keyframes am-onde{0%{transform:scale(.85);opacity:.7}100%{transform:scale(1.35);opacity:0}}
+.am-cloche i{animation:am-secoue .9s infinite}
+@keyframes am-secoue{0%,100%{transform:rotate(0)}20%{transform:rotate(-16deg)}40%{transform:rotate(14deg)}60%{transform:rotate(-10deg)}80%{transform:rotate(6deg)}}
+@media (prefers-reduced-motion:reduce){.am-cloche::before,.am-cloche::after,.am-cloche i{animation:none}}
+.am-carte h2{margin:0 0 4px;font-size:19px;font-weight:800;letter-spacing:-.02em}
+.am-sous{font-size:13px;color:#4A5A53;margin:0 0 12px}
+.am-details{border:1px solid #E3EAE6;border-radius:12px;text-align:left;padding:2px 12px;margin-bottom:12px}
+.am-ligne{display:flex;gap:11px;align-items:flex-start;padding:9px 0;border-bottom:1px solid #E3EAE6;font-size:13px}
+.am-ligne:last-child{border-bottom:0}
+.am-ligne > i{color:#16996C;margin-top:3px;width:16px;text-align:center}
+.am-ligne b{display:block;font-size:13.5px}
+.am-ligne small{color:#8A9992;font-size:12px}
+.am-minut{border:1px solid #F8C9BB;background:#FFF7F4;border-radius:12px;padding:10px 12px;margin-bottom:12px;text-align:left}
+.am-minut-l{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12.5px;font-weight:700;color:#EE6847}
+.am-minut-l span{display:inline-flex;align-items:center;gap:7px}
+.am-minut-l b{font-size:20px;font-variant-numeric:tabular-nums;letter-spacing:.02em;color:#0D1B16;min-width:48px;text-align:right}
+.am-minut-barre{height:6px;border-radius:99px;background:#FAD9CF;overflow:hidden;margin:8px 0}
+.am-minut-barre i{display:block;height:100%;background:#EE6847;border-radius:99px;transition:width 1s linear}
+.am-minut p{margin:0;font-size:12px;color:#4A5A53;display:flex;align-items:center;gap:7px;line-height:1.35}
+.am-minut p i{color:#8A9992}
+.am-son{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-bottom:10px;height:40px;border-radius:10px;border:1px dashed #E59E2E;background:#FCF2DF;color:#9A6100;font-weight:700;font-size:13px;cursor:pointer}
+.am-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:48px;border-radius:12px;border:0;background:#16996C;color:#fff;font-weight:800;font-size:15px;cursor:pointer;margin-bottom:8px}
+.am-btn:hover{background:#13845D}
+.am-lien{background:none;border:0;color:#8A9992;font-size:12.5px;font-weight:600;text-decoration:underline;cursor:pointer;padding:6px}
+.am-autres{font-size:12px;color:#4A5A53;margin:-4px 0 10px}

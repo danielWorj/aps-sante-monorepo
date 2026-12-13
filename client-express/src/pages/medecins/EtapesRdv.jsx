@@ -5,35 +5,31 @@
 //              la vidéo ; la vidéo n'est ouverte qu'après une consultation
 //              au cabinet — GET /medecins/:id/teleconsultation-possible) ;
 //   creneau  : créneaux LIBRES de l'agenda du médecin (listerCreneauxLibres) ;
-//   infos    : pour moi / pour un proche, motif. Sans compte : nom + numéro
-//              WhatsApp, vérification du numéro par WhatsApp quand elle est
-//              disponible, puis compte créé SANS code PIN à choisir : le
-//              serveur attribue un PIN provisoire et l'envoie sur WhatsApp
-//              (POST /auth/register-express { pin_par_whatsapp: true }).
-//              Le RDV est ensuite réservé (POST /rendez-vous) ;
-//   paiement : facture et moyens de paiement existants (ChoixMoyenPaiement,
-//              PaiementMobileMoney) ; la confirmation s'affiche sur
-//              /paiement/succes, comme partout sur le site.
+//   infos    : pour moi / pour un proche, nom, âge, numéro WhatsApp, motif.
+//              « Envoyer ma demande » : PAS de paiement (décisions du
+//              13/12/2026). Sans session : POST /auth/demande-rdv-express
+//              (compte créé sans PIN, demande créée, code OTP sur WhatsApp) ;
+//              connecté : POST /rendez-vous { confirmation_medecin: true } ;
+//   otp      : code WhatsApp -> espace ouvert (session persistante) ; la
+//              demande part alors chez le médecin (4 h pour confirmer) ;
+//   envoye   : demande envoyée ; le lien de paiement arrivera sur WhatsApp
+//              après la confirmation du médecin (page /rdv/:id/paiement).
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import { Photo } from '../recherche/briques';
 import { useAuth } from '../../context/AuthContext';
 import { usePays } from '../../context/PaysContext';
-import { useConfigurationConnexion } from '../../hooks/useConfigurationConnexion';
 import { enregistrerDernierNumero } from '../../lib/dernierNumero';
-import { inscrirePatientExpress } from '../../services/authService';
+import { demanderRdvExpress } from '../../services/authService';
 import {
   creerRendezVous, listerCreneauxLibres, MESSAGE_TELECONSULTATION_APRES_PHYSIQUE, MOTIF_RENDEZ_VOUS_LONGUEUR_MAX, teleconsultationPossible,
 } from '../../services/medecinService';
 import {
   dateHeureCabinet, dateHeureLisible, estCreneauPerdu, grouperParJour, heureCabinet, jourCabinet, plageRecherche,
 } from '../../utils/creneaux';
-import VerificationTelephone from '../../components/auth/VerificationTelephone';
-import ConnexionModale from '../../components/auth/ConnexionModale';
+import SaisieCodeWhatsapp from '../../components/auth/SaisieCodeWhatsapp';
 import CaseAcceptationLegale from '../../components/legal/CaseAcceptationLegale';
-import ChoixMoyenPaiement from '../../components/paiement/ChoixMoyenPaiement';
-import PaiementMobileMoney from '../../components/paiement/PaiementMobileMoney';
 import { montant, separerNomComplet } from './outils';
 
 const NB_JOURS = 14;
@@ -139,7 +135,8 @@ export function CreneauEtape({ rep, maj, aller }) {
     return liste.map((iso) => {
       const d = new Date(`${iso}T00:00:00`);
       const court = iso === auj ? 'Auj.' : iso === dem ? 'Dem.' : new Intl.DateTimeFormat('fr-FR', { weekday: 'short' }).format(d);
-      return { iso, court, num: d.getDate(), n: parJour.get(iso)?.length || 0 };
+      const mois = new Intl.DateTimeFormat('fr-FR', { month: 'short' }).format(d);
+      return { iso, court, num: d.getDate(), mois, n: parJour.get(iso)?.length || 0 };
     });
   }, [parJour]);
 
@@ -158,8 +155,8 @@ export function CreneauEtape({ rep, maj, aller }) {
   return (
     <>
       <MiniMedecin rep={rep} aller={aller} suffixe={estTele(rep) ? 'Vidéo' : 'Cabinet'} />
-      <h1 className="rg-q is-sm">Choisissez un créneau</h1>
-      <p className="rg-sub" style={{ marginBottom: 10 }}>Seuls les créneaux libres du médecin sont affichés.</p>
+      <h1 className="rg-q is-sm">Voici les disponibilités du médecin</h1>
+      <p className="rg-sub" style={{ marginBottom: 4 }}>Seuls les créneaux libres sont affichés.</p>
       {rep.erreurCreneau && <div className="rg-note-err">{rep.erreurCreneau}</div>}
       {etat.erreur && <div className="rg-note-err">{etat.erreur}</div>}
 
@@ -174,15 +171,23 @@ export function CreneauEtape({ rep, maj, aller }) {
         </div>
       ) : (
         <>
-          <div className="rg-lbl" style={{ marginTop: 4 }}>Jour</div>
-          <div className="rg-chips">
+          <div className="mm-choix-lbl">Choisissez votre jour :</div>
+          {jour && (
+            <div className="mm-reste" aria-live="polite">
+              <i className="fa-solid fa-clock" />
+              <span>Il reste <b>{duJour.length} {duJour.length > 1 ? 'créneaux' : 'créneau'}</b> pour ce jour</span>
+            </div>
+          )}
+          <div className="rg-chips mm-jours">
             {jours.map((j) => (
               <button type="button" key={j.iso} className={`rg-day mm-day ${jour === j.iso ? 'is-sel' : ''}`} disabled={!j.n}
+                aria-label={j.n ? undefined : `${j.court} ${j.num} ${j.mois} : complet`}
                 onClick={() => maj({ jour: j.iso, creneau: null })}>
-                <small>{j.court}</small><b>{j.num}</b><em>{j.n ? `${j.n} libre${j.n > 1 ? 's' : ''}` : 'complet'}</em>
+                <small>{j.court}</small><b>{j.num}</b><em>{j.mois}</em>
               </button>
             ))}
           </div>
+          <div className="mm-choix-lbl">Choisissez votre horaire :</div>
           {PERIODES.map((p) => {
             const liste = duJour.filter((c) => p.garde(heureCabinet(c)));
             return (
@@ -228,7 +233,7 @@ function Recapitulatif({ rep, aller, modifiable }) {
       </div>
       <div className="rg-recap-row">
         <i className={`fa-solid ${tele ? 'fa-video' : 'fa-location-dot'}`} />
-        {tele ? 'Téléconsultation en vidéo' : <span>Au cabinet{m.ville ? `, ${m.ville}` : ''} <span className="rg-lieu-attente">· adresse exacte confirmée après paiement</span></span>}
+        {tele ? 'Téléconsultation en vidéo' : <span>Au cabinet{m.ville ? `, ${m.ville}` : ''} <span className="rg-lieu-attente">· adresse précisée par le médecin</span></span>}
         {modifiable && m.visio && <button type="button" className="mm-link mm-recap-mod" onClick={() => aller('type')}>Modifier</button>}
       </div>
       {m.tarif && <div className="rg-recap-row"><i className="fa-solid fa-wallet" />Consultation : <b>{montant(m.tarif)}</b></div>}
@@ -237,31 +242,23 @@ function Recapitulatif({ rep, aller, modifiable }) {
 }
 
 /* =====================================================================
- * Infos patient + compte (PIN envoyé par WhatsApp) + réservation
+ * Infos patient -> demande envoyée (sans paiement)
  * ===================================================================== */
 export function InfosEtape({ rep, maj, aller }) {
-  const { user, isAuthenticated, ouvrirSession } = useAuth();
+  const { user, isAuthenticated } = useAuth();
   const { pays } = usePays();
-  const config = useConfigurationConnexion();
   const [f, setF] = useState(() => ({
     qui: rep.qui || 'moi', lien: rep.lien || LIENS_PROCHE[0], procheNom: rep.procheNom || '', age: rep.age || '', sexe: rep.sexe || '',
-    motif: rep.motif || '', titulaire: '', telephone: '',
+    motif: rep.motif || '', titulaire: rep.titulaire || '', telephone: rep.telephone || '',
   }));
-  const [preuve, setPreuve] = useState(null);
   const [cgu, setCgu] = useState(false);
   const [erreur, setErreur] = useState(null);
   const [envoi, setEnvoi] = useState(false);
-  const [connexion, setConnexion] = useState(false);
   const enCours = useRef(false);
   const champ = (cle) => (e) => setF((x) => ({ ...x, [cle]: e.target.value }));
 
   const proche = f.qui === 'proche';
   const autreRole = isAuthenticated && user?.role && user.role !== 'patient';
-  // Vérification du numéro : par WhatsApp quand c'est possible (code reçu,
-  // ou WhatsApp inversé) ; exigée dès qu'un moyen de vérifier existe.
-  const canauxWhatsapp = (config?.canaux || []).filter((c) => c.startsWith('whatsapp'));
-  const canauxVerif = canauxWhatsapp.length ? canauxWhatsapp : (config?.verification_telephone ? config.canaux || [] : []);
-  const verificationRequise = !isAuthenticated && canauxVerif.length > 0;
 
   // Nom, âge et sexe du patient accompagnent la demande (motif) : le RDV
   // reste rattaché au compte de la personne qui réserve.
@@ -274,60 +271,54 @@ export function InfosEtape({ rep, maj, aller }) {
     return lignes.join('\n').slice(0, MOTIF_RENDEZ_VOUS_LONGUEUR_MAX);
   };
 
-  const reserver = async () => {
+  const envoyer = async () => {
+    if (enCours.current) return;
+    setErreur(null);
+    if (proche && !f.procheNom.trim()) return setErreur('Indiquez le nom du patient.');
+    if (!f.age.trim()) return setErreur(proche ? 'Indiquez l’âge du patient.' : 'Indiquez votre âge.');
+    const noms = separerNomComplet(f.titulaire);
+    if (!isAuthenticated) {
+      if (!noms) return setErreur('Indiquez votre prénom et votre nom.');
+      if (!f.telephone.trim()) return setErreur('Indiquez votre numéro WhatsApp.');
+      if (!pays?.pays_id) return setErreur('Choisissez votre pays (écran Lieu).');
+      if (!cgu) return setErreur('Acceptez les conditions pour continuer.');
+    }
+    enCours.current = true;
+    setEnvoi(true);
+    maj({ qui: f.qui, lien: f.lien, procheNom: f.procheNom, age: f.age, sexe: f.sexe, motif: f.motif, titulaire: f.titulaire, telephone: f.telephone });
     const motif = motifComplet();
+    const demande = {
+      medecin_id: rep.medecin.medecin_id,
+      type_rdv: estTele(rep) ? 'teleconsultation' : 'physique',
+      creneau_id: rep.creneau.creneau_id,
+      ...(motif ? { motif } : {}),
+    };
     try {
-      const rdv = await creerRendezVous({
-        medecin_id: rep.medecin.medecin_id,
-        type_rdv: estTele(rep) ? 'teleconsultation' : 'physique',
-        creneau_id: rep.creneau.creneau_id,
-        ...(motif ? { motif } : {}),
-      });
-      maj({ rdv: { rdv_id: rdv.rdv_id, echeance_confirmation: rdv.echeance_confirmation ?? null, code_unique: rdv.code_unique ?? null } });
-      aller('paiement', { remplacer: true });
+      if (isAuthenticated) {
+        // Déjà connecté : la demande part tout de suite chez le médecin.
+        const rdv = await creerRendezVous({ ...demande, confirmation_medecin: true });
+        maj({ demande: { rdv_id: rdv.rdv_id, echeance: rdv.echeance_confirmation ?? null, otp: null } });
+        aller('envoye', { remplacer: true });
+      } else {
+        const data = await demanderRdvExpress({
+          ...demande, prenom: noms.prenom, nom: noms.nom, telephone: f.telephone.trim(), pays_id: pays.pays_id, accepte_cgu: true,
+        });
+        enregistrerDernierNumero(f.telephone.trim(), pays.code_iso2 ?? null);
+        maj({
+          demande: {
+            rdv_id: data.rendez_vous?.rdv_id, echeance: data.echeance_confirmation ?? null,
+            telephone: data.telephone, otp: data.otp || { envoye: false },
+          },
+        });
+        aller('otp', { remplacer: true });
+      }
     } catch (err) {
       if (estCreneauPerdu(err)) {
         maj({ creneau: null, erreurCreneau: err.message || "Ce créneau vient d'être pris : choisissez-en un autre." });
         aller('creneau', { remplacer: true });
         return;
       }
-      setErreur(err?.message || 'La réservation a échoué. Réessayez.');
-    }
-  };
-
-  const continuer = async () => {
-    if (enCours.current) return;
-    setErreur(null);
-    if (proche && !f.procheNom.trim()) return setErreur('Indiquez le nom du patient.');
-    const noms = separerNomComplet(f.titulaire);
-    if (!isAuthenticated) {
-      if (!noms) return setErreur('Indiquez votre prénom et votre nom.');
-      if (!f.telephone.trim()) return setErreur('Indiquez votre numéro WhatsApp.');
-      if (!pays?.pays_id) return setErreur('Choisissez votre pays (écran Lieu).');
-      if (verificationRequise && !preuve) return setErreur('Vérifiez d’abord votre numéro WhatsApp.');
-      if (!cgu) return setErreur('Acceptez les conditions pour continuer.');
-    }
-    enCours.current = true;
-    setEnvoi(true);
-    maj({ qui: f.qui, lien: f.lien, procheNom: f.procheNom, age: f.age, sexe: f.sexe, motif: f.motif });
-    try {
-      if (!isAuthenticated) {
-        const data = await inscrirePatientExpress({
-          prenom: noms.prenom, nom: noms.nom, telephone: f.telephone.trim(), pays_id: pays.pays_id,
-          pin_par_whatsapp: true, accepte_cgu: true, ...(preuve && { preuve_telephone: preuve }),
-        });
-        enregistrerDernierNumero(f.telephone.trim(), pays.code_iso2 ?? null);
-        ouvrirSession(data);
-        maj({ pinEnvoye: data.pin_envoye ? f.telephone.trim() : false });
-      }
-      await reserver();
-    } catch (err) {
-      if (err?.status === 409) {
-        setErreur('Ce numéro a déjà un compte : connectez-vous avec votre code PIN pour continuer.');
-        setConnexion(true);
-      } else {
-        setErreur(err?.message || 'La création du compte a échoué. Réessayez.');
-      }
+      setErreur(err?.message || 'La demande n’a pas pu être envoyée. Réessayez.');
     } finally {
       enCours.current = false;
       setEnvoi(false);
@@ -377,29 +368,22 @@ export function InfosEtape({ rep, maj, aller }) {
       </div>
 
       {!isAuthenticated && (
-        <>
-          <div className="rg-field"><label htmlFor="mm-tel">Votre numéro WhatsApp</label>
-            <div className="mm-tel">
-              <span title={pays?.nom}>{pays?.code_iso2 ?? '—'}</span>
-              <input id="mm-tel" type="tel" inputMode="tel" autoComplete="tel" value={f.telephone} placeholder="6 90 12 34 56"
-                onChange={(e) => { setF((x) => ({ ...x, telephone: e.target.value })); setPreuve(null); }} />
-            </div>
+        <div className="rg-field"><label htmlFor="mm-tel">Votre numéro WhatsApp</label>
+          <div className="mm-tel">
+            <span title={pays?.nom}>{pays?.code_iso2 ?? '—'}</span>
+            <input id="mm-tel" type="tel" inputMode="tel" autoComplete="tel" value={f.telephone} placeholder="6 90 12 34 56"
+              onChange={(e) => setF((x) => ({ ...x, telephone: e.target.value }))} />
           </div>
-          {verificationRequise && (
-            <div className="mm-verif">
-              <VerificationTelephone telephone={f.telephone} pays_iso2={pays?.code_iso2 ?? null} objet="inscription"
-                canaux={canauxVerif} preuve={preuve} onPreuve={setPreuve} />
-            </div>
-          )}
-          <div className="rg-note"><i className="fa-brands fa-whatsapp" /><span>
-            Votre code PIN d&apos;accès à l&apos;espace patient vous est envoyé sur WhatsApp : pas de code à inventer.{' '}
-            <button type="button" className="mm-link" onClick={() => setConnexion(true)}>J&apos;ai déjà un compte</button>
-          </span></div>
-        </>
+        </div>
       )}
 
       <div className="rg-field"><label htmlFor="mm-motif">Motif (facultatif)</label>
         <textarea id="mm-motif" placeholder="Ex. : fièvre depuis 3 jours" value={f.motif} maxLength={500} onChange={champ('motif')} />
+      </div>
+
+      <div className="mm-sans-paiement">
+        <i className="fa-solid fa-hand-holding-medical" />
+        <span><b>Rien à payer maintenant</b>Le médecin confirme d&apos;abord votre rendez-vous. Vous recevez ensuite sur WhatsApp le lien pour payer.</span>
       </div>
       <div className="rg-note"><i className="fa-solid fa-lock" />Seul le médecin choisi voit ces informations.</div>
 
@@ -409,89 +393,76 @@ export function InfosEtape({ rep, maj, aller }) {
       {autreRole ? (
         <div className="rg-note-err">Ce compte n&apos;est pas un compte patient : connectez-vous avec un compte patient pour réserver.</div>
       ) : (
-        <button type="button" className="rg-cta" disabled={envoi} onClick={continuer}>
-          {envoi ? <><i className="fa-solid fa-spinner fa-spin" /> Réservation…</> : 'Continuer vers le paiement'}
+        <button type="button" className="rg-cta" disabled={envoi} onClick={envoyer}>
+          {envoi ? <><i className="fa-solid fa-spinner fa-spin" /> Envoi de la demande…</> : <><i className="fa-solid fa-paper-plane" /> Envoyer ma demande</>}
         </button>
-      )}
-
-      {connexion && (
-        <ConnexionModale
-          onFermer={() => setConnexion(false)}
-          onConnecte={async () => {
-            setConnexion(false);
-            setErreur(null);
-            setEnvoi(true);
-            try { await reserver(); } finally { setEnvoi(false); }
-          }}
-        />
       )}
     </>
   );
 }
 
 /* =====================================================================
- * Paiement
+ * Code WhatsApp : ouvre l'espace, la demande part chez le médecin
  * ===================================================================== */
-function useSecondesRestantes(echeance) {
-  const calcul = () => (echeance ? Math.floor((new Date(echeance).getTime() - Date.now()) / 1000) : null);
-  const [s, setS] = useState(calcul);
-  useEffect(() => {
-    if (!echeance) return undefined;
-    const t = setInterval(() => setS(Math.floor((new Date(echeance).getTime() - Date.now()) / 1000)), 1000);
-    return () => clearInterval(t);
-  }, [echeance]);
-  return s;
+export function OtpEtape({ rep, maj, aller }) {
+  const d = rep.demande;
+  return (
+    <>
+      <div className="mm-demande-ok">
+        <i className="fa-solid fa-circle-check" />
+        <span><b>Votre demande est créée</b>Dernière étape : entrez le code reçu sur WhatsApp pour ouvrir votre espace et l&apos;envoyer au médecin.</span>
+      </div>
+      <h1 className="rg-q is-sm">Votre code WhatsApp</h1>
+      <SaisieCodeWhatsapp
+        telephone={d.telephone}
+        telephoneMasque={d.otp?.telephone_masque}
+        envoiInitial={d.otp}
+        onConnecte={(data) => {
+          maj({ demande: { ...d, otp: null, echeance: null, transmise: (data?.demandes_transmises || []).includes(d.rdv_id) } });
+          aller('envoye', { remplacer: true });
+        }}
+      />
+    </>
+  );
 }
 
-export function PaiementEtape({ rep, maj, aller }) {
-  const { user } = useAuth();
-  const [choix, setChoix] = useState(false);
-  const [momo, setMomo] = useState(false);
-  const restantes = useSecondesRestantes(rep.rdv.echeance_confirmation);
-  const expire = restantes !== null && restantes <= 0;
+/* =====================================================================
+ * Demande envoyée : attente de la confirmation du médecin
+ * ===================================================================== */
+export function EnvoyeEtape({ rep, maj, aller }) {
+  const d = rep.demande;
+  const m = rep.medecin;
+  // OTP validé trop tard : la demande avait expiré (créneau libéré).
+  const expiree = d.transmise === false;
+  const nouvelleRecherche = () => { maj({ demande: null, creneau: null, jour: null }); aller('liste'); };
 
-  let delai = null;
-  if (restantes !== null && !expire) {
-    delai = restantes < 3600
-      ? `${pad(Math.floor(restantes / 60))}:${pad(restantes % 60)}`
-      : `jusqu'au ${dateHeureLisible(rep.rdv.echeance_confirmation)}`;
+  if (expiree) {
+    return (
+      <div className="rg-noresult">
+        <b style={{ display: 'block', color: 'var(--rg-ink)', marginBottom: 4 }}>Votre espace est ouvert, mais la demande a expiré</b>
+        Le code a été saisi après le délai de 30 minutes : le créneau a été libéré.
+        <button type="button" className="rg-cta" onClick={() => { maj({ demande: null, creneau: null }); aller('creneau'); }}>Choisir un nouveau créneau</button>
+      </div>
+    );
   }
 
   return (
     <>
-      <h1 className="rg-q is-sm">Paiement</h1>
-      {delai && <span className="mm-timer"><i className="fa-solid fa-clock" />Créneau réservé pour vous : {delai}</span>}
-      {rep.pinEnvoye && (
-        <div className="mm-pin-ok">
-          <i className="fa-brands fa-whatsapp" />
-          <span><b>Votre compte est créé</b>Votre code PIN vous a été envoyé sur WhatsApp au {rep.pinEnvoye}. Il vous servira à vous connecter pour suivre ce rendez-vous.</span>
-        </div>
-      )}
-      {rep.pinEnvoye === false && (
-        <div className="rg-note"><i className="fa-solid fa-circle-info" />Votre compte est créé. Le code PIN n&apos;a pas pu partir sur WhatsApp : utilisez « Code PIN oublié » à la connexion.</div>
-      )}
-      <Recapitulatif rep={rep} aller={aller} />
-      {expire ? (
-        <div className="rg-noresult">
-          Le délai de paiement est dépassé : le créneau a été libéré.
-          <button type="button" className="rg-cta" onClick={() => { maj({ rdv: null, creneau: null }); aller('creneau', { remplacer: true }); }}>Choisir un autre créneau</button>
-        </div>
-      ) : (
-        <>
-          <div className="rg-note"><i className="fa-solid fa-receipt" />Vous verrez la facture détaillée (consultation et frais) avant de valider. Le rendez-vous est confirmé dès le paiement.</div>
-          <div className="rg-note"><i className="fa-solid fa-shield-halved" />Remboursé si le médecin annule le rendez-vous.</div>
-          <div className="rg-spacer" />
-          <button type="button" className="rg-cta" onClick={() => setChoix(true)}><i className="fa-solid fa-lock" /> Choisir mon moyen de paiement</button>
-        </>
-      )}
-      {choix && (
-        <ChoixMoyenPaiement
-          rdvId={rep.rdv.rdv_id}
-          onFermer={() => setChoix(false)}
-          onChoisirMobileMoney={() => { setChoix(false); setMomo(true); }}
-        />
-      )}
-      {momo && <PaiementMobileMoney rdvId={rep.rdv.rdv_id} telephoneInitial={user?.telephone || rep.pinEnvoye || ''} onFermer={() => setMomo(false)} />}
+      <div className="mm-envoye">
+        <span className="mm-envoye-ic"><i className="fa-solid fa-paper-plane" /></span>
+        <h1 className="mm-q">Demande envoyée au {m?.nom || 'médecin'}</h1>
+        <p className="rg-sub" style={{ textAlign: 'center' }}>{rep.creneau ? dateHeureCabinet(rep.creneau) : ''}</p>
+      </div>
+      <ol className="mm-suite">
+        <li className="is-fait"><span><i className="fa-solid fa-check" /></span><div><b>Demande envoyée</b>Votre espace patient est ouvert.</div></li>
+        <li className="is-en-cours"><span><i className="fa-solid fa-hourglass-half" /></span><div><b>Confirmation du médecin</b>Il a 4 h pour répondre{estTele(rep) ? '.' : ' et vous indiquer le lieu.'}</div></li>
+        <li><span><i className="fa-brands fa-whatsapp" /></span><div><b>Lien de paiement sur WhatsApp</b>Payez par Mobile Money ou carte pour garder le rendez-vous.</div></li>
+      </ol>
+      {d.echeance && <div className="rg-note"><i className="fa-solid fa-clock" />Réponse du médecin au plus tard le {dateHeureLisible(d.echeance)}.</div>}
+      <div className="rg-note"><i className="fa-solid fa-circle-info" />Si le médecin ne peut pas, vous serez prévenu et d&apos;autres médecins vous seront proposés.</div>
+      <div className="rg-spacer" />
+      <Link to="/portail/patient-rdv" className="rg-cta"><i className="fa-solid fa-user" /> Voir mon espace</Link>
+      <button type="button" className="rg-cta is-ghost" style={{ marginTop: 8 }} onClick={nouvelleRecherche}>Retour aux médecins</button>
     </>
   );
 }

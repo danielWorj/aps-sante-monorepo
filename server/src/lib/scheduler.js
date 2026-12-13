@@ -34,6 +34,7 @@ import { expirerPublicitesNonPayees } from "../services/publicite.service.js";
 import { envoyerRappelsRdv } from "../services/rappelRdv.service.js";
 import { cloturerVisiosEchues } from "../services/dureeTeleconsultation.service.js";
 import { synchroniserRegistreOnmc, synchroniserSiPerime } from "../services/onmc.service.js";
+import { rappelerAgendasVides } from "../services/agendaVide.service.js";
 
 // Fréquence non précisée par le cahier des charges ni par le plan
 // ("fréquence courte, ex. toutes les 15 min") — valeur par défaut
@@ -101,6 +102,10 @@ const CRON_RAPPELS_RDV = process.env.CRON_RAPPELS_RDV || "* * * * *";
 // à 02h30 UTC (~66 pages, environ une minute). Au démarrage, une
 // synchronisation est lancée si la dernière réussie date de plus de 7 jours.
 const CRON_SYNCHRO_ONMC = process.env.CRON_SYNCHRO_ONMC || "30 2 * * 1";
+
+// Médecins sans aucun créneau libre sur 7 jours : rappel chaque matin à 7h00
+// UTC (8h au Cameroun), au plus une fois par semaine et par médecin.
+const CRON_AGENDA_VIDE = process.env.CRON_AGENDA_VIDE || "0 7 * * *";
 
 /**
  * Démarre tous les jobs planifiés du back-end. Appelé une seule fois,
@@ -196,6 +201,16 @@ export function demarrerScheduler() {
     });
   cron.schedule(CRON_SYNCHRO_AGENDAS, synchroniserAgendas, { timezone: "UTC" });
   synchroniserAgendas();
+
+  cron.schedule(
+    CRON_AGENDA_VIDE,
+    () => {
+      rappelerAgendasVides().catch((err) => {
+        console.error("[scheduler] Échec des rappels « disponibilités vides » :", err);
+      });
+    },
+    { timezone: "UTC" }
+  );
 
   cron.schedule(
     CRON_CYCLE_ABONNEMENTS_ASSURANCE,

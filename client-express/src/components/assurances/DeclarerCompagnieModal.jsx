@@ -263,6 +263,7 @@ export default function DeclarerCompagnieModal({ open, onClose, onCreated }) {
                   <select id="da-type" className="form-select" value={form.type_acteur} onChange={majChamp("type_acteur")}>
                     <option value="compagnie">Compagnie d'assurance</option>
                     <option value="courtier">Courtier</option>
+                    <option value="agent_general">Agent général</option>
                   </select>
                 </div>
                 <div className="mb-2">

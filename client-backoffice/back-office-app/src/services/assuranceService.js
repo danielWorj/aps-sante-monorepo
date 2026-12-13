@@ -61,6 +61,7 @@ export const STATUTS_VERIFICATION_ASSURANCE = [
 export const TYPES_ACTEUR_ASSURANCE = [
   { valeur: 'compagnie', libelle: 'Compagnie' },
   { valeur: 'courtier', libelle: 'Courtier' },
+  { valeur: 'agent_general', libelle: 'Agent général' },
 ];
 
 // Champ fichier attendu par le backend (voir upload.middleware.js /
@@ -129,7 +130,7 @@ export function obtenirServiceAssurance(id) {
 /**
  * POST /api/services-assurance  (tout utilisateur authentifié)
  * @param {Object} donnees - { nom, pays_id, ville_id, telephone, email, agrement,
- *   statut_verification, type_acteur ('compagnie' | 'courtier'), description?,
+ *   statut_verification, type_acteur ('compagnie' | 'courtier' | 'agent_general'), description?,
  *   latitude?, longitude?, image_assurance (File),
  *   fonction, agent_nom, agent_prenom, agent_email, agent_telephone? }
  *   Le fichier image_assurance est obligatoire à la création (vérifié aussi

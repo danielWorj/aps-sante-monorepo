@@ -38,6 +38,13 @@ export const VARIABLES_MODELES = {
   // Compte patient créé pendant une prise de RDV sans PIN choisi : PIN
   // provisoire envoyé sur WhatsApp (services/pinWhatsapp.service.js, masqué dans le journal).
   compte_pin: ["patient", "pin", "marque"],
+  // Médecin sans aucun créneau libre sur 7 jours (services/agendaVide.service.js).
+  agenda_vide: ["medecin", "jours", "lien", "marque"],
+  // Page /medecin : confirmation par le médecin AVANT paiement
+  // (services/demandeRdvMedecin.service.js).
+  rdv_demande_medecin: ["medecin", "patient", "date", "type", "echeance", "lien", "marque"],
+  rdv_demande_confirmee: ["patient", "medecin", "date", "lieu", "type", "tarif", "echeance", "lien", "marque"],
+  rdv_demande_refusee: ["patient", "medecin", "date", "specialite", "ville", "lien", "marque"],
 };
 
 export function listerModelesMessage(client = prisma) {

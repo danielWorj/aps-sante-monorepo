@@ -7,7 +7,7 @@ import { useAuth } from "../../../context/AuthContext";
 import { LIENS_PORTAIL_ASSURANCE } from "./assurance.liens";
 import { useAnnoncesNonLues } from "../../annonces/annoncesVues";
 
-const TYPE_ACTEUR = { compagnie: "Compagnie d'assurance", courtier: "Courtier en assurance" };
+const TYPE_ACTEUR = { compagnie: "Compagnie d'assurance", courtier: "Courtier en assurance", agent_general: "Agent général d'assurance" };
 const STATUT_FICHE = {
   publie: { label: "Fiche publiée", chip: "chip-verifie", icone: "fa-circle-check" },
   en_cours: { label: "En vérification", chip: "chip-st-attente", icone: "fa-hourglass-half" },

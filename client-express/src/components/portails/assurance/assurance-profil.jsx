@@ -87,6 +87,7 @@ function FormulaireFiche({ fiche, onEnregistre }) {
           <select id="as-type" className="form-select" value={form.type_acteur} onChange={maj('type_acteur')}>
             <option value="compagnie">Compagnie d&apos;assurance</option>
             <option value="courtier">Courtier</option>
+            <option value="agent_general">Agent général</option>
           </select>
         </div>
         <div className="col-md-4">

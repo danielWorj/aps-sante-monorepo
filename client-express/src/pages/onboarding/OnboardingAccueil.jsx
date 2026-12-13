@@ -25,16 +25,20 @@ export default function OnboardingAccueil() {
       <div className="container-aps onboarding-container">
         <div className="onboarding-intro">
           <OnboardingLogo taille="grand" />
-          <span className="eyebrow">Bienvenue sur {NOM_MARQUE}, l&apos;application pluridisciplinaire de santé et d&apos;assurance</span>
+          <span className="eyebrow">L&apos;application pluridisciplinaire de santé et d&apos;assurance</span>
           <p className="onboarding-description">
             Trouvez en un clic un professionnel (médecin, assurance, pharmacien, ...)
           </p>
 
           <div className="onboarding-alerte" role="note">
-            <span className="icon-wrap"><i className="fa-solid fa-book-open" /></span>
+            <span className="icon-wrap"><i className="fa-solid fa-circle-info" /></span>
             <span>
-              <b>{NOM_MARQUE} est un annuaire</b>
-              <p>Nous vous mettons en relation avec des professionnels de santé et d&apos;assurance.</p>
+              <b>{NOM_MARQUE} est un annuaire.</b>
+              <p>
+                {NOM_MARQUE} est une plateforme qui vous met en relation avec des professionnels de santé et des
+                assurances rigoureusement sélectionnés. Elle ne fournit aucune prestation médicale et ne
+                commercialise aucun produit d&apos;assurance.
+              </p>
             </span>
           </div>
 
@@ -48,7 +52,7 @@ export default function OnboardingAccueil() {
             </span>
             <span>
               <span className="choice-title">Je recherche un professionnel</span>
-              <span className="choice-sub">Médecins, pharmacies, structures de santé…</span>
+              <span className="choice-sub">Médecins, pharmacies, laboratoires, assurances…</span>
             </span>
             <i className="fa-solid fa-chevron-right" />
           </Link>

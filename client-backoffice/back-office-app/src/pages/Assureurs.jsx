@@ -78,6 +78,7 @@ const STATUT_META = {
 const TYPE_META = {
   compagnie: { libelle: "Compagnie d'assurance", icone: "fa-building-shield" },
   courtier: { libelle: "Courtier", icone: "fa-people-arrows" },
+  agent_general: { libelle: "Agent général", icone: "fa-user-tie" },
 };
 
 const COULEURS_GRAPHIQUE = {

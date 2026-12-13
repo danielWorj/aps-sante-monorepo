@@ -1222,3 +1222,14 @@ export default {
   modifierOrdonnance,
   supprimerOrdonnance,
 };
+/**
+ * Page /medecin : le médecin confirme une demande (lieu obligatoire pour un
+ * RDV physique) ou la refuse, dans les 4 h, AVANT le paiement.
+ */
+export async function confirmerDemandeRdv(rdvId, lieu) {
+  return apiFetch(`/rendez-vous/${rdvId}/confirmer-demande`, { method: 'POST', body: lieu ? { lieu } : {} });
+}
+
+export async function refuserDemandeRdv(rdvId, commentaire) {
+  return apiFetch(`/rendez-vous/${rdvId}/refuser-demande`, { method: 'POST', body: commentaire ? { commentaire } : {} });
+}

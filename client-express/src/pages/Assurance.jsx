@@ -23,6 +23,7 @@ const RESULTATS_PAR_PAGE = 6;
 const LABEL_TYPE_ACTEUR = {
   compagnie: "Compagnie d'assurance",
   courtier: "Courtier",
+  agent_general: "Agent général",
 };
 
 // Construit le lien "Itinéraire" Google Maps. `origine` (facultative)
@@ -252,9 +253,10 @@ export default function Assurance() {
               <div>
                 <label htmlFor="f-type">Type d&apos;acteur</label>
                 <ApsSelect variante="nu" id="f-type" value={typeActeur} onChange={(e) => setTypeActeur(e.target.value)}>
-                  <option value="">Compagnies et courtiers</option>
+                  <option value="">Compagnies, courtiers et agents</option>
                   <option value="compagnie">Compagnie d&apos;assurance</option>
                   <option value="courtier">Courtier</option>
+                  <option value="agent_general">Agent général</option>
                 </ApsSelect>
               </div>
             </div>

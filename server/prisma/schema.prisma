@@ -177,6 +177,8 @@ enum StatutVerificationAssurance {
 enum TypeActeurAssurance {
   compagnie
   courtier
+  // Agent général d'une compagnie (inscription et modération comme un courtier).
+  agent_general
 }
 
 // -----------------------------------------------------------------
@@ -301,6 +303,15 @@ enum TypeNotification {
   consultation_urgente_proposee
   consultation_urgente_refusee
   consultation_urgente_payee
+  // Le MÉDECIN n'a plus aucun créneau libre sur les 7 prochains jours :
+  // rappel de mettre à jour ses disponibilités (au plus une fois par semaine).
+  agenda_vide
+  // Page /medecin : demande à confirmer reçue par le MÉDECIN (4 h) ; demande
+  // confirmée (PATIENT, lien de paiement) ; refusée ou restée sans réponse
+  // (PATIENT, autres médecins proposés).
+  rdv_demande_a_confirmer
+  rdv_demande_confirmee
+  rdv_demande_refusee
 }
 
 // Motif d'annulation d'un rendez-vous — liste fermée exigée par la
@@ -686,6 +697,9 @@ model Medecin {
   // Une fiche déjà publiée qui repasse « en_cours » après une
   // modification garde ses droits d'abonnement pendant la modération.
   date_premiere_publication DateTime?
+  // Dernier rappel « disponibilités vides » (push + cloche + WhatsApp) :
+  // au plus un rappel tous les 7 jours (services/agendaVide.service.js).
+  rappel_agenda_vide_le     DateTime?
   pays_exercice_id          String                    @db.Uuid
   ville_exercice_id         String                    @db.Uuid
   teleconsultation_activee  Boolean
@@ -2452,6 +2466,23 @@ model RendezVous {
   // une téléconsultation.
   lieu_rdv   String?   @db.VarChar(500)
   accepte_le DateTime?
+  // Page /medecin (décisions du 13/12/2026) : le MÉDECIN confirme la demande
+  // AVANT le paiement. FAITS :
+  //   - confirmation_medecin_requise : RDV issu de ce parcours ;
+  //   - identite_verifiee_le : le patient a ouvert son espace par OTP (ou
+  //     était déjà connecté) ; le médecin est prévenu à ce moment-là et ses
+  //     4 h démarrent. Sans OTP sous 30 min, la demande expire ;
+  //   - confirme_medecin_le : confirmation du médecin (lieu saisi en même
+  //     temps pour un RDV physique) ; delai_confirmation_heures porte alors
+  //     le délai de paiement T, compté depuis cette date.
+  // Échéances recalculées dans lib/delaiConfirmation.js, jamais stockées.
+  confirmation_medecin_requise Boolean   @default(false)
+  identite_verifiee_le         DateTime?
+  confirme_medecin_le          DateTime?
+  // Alarme du médecin (RDV physique payé à accepter) : prochaine sonnerie.
+  // NULL = sonne dès maintenant ; repoussée de 30 min quand la sonnerie
+  // s'arrête sans réponse (services/alarmeMedecin.service.js).
+  alarme_relance_le DateTime?
 
   patient   Patient         @relation(fields: [patient_id], references: [patient_id])
   medecin   Medecin         @relation(fields: [medecin_id], references: [medecin_id])
@@ -3403,6 +3434,9 @@ model OffreRdv {
   // Demande directe à un médecin sans créneau libre (voir StatutOffreRdv).
   medecin_cible_id         String?   @db.Uuid
   echeance_reponse_medecin DateTime?
+  // Alarme du médecin ciblé (demande directe en attente) : prochaine
+  // sonnerie, comme RendezVous.alarme_relance_le.
+  alarme_relance_le        DateTime?
   // Refus explicite (motif facultatif du médecin) ou absence de réponse
   // (refusee_le renseigné, motif_refus null, sans_reponse = true).
   refusee_le               DateTime?

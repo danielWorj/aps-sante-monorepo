@@ -1,0 +1,16 @@
+/* Carte de chargement bien visible (profil médecin, fiches) : roue, texte,
+   étapes cochées au fil des réponses. Couleurs en dur : utilisable hors du
+   parcours .rg (page /profil/:id). */
+.carte-chargement{border:1px solid #9FDCC1;background:#fff;border-radius:14px;padding:22px 18px;text-align:center;margin:6px auto 14px;max-width:420px;color:#0D1B16}
+.carte-chargement-roue{width:54px;height:54px;border-radius:50%;border:5px solid #E7F6EE;border-top-color:#16996C;margin:0 auto 14px;animation:carte-chargement-tourne 1s linear infinite}
+@keyframes carte-chargement-tourne{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.carte-chargement-roue{animation-duration:3s}}
+.carte-chargement-titre{display:block;font-size:16px;font-weight:800}
+.carte-chargement p{margin:4px 0 14px;font-size:13px;color:#4A5A53}
+.carte-chargement-etapes{text-align:left;display:grid;gap:7px;font-size:12.5px;color:#4A5A53;max-width:260px;margin:0 auto}
+.carte-chargement-etapes div{display:flex;align-items:center;gap:8px}
+.carte-chargement-etapes .is-ok{color:#16996C}
+.carte-chargement-etapes .is-encours{color:#16996C}
+.carte-chargement-etapes .is-attente{color:#BAC6C0}
+.carte-chargement-lent{margin-top:14px;font-size:12.5px;color:#9A6100}
+.carte-chargement-lent button{display:inline-flex;align-items:center;gap:6px;margin-top:8px;height:38px;padding:0 14px;border-radius:10px;border:1px solid #9FDCC1;background:#fff;color:#13845D;font-weight:700;font-size:13px;cursor:pointer}

@@ -3,6 +3,7 @@ import App from './App';
 import RacineNavigation from './components/RacineNavigation';
 import Home from './pages/Home';
 import Medecin from './pages/Medecin';
+import PaiementRdv from './pages/medecins/PaiementRdv';
 import Avis from './pages/Avis';
 import APropos from './pages/APropos';
 import Contact from './pages/Contact';
@@ -126,6 +127,10 @@ import ChoisirEspace from './pages/ChoisirEspace.jsx';
 import PinOublie from './pages/PinOublie.jsx';
 import { AssuranceAnnonces, EspaceAnnonces, LaboratoireAnnonces, MedecinAnnonces, PatientAnnonces, PresenceAnnonces } from './components/portails/components/portail-annonces.jsx';
 
+// Footer (maquette mobile/modifications-client-express.html, point 9).
+const FOOTER = { footer: 'toujours' };
+const FOOTER_PC = { footer: 'pc' };
+
 export const router = createBrowserRouter([
   {
   // Racine : remet la page en haut à chaque navigation (cf. RacineNavigation).
@@ -153,24 +158,28 @@ export const router = createBrowserRouter([
   },
   {
     element: <App />, // Layout commun : Navbar + <Outlet /> + Footer
+    // Footer : seulement sur les pages du menu principal (handle.footer ;
+    // FOOTER_PC = annuaires du menu, footer sur PC seulement). Voir App.jsx.
     children: [
-      { path: '/home', element: <Home /> },
-      { path: '/a-propos', element: <APropos /> },
-      { path: '/contact', element: <Contact /> },
-      { path: '/cgu', element: <DocumentLegal key="cgu" type="cgu" /> },
+      { path: '/home', handle: FOOTER, element: <Home /> },
+      { path: '/a-propos', handle: FOOTER, element: <APropos /> },
+      { path: '/contact', handle: FOOTER, element: <Contact /> },
+      { path: '/cgu', handle: FOOTER, element: <DocumentLegal key="cgu" type="cgu" /> },
       { path: '/conditions', element: <Navigate to="/cgu" replace /> },
-      { path: '/confidentialite', element: <DocumentLegal key="confidentialite" type="confidentialite" /> },
+      { path: '/confidentialite', handle: FOOTER, element: <DocumentLegal key="confidentialite" type="confidentialite" /> },
       { path: '/inscription', element: <InscriptionPortail /> },
-      { path: '/medecin', element: <Medecin /> },
+      { path: '/medecin', handle: FOOTER_PC, element: <Medecin /> },
+      // Lien WhatsApp envoyé quand le médecin a confirmé la demande (13/12/2026).
+      { path: '/rdv/:rdvId/paiement', element: <PaiementRdv /> },
       { path: '/avis', element: <Avis /> },
       { path: '/devenir-medecin', element: <CreationMedecin /> },
       { path: '/creer-patient', element: <CreerPatient /> },
 
-      { path: '/pharmacie', element: <Pharmacie /> },
+      { path: '/pharmacie', handle: FOOTER_PC, element: <Pharmacie /> },
       { path: '/pharmacie/:id', element: <FichePharmacie /> },
       { path: '/pharmacie/creation', element: <CreationPharmacie /> },
       //CENTRE DE SANTE
-      { path: '/structure-sante', element: <StructureSante /> },
+      { path: '/structure-sante', handle: FOOTER_PC, element: <StructureSante /> },
       { path: '/structure-sante/:id', element: <FicheStructureSante /> },
       { path: '/structure-sante/creation', element: <CreationCentreSante />},
       
@@ -193,11 +202,11 @@ export const router = createBrowserRouter([
         children: [{ path: '/choisir-espace', element: <ChoisirEspace /> }],
       },
       // ASSURANCE
-      { path: '/assurance', element: <Assurance /> },
+      { path: '/assurance', handle: FOOTER_PC, element: <Assurance /> },
       { path: "/assurances/:id", element: <FicheAssurance /> }, 
       { path: '/assurances/creation', element: <CreationAssurance /> }, 
       // LABORATOIRES (« creation » déclarée avant « :id »)
-      { path: '/laboratoires', element: <Laboratoire /> },
+      { path: '/laboratoires', handle: FOOTER_PC, element: <Laboratoire /> },
       { path: '/laboratoires/creation', element: <CreationLaboratoire /> },
       { path: '/laboratoires/:id', element: <FicheLaboratoire /> },
 

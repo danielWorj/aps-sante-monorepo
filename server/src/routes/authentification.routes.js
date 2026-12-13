@@ -3,6 +3,7 @@
 // déconnexion, profil courant, gestion des comptes privilégiés.
 import { Router } from "express";
 import { inscrireExpress } from "../controllers/inscriptionExpress.controller.js";
+import { connecterParOtp, demanderRdvExpress } from "../controllers/demandeRdvExpress.controller.js";
 import {
   inscrire,
   connecter,
@@ -51,6 +52,10 @@ router.post("/register", inscrire);
 // Inscription patient minimale (application simplifiée) : patient seulement,
 // numéro + PIN, session ouverte directement.
 router.post("/register-express", inscrireExpress);
+// Page /medecin (client-express) : demande de RDV SANS compte ni session
+// (compte créé sans PIN, OTP envoyé sur WhatsApp), puis connexion par OTP.
+router.post("/demande-rdv-express", demanderRdvExpress);
+router.post("/otp/connexion", connecterParOtp);
 router.post("/login", connecter);
 // Route "publique" au sens où elle ne passe pas par `authentifier`,
 // mais protégée par exigerTokenChangementMotDePasse : seul le token

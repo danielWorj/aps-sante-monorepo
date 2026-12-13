@@ -24,6 +24,7 @@ const ROLES = {
   assurance: [
     { titre: "Compagnie d'assurance", sous: 'Assureur agréé', icone: 'fa-shield-heart', teinte: 'bleu', to: '/assurances/creation?type=compagnie' },
     { titre: 'Courtier', sous: "Intermédiaire d'assurance", icone: 'fa-handshake', teinte: 'ambre', to: '/assurances/creation?type=courtier' },
+    { titre: 'Agent général', sous: "Représentant d'une compagnie", icone: 'fa-user-tie', teinte: 'violet', to: '/assurances/creation?type=agent_general' },
   ],
 };
 

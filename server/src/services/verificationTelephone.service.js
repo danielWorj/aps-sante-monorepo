@@ -116,6 +116,12 @@ function texteCode(code) {
 
 /** Envoie le code ; rend { message_sms_id?, envoye } sans jamais lever sur un échec d'envoi. */
 async function envoyerCode({ canal, numero, code }) {
+  // Développement sans WhatsApp ni SMS configuré : code écrit dans la console
+  // (VERIFICATION_CODE_CONSOLE=true ; jamais en production).
+  if (String(process.env.VERIFICATION_CODE_CONSOLE ?? "").trim().toLowerCase() === "true" && process.env.NODE_ENV !== "production") {
+    console.info(`[verification] (VERIFICATION_CODE_CONSOLE, non envoyé) ${canal} +${numero} : code ${code}`);
+    return { envoye: true };
+  }
   if (canal === "sms") {
     const r = await envoyerSms({
       destinataire: `+${numero}`,

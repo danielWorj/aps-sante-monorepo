@@ -52,7 +52,7 @@ function construireFormData(donnees = {}) {
  * @param {object} [filtres]
  * @param {string} [filtres.pays_id]
  * @param {string} [filtres.ville_id]
- * @param {"compagnie"|"courtier"} [filtres.type_acteur]
+ * @param {"compagnie"|"courtier"|"agent_general"} [filtres.type_acteur]
  * @param {"non_publie"|"en_cours"|"publie"} [filtres.statut_verification]
  * @param {string} [filtres.recherche] - recherche insensible à la casse sur le nom
  * @param {number} [filtres.lat] - recherche par proximité optionnelle,
@@ -79,7 +79,7 @@ export function obtenirServiceAssurance(id) {
  * serveur. `donnees.image_assurance` doit être un File (obligatoire).
  *
  * Champs fiche attendus : nom, pays_id, ville_id, telephone, email,
- * agrement, type_acteur ('compagnie'|'courtier'), statut_verification,
+ * agrement, type_acteur ('compagnie'|'courtier'|'agent_general'), statut_verification,
  * description (facultatif), latitude/longitude (facultatifs).
  * Champs agent attendus : fonction, agent_nom, agent_prenom,
  * agent_email, agent_telephone (facultatif).

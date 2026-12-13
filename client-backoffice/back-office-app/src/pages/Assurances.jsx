@@ -77,6 +77,7 @@ const STATUT_META = {
 const TYPE_META = {
   compagnie: { icone: 'fa-building-shield' },
   courtier: { icone: 'fa-user-tie' },
+  agent_general: { icone: 'fa-id-badge' },
 };
 
 function libelleStatut(valeur) {

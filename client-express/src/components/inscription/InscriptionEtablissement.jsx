@@ -69,7 +69,7 @@ const TYPES = {
     titre: 'Inscrire mon assurance',
     route: '/services-assurance',
     champs: [
-      { cle: 'type_acteur', libelle: 'Vous êtes', choix: [['compagnie', 'Une compagnie'], ['courtier', 'Un courtier']] },
+      { cle: 'type_acteur', libelle: 'Vous êtes', choix: [['compagnie', 'Une compagnie'], ['courtier', 'Un courtier'], ['agent_general', 'Un agent général']] },
       { cle: 'email', libelle: 'E-mail de contact', type: 'email' },
       { cle: 'agrement', libelle: 'N° d’agrément' },
     ],
@@ -88,12 +88,12 @@ export default function InscriptionEtablissement({ type }) {
   const { isAuthenticated, user, status, rafraichirEspaces } = useAuth();
   const { pays } = usePays();
   const [etapeChoisie, setEtape] = useState(2);
-  // ?type=compagnie|courtier (choix du rôle à l'onboarding) : préremplit « Vous êtes ».
+  // ?type=compagnie|courtier|agent_general (choix du rôle à l'onboarding) : préremplit « Vous êtes ».
   const [f, setF] = useState(() => {
     const typeActeur = new URLSearchParams(window.location.search).get('type');
     return {
       nom: '', ville_id: '', telephone: '',
-      ...(type === 'assurance' && ['compagnie', 'courtier'].includes(typeActeur) ? { type_acteur: typeActeur } : {}),
+      ...(type === 'assurance' && ['compagnie', 'courtier', 'agent_general'].includes(typeActeur) ? { type_acteur: typeActeur } : {}),
     };
   });
   const [fichiers, setFichiers] = useState({});

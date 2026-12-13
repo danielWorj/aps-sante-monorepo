@@ -65,7 +65,7 @@ import { lireFiltreArrondissement } from "../lib/filtreArrondissement.js";
 
 
 const STATUTS_VERIFICATION_ASSURANCE = ["non_publie", "en_cours", "publie"];
-const TYPES_ACTEUR_ASSURANCE = ["compagnie", "courtier"];
+const TYPES_ACTEUR_ASSURANCE = ["compagnie", "courtier", "agent_general"];
 
 // Rôle générique appliqué au compte créé pour l'agent d'un service
 // d'assurance (voir schema.prisma, commentaire "v6" sur le modèle
