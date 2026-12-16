@@ -6,6 +6,8 @@
 // consommée par le serveur (changement de numéro, code PIN oublié…).
 // Canal « whatsapp_inverse » : l'utilisateur ENVOIE un code par WhatsApp
 // (EnvoiWhatsappInverse), rien à saisir.
+// Secours e-mail (connexion, code PIN oublié) : lien « Recevoir le code par
+// e-mail » — le code part à l'adresse du compte lié au numéro.
 
 import 'dart:async';
 
@@ -21,8 +23,12 @@ import 'envoi_whatsapp_inverse.dart';
 String _libelleCanal(String c) => switch (c) {
       'whatsapp' => 'WhatsApp',
       'whatsapp_inverse' => 'WhatsApp (j’envoie un code)',
+      'email' => 'e-mail',
       _ => 'SMS',
     };
+
+/// Objets où le compte existe déjà : le code peut partir à son e-mail.
+const _objetsEmail = {'connexion', 'reinitialisation_mot_de_passe'};
 
 class VerificationTelephone extends ConsumerStatefulWidget {
   const VerificationTelephone({
@@ -60,6 +66,8 @@ class _VerificationTelephoneState extends ConsumerState<VerificationTelephone> {
   Timer? _minuteur;
   // Vérification inversée en cours.
   DemandeWhatsappInverse? _inverse;
+  // Canal du dernier code envoyé (le secours e-mail ne change pas le choix).
+  String? _canalEnvoye;
 
   @override
   void dispose() {
@@ -81,7 +89,8 @@ class _VerificationTelephoneState extends ConsumerState<VerificationTelephone> {
     });
   }
 
-  Future<void> _envoyer() async {
+  Future<void> _envoyer([String? canalChoisi]) async {
+    final canal = canalChoisi ?? _canal;
     final numero = widget.telephone().trim();
     if (numero.isEmpty) {
       setState(() => _erreur = 'Renseignez d’abord votre numéro.');
@@ -92,12 +101,13 @@ class _VerificationTelephoneState extends ConsumerState<VerificationTelephone> {
       _erreur = null;
     });
     try {
-      if (_canal == 'whatsapp_inverse') {
+      if (canal == 'whatsapp_inverse') {
         final demande = await ref.read(authentificationRepositoryProvider).demanderVerificationInverse(
               telephone: numero, paysIso2: widget.paysIso2, objet: widget.objet,
             );
         setState(() {
           _inverse = demande;
+          _canalEnvoye = canal;
           _info = null;
           _envoyePour = '${widget.paysIso2}|$numero';
         });
@@ -105,10 +115,11 @@ class _VerificationTelephoneState extends ConsumerState<VerificationTelephone> {
         return;
       }
       final message = await ref.read(authentificationRepositoryProvider).envoyerCodeTelephone(
-            telephone: numero, paysIso2: widget.paysIso2, objet: widget.objet, canal: _canal,
+            telephone: numero, paysIso2: widget.paysIso2, objet: widget.objet, canal: canal,
           );
       setState(() {
         _inverse = null;
+        _canalEnvoye = canal;
         _info = message;
         _envoyePour = '${widget.paysIso2}|$numero';
         _code.clear();
@@ -198,7 +209,7 @@ class _VerificationTelephoneState extends ConsumerState<VerificationTelephone> {
           ],
           const SizedBox(height: 6),
           TextButton(
-            onPressed: _envoi || _attente > 0 ? null : _envoyer,
+            onPressed: _envoi || _attente > 0 ? null : () => _envoyer(codeEnvoye ? _canalEnvoye : null),
             child: Text(_attente > 0
                 ? 'Renvoyer dans $_attente s'
                 : codeEnvoye
@@ -207,6 +218,12 @@ class _VerificationTelephoneState extends ConsumerState<VerificationTelephone> {
                         ? 'Confirmer par WhatsApp'
                         : 'Recevoir le code par $libelle'),
           ),
+          if (_objetsEmail.contains(widget.objet) && _inverse == null && !(codeEnvoye && _canalEnvoye == 'email'))
+            TextButton.icon(
+              onPressed: _envoi || _attente > 0 ? null : () => _envoyer('email'),
+              icon: const Icon(Icons.mail_outline_rounded, size: 18),
+              label: Text(_attente > 0 ? 'Recevoir le code par e-mail ($_attente s)' : 'Recevoir le code par e-mail'),
+            ),
           if (_erreur != null) Text(_erreur!, style: AppTextStyles.small.copyWith(color: AppColors.dangerDark)),
         ],
       ),

@@ -34,6 +34,13 @@
 // L'appelant sonde statutVerificationInverse() puis utilise la preuve comme
 // pour un code reçu. Le code affiché ne peut PAS être saisi via
 // verifierCodeVerification (sinon il suffirait de le recopier).
+//
+// Canal « email » (secours, 16/12/2026) : le code part à l'adresse e-mail
+// DU COMPTE lié à ce numéro (utilisateur.telephone_connexion), jamais à une
+// adresse saisie par le demandeur. Il ne prouve donc pas la possession du
+// numéro mais celle de la boîte du compte : réservé aux objets où le
+// compte existe déjà (connexion, code PIN / mot de passe oublié). Comptes
+// sans vraie adresse (domaine .invalid) ou suspendus : refusé.
 
 import crypto from "node:crypto";
 import prisma from "../lib/prisma.js";
@@ -42,6 +49,7 @@ import { destinationSmsAutorisee, envoyerSms, ErreurSms } from "./sms.service.js
 import { envoyerWhatsapp } from "./whatsapp.service.js";
 import { obtenirNumeroWhatsappActif } from "./numeroWhatsapp.service.js";
 import { NOM_MARQUE } from "../lib/marque.js";
+import { adresseEmailValide, construireEmailHtml, envoyerEmail } from "./email.service.js";
 
 export { ErreurSms };
 
@@ -60,7 +68,27 @@ const PREUVE_VALIDITE_MIN = nombre("VERIFICATION_PREUVE_VALIDITE_MIN", 30);
 const CONSERVATION_JOURS = 30;
 
 export const OBJETS_VERIFICATION = ["inscription", "connexion", "reinitialisation_mot_de_passe", "changement_telephone"];
-export const CANAUX_VERIFICATION = ["sms", "whatsapp", "whatsapp_inverse"];
+export const CANAUX_VERIFICATION = ["sms", "whatsapp", "whatsapp_inverse", "email"];
+/** Objets pour lesquels le code peut partir à l'e-mail du compte (canal de secours). */
+export const OBJETS_EMAIL = ["connexion", "reinitialisation_mot_de_passe"];
+
+/** « a•••e@gmail.com » : adresse reconnaissable sans être lisible en entier. */
+export function masquerEmail(email) {
+  const [local, domaine] = String(email).split("@");
+  if (!domaine) return "•••";
+  const visible = local.length <= 2 ? local.slice(0, 1) : `${local[0]}${"•".repeat(Math.min(local.length - 2, 5))}${local.slice(-1)}`;
+  return `${visible}@${domaine}`;
+}
+
+/** Adresse e-mail réelle du compte lié à ce numéro, ou null. */
+async function emailDuCompte(numero) {
+  const u = await prisma.utilisateur.findUnique({
+    where: { telephone_connexion: numero },
+    select: { utilisateur_id: true, email: true, statut_compte: true },
+  });
+  if (!u || u.statut_compte === "suspendu" || !adresseEmailValide(u.email)) return null;
+  return { utilisateur_id: u.utilisateur_id, email: u.email.trim() };
+}
 
 /**
  * Vérification inversée disponible : activée (WHATSAPP_INVERSE_ACTIF=true)
@@ -115,13 +143,14 @@ function texteCode(code) {
 }
 
 /** Envoie le code ; rend { message_sms_id?, envoye } sans jamais lever sur un échec d'envoi. */
-async function envoyerCode({ canal, numero, code }) {
+async function envoyerCode({ canal, numero, code, compte = null }) {
   // Développement sans WhatsApp ni SMS configuré : code écrit dans la console
   // (VERIFICATION_CODE_CONSOLE=true ; jamais en production).
   if (String(process.env.VERIFICATION_CODE_CONSOLE ?? "").trim().toLowerCase() === "true" && process.env.NODE_ENV !== "production") {
     console.info(`[verification] (VERIFICATION_CODE_CONSOLE, non envoyé) ${canal} +${numero} : code ${code}`);
     return { envoye: true };
   }
+  if (canal === "email") return envoyerCodeEmail({ compte, code });
   if (canal === "sms") {
     const r = await envoyerSms({
       destinataire: `+${numero}`,
@@ -156,6 +185,39 @@ async function envoyerCode({ canal, numero, code }) {
   return { envoye: r.statut !== "echec" };
 }
 
+/** Contenu de l'e-mail du code (code = « •••••• » pour le journal). */
+function contenuEmailCode(code) {
+  const sujet = `${code} est votre code ${NOM_MARQUE}`;
+  const texte = `${texteCode(code)}\n\nSi vous n'avez rien demandé, ignorez cet e-mail : votre compte reste protégé.`;
+  const html = construireEmailHtml({
+    titre: "Votre code de vérification",
+    preentete: `Code : ${code}`,
+    salutation: "Bonjour,",
+    paragraphes: [`Voici votre code de vérification ${NOM_MARQUE}. Il expire dans ${VALIDITE_MIN} minutes.`],
+    details: [["Code", code]],
+    apresBouton: ["Ne le communiquez à personne, même à quelqu'un qui se présente comme membre de notre équipe.",
+      "Si vous n'avez rien demandé, ignorez cet e-mail : votre compte reste protégé."],
+    pied: "Vous recevez cet e-mail car un code a été demandé pour votre compte.",
+  });
+  return { sujet, texte, html };
+}
+
+async function envoyerCodeEmail({ compte, code }) {
+  const r = await envoyerEmail({
+    destinataire: compte.email,
+    utilisateur_id: compte.utilisateur_id,
+    origine: "code_verification",
+    ...contenuEmailCode(code),
+  });
+  // Le journal des e-mails (visible au back-office) ne garde pas le code,
+  // et un code ne se renvoie pas en relance (il aura expiré).
+  const masque = contenuEmailCode("•".repeat(LONGUEUR));
+  await prisma.messageEmail
+    .update({ where: { message_email_id: r.message_email_id }, data: { ...masque, relancable: false } })
+    .catch(() => {});
+  return { envoye: r.statut === "envoye" };
+}
+
 /**
  * Envoie un code de vérification au numéro.
  *
@@ -163,18 +225,29 @@ async function envoyerCode({ canal, numero, code }) {
  * @param {string} p.telephone        numéro saisi (international, ou local avec `pays_iso2`)
  * @param {string} [p.pays_iso2]      ex. "CM"
  * @param {string} p.objet            inscription | connexion | reinitialisation_mot_de_passe | changement_telephone
- * @param {"sms"|"whatsapp"} [p.canal]
+ * @param {"sms"|"whatsapp"|"whatsapp_inverse"|"email"} [p.canal]  email : à l'adresse du compte lié au numéro (OBJETS_EMAIL)
  * @param {string} [p.adresse_ip]
  * @returns {Promise<{ telephone_masque: string, canal: string, expire_le: Date, delai_renvoi_s: number }>}
  * @throws {ErreurSms} saisie invalide (400), trop de demandes (429), envoi impossible (502)
  */
 export async function demanderCodeVerification({ telephone, pays_iso2 = null, objet, canal = "sms", adresse_ip = null } = {}) {
   controlerObjet(objet);
-  if (!CANAUX_VERIFICATION.includes(canal)) throw new ErreurSms("canal invalide (sms, whatsapp ou whatsapp_inverse).", 400, "CANAL_INVALIDE");
+  if (!CANAUX_VERIFICATION.includes(canal)) throw new ErreurSms("canal invalide (sms, whatsapp, whatsapp_inverse ou email).", 400, "CANAL_INVALIDE");
   const numero = normaliser(telephone, pays_iso2);
   const inverse = canal === "whatsapp_inverse";
   let numeroWhatsapp = null;
-  if (inverse) {
+  let compte = null;
+  if (canal === "email") {
+    if (!OBJETS_EMAIL.includes(objet)) {
+      throw new ErreurSms("Le code ne peut pas être envoyé par e-mail ici. Choisissez WhatsApp ou le SMS.", 400, "EMAIL_NON_PROPOSE");
+    }
+    // Même réponse que le numéro soit inconnu ou sans adresse : pas d'indice
+    // sur l'existence d'un compte.
+    compte = await emailDuCompte(numero);
+    if (!compte) {
+      throw new ErreurSms("Aucune adresse e-mail n'est enregistrée pour ce numéro. Choisissez WhatsApp ou le SMS.", 400, "EMAIL_INDISPONIBLE");
+    }
+  } else if (inverse) {
     numeroWhatsapp = (await whatsappInverseActif()) ? await obtenirNumeroWhatsappActif() : null;
     if (!numeroWhatsapp) {
       throw new ErreurSms("La confirmation par WhatsApp n'est pas disponible pour le moment.", 503, "WHATSAPP_INVERSE_INACTIF");
@@ -232,7 +305,7 @@ export async function demanderCodeVerification({ telephone, pays_iso2 = null, ob
     };
   }
 
-  const envoi = await envoyerCode({ canal, numero, code });
+  const envoi = await envoyerCode({ canal, numero, code, compte });
   await prisma.codeVerification.update({
     where: { code_verification_id: ligne.code_verification_id },
     data: { ...(envoi.message_sms_id && { message_sms_id: envoi.message_sms_id }), ...(!envoi.envoye && { expire_le: new Date() }) },
@@ -241,13 +314,21 @@ export async function demanderCodeVerification({ telephone, pays_iso2 = null, ob
     throw new ErreurSms(
       canal === "sms"
         ? "Le SMS n'a pas pu être envoyé. Réessayez dans un instant ou choisissez WhatsApp."
-        : "Le message WhatsApp n'a pas pu être envoyé. Réessayez ou choisissez le SMS.",
+        : canal === "email"
+          ? "L'e-mail n'a pas pu être envoyé. Réessayez ou choisissez WhatsApp ou le SMS."
+          : "Le message WhatsApp n'a pas pu être envoyé. Réessayez ou choisissez le SMS.",
       502,
       "ENVOI_IMPOSSIBLE"
     );
   }
 
-  return { telephone_masque: masquerTelephone(numero), canal, expire_le, delai_renvoi_s: DELAI_RENVOI_S };
+  return {
+    telephone_masque: masquerTelephone(numero),
+    canal,
+    expire_le,
+    delai_renvoi_s: DELAI_RENVOI_S,
+    ...(compte && { email_masque: masquerEmail(compte.email) }),
+  };
 }
 
 /**

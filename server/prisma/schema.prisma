@@ -3721,6 +3721,8 @@ enum CanalCodeVerification {
   // Vérification inversée : l'utilisateur ENVOIE le code à notre numéro
   // WhatsApp (message entrant gratuit) ; le webhook Meta le valide.
   whatsapp_inverse
+  // Secours : code envoyé à l'adresse e-mail du compte lié au numéro.
+  email
 }
 
 // Code à usage unique envoyé pour prouver la possession d'un numéro.

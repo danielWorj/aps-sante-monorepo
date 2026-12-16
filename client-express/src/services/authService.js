@@ -400,7 +400,7 @@ export async function connecterParOtp(telephone, code) {
   return apiFetch('/auth/otp/connexion', { method: 'POST', body: { telephone, code }, skipAuthRetry: true });
 }
 
-/** Renvoie le code OTP de connexion sur WhatsApp. */
-export async function envoyerOtpConnexion(telephone, pays_iso2 = null) {
-  return envoyerCodeTelephone({ telephone, pays_iso2, objet: 'connexion', canal: 'whatsapp' });
+/** Renvoie le code OTP de connexion (WhatsApp, ou 'email' : adresse du compte, en secours). */
+export async function envoyerOtpConnexion(telephone, pays_iso2 = null, canal = 'whatsapp') {
+  return envoyerCodeTelephone({ telephone, pays_iso2, objet: 'connexion', canal });
 }

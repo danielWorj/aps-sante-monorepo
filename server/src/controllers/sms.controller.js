@@ -134,7 +134,8 @@ export async function demanderCodeVerificationCtrl(req, res, next) {
   try {
     const { telephone, pays_iso2, objet, canal } = req.body ?? {};
     const r = await demanderCodeVerification({ telephone, pays_iso2, objet, canal, adresse_ip: req.ip ?? null });
-    return res.status(200).json({ message: `Code envoyé au ${r.telephone_masque}.`, ...r });
+    const message = r.email_masque ? `Code envoyé par e-mail à ${r.email_masque}.` : `Code envoyé au ${r.telephone_masque}.`;
+    return res.status(200).json({ message, ...r });
   } catch (err) {
     return repondreErreur(err, res, next);
   }

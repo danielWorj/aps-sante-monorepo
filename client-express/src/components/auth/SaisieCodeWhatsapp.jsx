@@ -8,7 +8,8 @@
 //     la page, le code copié est collé tout seul (lecture du presse-papiers
 //     au retour, sinon gros bouton « Coller le code ») ;
 //   - coller tout le message marche aussi (on garde les 6 chiffres) ;
-//   - envoi automatique dès 6 chiffres ; « Renvoyer le code » avec compte à rebours.
+//   - envoi automatique dès 6 chiffres ; « Renvoyer le code » avec compte à rebours ;
+//   - secours : « Recevoir le code par e-mail » (adresse du compte lié au numéro).
 // À la réussite : session ouverte (ouvrirSession) puis onConnecte(data).
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -28,6 +29,8 @@ export default function SaisieCodeWhatsapp({ telephone, telephoneMasque, envoiIn
   const [envoi, setEnvoi] = useState(false);
   const [attente, setAttente] = useState(envoiInitial?.envoye ? envoiInitial.delai_renvoi_s ?? 60 : 0);
   const [renvoi, setRenvoi] = useState(false);
+  // Code envoyé en secours par e-mail : « a•••e@gmail.com », sinon null.
+  const [emailMasque, setEmailMasque] = useState(null);
   const enCours = useRef(false);
   const champ = useRef(null);
 
@@ -69,12 +72,12 @@ export default function SaisieCodeWhatsapp({ telephone, telephoneMasque, envoiIn
       const texte = await navigator.clipboard?.readText?.();
       const c = extraireCode(texte);
       if (c.length === LONGUEUR) { setCode(c); valider(c); return true; }
-      if (!silencieux) setErreur('Aucun code copié : dans WhatsApp, touchez « Copier le code ».');
+      if (!silencieux) setErreur(emailMasque ? 'Aucun code copié : copiez le code de l’e-mail, ou tapez-le.' : 'Aucun code copié : dans WhatsApp, touchez « Copier le code ».');
     } catch {
       if (!silencieux) setErreur('Collage impossible : touchez la case puis « Coller ».');
     }
     return false;
-  }, [valider]);
+  }, [valider, emailMasque]);
 
   useEffect(() => {
     const auRetour = () => { if (document.visibilityState === 'visible' && !code) lirePressePapiers({ silencieux: true }); };
@@ -82,12 +85,14 @@ export default function SaisieCodeWhatsapp({ telephone, telephoneMasque, envoiIn
     return () => document.removeEventListener('visibilitychange', auRetour);
   }, [code, lirePressePapiers]);
 
-  const renvoyer = async () => {
+  const renvoyer = async (canal = 'whatsapp') => {
     setRenvoi(true);
     setErreur(null);
     try {
-      const r = await envoyerOtpConnexion(telephone);
+      const r = await envoyerOtpConnexion(telephone, null, canal);
       setAttente(r?.delai_renvoi_s ?? 60);
+      setEmailMasque(canal === 'email' ? r?.email_masque || 'votre adresse e-mail' : null);
+      setCode('');
     } catch (err) {
       setErreur(err?.message || "Le code n'a pas pu être renvoyé.");
       if (err?.attente_s) setAttente(err.attente_s);
@@ -98,18 +103,27 @@ export default function SaisieCodeWhatsapp({ telephone, telephoneMasque, envoiIn
 
   return (
     <div className="otp-wa">
-      <div className="otp-wa-tete">
-        <span className="otp-wa-ic"><i className="fa-brands fa-whatsapp" /></span>
-        <p>Nous avons envoyé un code sur WhatsApp au <b>{telephoneMasque || telephone}</b>.</p>
-      </div>
+      {emailMasque ? (
+        <div className="otp-wa-tete">
+          <span className="otp-wa-ic"><i className="fa-regular fa-envelope" /></span>
+          <p>Nous avons envoyé un code par e-mail à <b>{emailMasque}</b>. Ouvrez votre messagerie, copiez le code puis revenez ici.</p>
+        </div>
+      ) : (
+        <>
+          <div className="otp-wa-tete">
+            <span className="otp-wa-ic"><i className="fa-brands fa-whatsapp" /></span>
+            <p>Nous avons envoyé un code sur WhatsApp au <b>{telephoneMasque || telephone}</b>.</p>
+          </div>
 
-      <ol className="otp-wa-pas">
-        <li><span>1</span>Ouvrez WhatsApp</li>
-        <li><span>2</span>Touchez <b>« Copier le code »</b></li>
-        <li><span>3</span>Revenez ici : le code se met tout seul</li>
-      </ol>
+          <ol className="otp-wa-pas">
+            <li><span>1</span>Ouvrez WhatsApp</li>
+            <li><span>2</span>Touchez <b>« Copier le code »</b></li>
+            <li><span>3</span>Revenez ici : le code se met tout seul</li>
+          </ol>
 
-      <a className="otp-wa-ouvrir" href="whatsapp://"><i className="fa-brands fa-whatsapp" /> Ouvrir WhatsApp</a>
+          <a className="otp-wa-ouvrir" href="whatsapp://"><i className="fa-brands fa-whatsapp" /> Ouvrir WhatsApp</a>
+        </>
+      )}
 
       <label className="otp-wa-lbl" htmlFor="otp-wa-code">Code reçu</label>
       <input
@@ -134,8 +148,13 @@ export default function SaisieCodeWhatsapp({ telephone, telephoneMasque, envoiIn
 
       {erreur && <div className="rg-note-err">{erreur}</div>}
 
-      <button type="button" className="otp-wa-renvoi" onClick={renvoyer} disabled={renvoi || attente > 0}>
+      <button type="button" className="otp-wa-renvoi" onClick={() => renvoyer(emailMasque ? 'email' : 'whatsapp')} disabled={renvoi || attente > 0}>
         {attente > 0 ? `Renvoyer le code dans ${attente} s` : (renvoi ? 'Envoi…' : 'Je n’ai rien reçu : renvoyer le code')}
+      </button>
+      <button type="button" className="otp-wa-renvoi" onClick={() => renvoyer(emailMasque ? 'whatsapp' : 'email')} disabled={renvoi || attente > 0}>
+        {emailMasque
+          ? <><i className="fa-brands fa-whatsapp" /> Recevoir plutôt sur WhatsApp</>
+          : <><i className="fa-regular fa-envelope" /> Recevoir le code par e-mail</>}
       </button>
     </div>
   );
